@@ -20,13 +20,15 @@
     topics: '<path d="M4 5h16M4 12h16M4 19h10"/>',
     review: '<path d="M4 4h12a2 2 0 0 1 2 2v12H6a2 2 0 0 1-2-2z"/><path d="M8 20h12V8"/><path d="M8 9h6M8 13h4"/>',
     progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    cards: '<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3"/><path d="M7 12h5M7 16h3"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
   };
   const icon = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
   const mdot = id => { const m = OL.mastery(id); return `<i class="md m${m}" title="${OL.MNAME()[m]}"></i>`; };
   const L = {
     home: () => __t('Home', 'මුල් පිටුව'), topics: () => __t('Topics', 'මාතෘකා'), review: () => __t('Review', 'පුනරීක්ෂණය'),
-    progress: () => __t('Progress', 'ප්‍රගතිය'), settings: () => __t('Settings', 'සැකසීම්')
+    progress: () => __t('Progress', 'ප්‍රගතිය'), settings: () => __t('Settings', 'සැකසීම්'),
+    cards: () => __t('Cards', 'කාඩ්පත්', 'அட்டைகள்')
   };
   const tnote = () => `<div class="tnote" role="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
     <span><b>${__t('Use this app with your teacher.', 'මෙම යෙදුම ඔබේ ගුරුවරයා සමඟ භාවිත කරන්න.')}</b> ${__t('It does not replace your teacher or the textbook; it is only for revising and strengthening what you learn in class. Ask your teacher when something is unclear.', 'එය ඔබේ ගුරුවරයා හෝ පෙළපොත වෙනුවට නොවේ; පන්තියේදී ඉගෙන ගන්නා දේ පුනරීක්ෂණය කිරීමට සහ ශක්තිමත් කිරීමට පමණි. යමක් පැහැදිලි නැති විට ඔබේ ගුරුවරයාගෙන් අසන්න.')}</span></div>`;
@@ -34,8 +36,8 @@
   /* ---------------- header, side menu, tab bar ---------------- */
   function header() {
     $('#logoN').textContent = GN;
-    $('#brandT').textContent = __t(`Grade ${GN} Maths`, `${GN} ශ්‍රේණිය ගණිතය`);
-    $('#brandS').textContent = __t('GCE O/L · interactive lessons', 'අ.පො.ස. සා/පෙළ · සජීවී පාඩම්');
+    $('#brandT').textContent = 'EduLab OL Maths';
+    $('#brandS').textContent = __t(`Grade ${GN} · GCE O/L`, `${GN} ශ්‍රේණිය · අ.පො.ස. සා/පෙළ`, `தரம் ${GN} · க.பொ.த. சா/த`);
     $('.brand').setAttribute('aria-label', L.home());
     $('#setBtn').setAttribute('aria-label', L.settings());
     const s = $('#search'); s.placeholder = __t('Search topics…', 'මාතෘකා සොයන්න…'); s.setAttribute('aria-label', __t('Search topics', 'මාතෘකා සොයන්න'));
@@ -50,15 +52,16 @@
   function setGrade(g) { if (g === String(GN)) return; OL.set('ol-grade', g); location.hash = '#home'; location.reload(); }
   function setLang(l) { if (l === LANG) return; OL.set('ol-lang', l); location.reload(); }
 
-  const NAV = ['home', 'topics', 'review', 'progress'];
+  const NAV = ['home', 'topics', 'cards', 'review', 'progress'];
+  const cueDueN = () => Object.values(OL.st.P.cue || {}).filter(c => c.due <= Date.now()).length;
   function navCur(r) { return byId[r] ? 'topics' : r === 'settings' ? 'settings' : NAV.includes(r) ? r : 'home'; }
   function buildTabbar(r) {
     const cur = navCur(r), due = OL.dueCards().length;
-    tabbar.innerHTML = NAV.map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}"${cur === k ? ' aria-current="page"' : ''}><span class="ic">${icon(k, 22)}</span>${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}</a>`).join('');
+    tabbar.innerHTML = NAV.map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}"${cur === k ? ' aria-current="page"' : ''}><span class="ic">${icon(k, 22)}</span>${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}${k === 'cards' && cueDueN() ? `<span class="cnt">${cueDueN()}</span>` : ''}</a>`).join('');
   }
   function buildSide(curId, filter = '') {
     const f = filter.trim().toLowerCase(), cur = navCur(curId), due = OL.dueCards().length;
-    let h = `<div class="nav1">${[...NAV, 'settings'].filter(k => k !== 'topics').map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}">${icon(k, 19)}${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}</a>`).join('')}</div>`;
+    let h = `<div class="nav1">${[...NAV, 'settings'].filter(k => k !== 'topics').map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}">${icon(k, 19)}${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}${k === 'cards' && cueDueN() ? `<span class="cnt">${cueDueN()}</span>` : ''}</a>`).join('')}</div>`;
     PARTS.forEach(part => {
       let block = '';
       UG.filter(u => u.part === part).forEach(u => {
@@ -92,7 +95,7 @@
   function wireAI() { /* the coach runs on this device; nothing to connect */ }
   function installBanner() {
     if (!OL.pwa || !OL.pwa.canInstall() || OL.get('ol-install-hide', '') === '1') return '';
-    return `<div class="install" id="instBan"><span class="logo">${GN}</span><div><b>${__t('Install OL Maths', 'OL ගණිතය ස්ථාපනය කරන්න')}</b>${__t('Open it from your home screen and study without the internet.', 'මුල් තිරයෙන් විවෘත කර අන්තර්ජාලය නොමැතිව අධ්‍යයනය කරන්න.')}</div>
+    return `<div class="install" id="instBan"><span class="logo">${GN}</span><div><b>${__t('Install EduLab OL Maths', 'EduLab OL Maths ස්ථාපනය කරන්න')}</b>${__t('Open it from your home screen and study without the internet.', 'මුල් තිරයෙන් විවෘත කර අන්තර්ජාලය නොමැතිව අධ්‍යයනය කරන්න.')}</div>
       <button type="button" class="btn sm pri" id="instGo">${__t('Install', 'ස්ථාපනය')}</button><button type="button" class="ib" id="instX" aria-label="${__t('Hide', 'සඟවන්න')}" style="width:38px;height:38px">✕</button></div>`;
   }
   function wireInstall() {
@@ -136,7 +139,7 @@
       html += '</div>';
     });
     page.innerHTML = html + tnote();
-    document.title = __t(`Grade ${GN} Mathematics – OL Maths`, `${GN} ශ්‍රේණිය ගණිතය – OL ගණිතය`);
+    document.title = __t(`Grade ${GN} Mathematics – EduLab OL Maths`, `${GN} ශ්‍රේණිය ගණිතය – EduLab OL Maths`);
     wireAI(); wireInstall();
   }
 
@@ -342,7 +345,8 @@
       <div class="lhead"><h1><span>${code}</span> ${esc(s.t)}</h1>${badge()}</div>
       <div class="ltabs"><div class="seg" role="tablist">${TABS.map(([k, t], i) => `<button type="button" role="tab" data-tab="${k}"><i>${i + 1}</i>${t}</button>`).join('')}</div></div>
       <section class="panel" data-p="learn" hidden><div class="cols two"><div class="left"><div class="explain">${s.b.map(x => `<p>${x}</p>`).join('')}
-          <div class="key math"><b>${__t('KEY', 'මූලික කරුණ')}</b><span>${s.k}</span></div></div></div>
+          <div class="key math"><b>${__t('KEY', 'මූලික කරුණ')}</b><span>${s.k}</span></div>
+          <a class="btn sm cuelink" href="#cards/one/${item.id}">${icon('cards', 17)}${__t('Practise this as a cue card', 'මෙය ඉඟි කාඩ්පතක් ලෙස පුහුණු වන්න', 'இதனை நினைவூட்டல் அட்டையாகப் பயிற்சி செய்க')}</a></div></div>
         <div class="right"><section class="stage" id="mainStage" aria-label="${__t('Animation', 'සජීවිකරණය')}"></section></div></div>
         <div class="flow"><button type="button" class="btn pri" data-goto="${exs.length ? 'examples' : 'practice'}">${exs.length ? __t('Next: worked examples', 'ඊළඟට: විසඳූ උදාහරණ') : __t('Next: practice', 'ඊළඟට: පුහුණුව')} →</button></div></section>
       <section class="panel" data-p="examples" hidden>${exs.length ? `<div class="card">
@@ -439,8 +443,8 @@
   /* ---------------- cue cards (key rules) ---------------- */
   function cueSession(mode) {
     mode = mode || 'auto';
-    const deck = OL.coach.cueDeck(mode.replace('unit-', 'unit:'), mode === 'all' ? 30 : 12);
-    const backTo = `<a href="#review">${L.review()}</a><span>›</span><span>${__t('Cue cards', 'ඉඟි කාඩ්පත්')}</span>`;
+    const deck = mode.startsWith('one-') ? (byId[mode.slice(4)] ? [byId[mode.slice(4)]] : []) : OL.coach.cueDeck(mode.replace('unit-', 'unit:'), mode === 'all' ? 30 : 12);
+    const backTo = `<a href="#cards">${L.cards()}</a><span>›</span><span>${__t('Cue cards', 'ඉඟි කාඩ්පත්')}</span>`;
     if (!deck.length) {
       page.innerHTML = `<div class="crumb">${backTo}</div><h1 class="title">${__t('Cue cards', 'ඉඟි කාඩ්පත්')}</h1>
         <div class="card empty">${__t('No cards to revise right now. Open a few sections first, or choose “All studied”.', 'දැනට පුනරීක්ෂණයට කාඩ්පත් නැත. පළමුව කොටස් කිහිපයක් විවෘත කරන්න, නැතහොත් “අධ්‍යයනය කළ සියල්ල” තෝරන්න.')}</div>`;
@@ -482,16 +486,52 @@
       });
     }
     function done() {
-      buildTabbar('review'); ring();
+      buildTabbar('cards'); buildSide('cards', $('#search').value); ring();
       const good = tally[2] + tally[3], tot = tally.reduce((a, b) => a + b, 0);
       page.innerHTML = `<div class="crumb">${backTo}</div><div class="card mt"><div class="result"><div class="sring" style="--p:${tot ? (good / tot) * 100 : 0};--c:var(--green)"><div><b>${good}</b><span>/ ${tot}</span></div></div>
         <div style="flex:1;min-width:220px"><div class="h3">${__t('Cue cards done', 'ඉඟි කාඩ්පත් අවසන්')}</div>
         <div class="qq" style="margin:4px 0 6px">${__t('Your ratings were saved to your progress. Cards you found hard come back sooner.', 'ඔබේ ශ්‍රේණිගත කිරීම් ප්‍රගතියට සුරැකිණි. අපහසු කාඩ්පත් ඉක්මනින් නැවත පැමිණේ.')}</div>
         <div class="legend">${NAMES().map((n, r) => `<span><i class="md m${[2, 2, 3, 4][r]}"></i>${n} <b>${tally[r]}</b></span>`).join('')}</div></div></div>
-        <div class="qnext" style="justify-content:flex-start"><a class="btn pri" href="#progress">${__t('See my progress', 'මගේ ප්‍රගතිය බලන්න')}</a><a class="btn" href="#review">${__t('Done', 'අවසන්')}</a></div></div>`;
+        <div class="qnext" style="justify-content:flex-start"><a class="btn pri" href="#cards">${__t('More cue cards', 'තවත් ඉඟි කාඩ්පත්', 'மேலும் நினைவூட்டல் அட்டைகள்')}</a><a class="btn" href="#progress">${__t('See my progress', 'මගේ ප්‍රගතිය බලන්න')}</a></div></div>`;
     }
     show();
     document.title = `${__t('Cue cards', 'ඉඟි කාඩ්පත්')} – OL`;
+  }
+
+  /* ---------------- cue cards page ---------------- */
+  function cardsPage(sub, arg) {
+    if (sub === 'go') return cueSession(arg || 'auto');
+    if (sub === 'one' && arg) return cueSession('one-' + arg);
+    const P = OL.st.P, now = Date.now();
+    const sugg = OL.coach.cueDeck('auto'), weakN = OL.coach.cueDeck('weak', 99).length, studied = OL.coach.cueDeck('all');
+    const seen = LIST.filter(x => P.cue[x.id]), dueN = seen.filter(x => P.cue[x.id].due <= now).length;
+    const strong = seen.filter(x => P.cue[x.id].step >= 4).length;
+    const state = x => {
+      const c = P.cue[x.id];
+      if (!c) return studied.includes(x) ? ['new', __t('New', 'නව', 'புதியது')] : ['', ''];
+      if (c.due <= now) return ['due', __t('Due now', 'දැන් කළ යුතුයි', 'இப்போது மீட்க')];
+      const d = Math.ceil((c.due - now) / DAY);
+      return ['ok', d <= 1 ? __t('Tomorrow', 'හෙට', 'நாளை') : __t(`In ${d} days`, `දින ${d} කින්`, `${d} நாட்களில்`)];
+    };
+    const stat = (n, t) => `<div class="cstat"><b>${n}</b><span>${t}</span></div>`;
+    page.innerHTML = `<h1 class="title">${__t('Cue cards', 'ඉඟි කාඩ්පත්')}</h1>
+      <p class="sub">${__t('Each section has a cue card. The front asks for the key rule; the back shows it. Say the answer, turn the card, then rate how well you remembered. Your rating updates your progress and decides when the card comes back.', 'සෑම කොටසකටම ඉඟි කාඩ්පතක් ඇත. ඉදිරිපස මූලික රීතිය අසයි; පිටුපස එය පෙන්වයි. පිළිතුර කියා, කාඩ්පත හරවා, ඔබට කොතරම් මතක තිබුණාද යන්න ශ්‍රේණිගත කරන්න. ඔබේ ශ්‍රේණිගත කිරීම ප්‍රගතිය යාවත්කාලීන කරන අතර කාඩ්පත නැවත එන කාලය තීරණය කරයි.', 'ஒவ்வொரு பகுதிக்கும் ஒரு நினைவூட்டல் அட்டை உண்டு. முன்பக்கம் முக்கிய விதியைக் கேட்கும்; பின்பக்கம் அதனைக் காட்டும். விடையைச் சொல்லி, அட்டையைத் திருப்பி, எவ்வளவு நன்றாக நினைவிருந்தது என மதிப்பிடுக. உங்கள் மதிப்பீடு முன்னேற்றத்தைப் புதுப்பித்து, அட்டை மீண்டும் வரும் நேரத்தைத் தீர்மானிக்கும்.')}</p>
+      <div class="cstats">${stat(dueN, __t('due now', 'දැන් කළ යුතු', 'இப்போது மீட்க'))}${stat(seen.length, __t('cards started', 'ආරම්භ කළ කාඩ්පත්', 'தொடங்கிய அட்டைகள்'))}${stat(strong, __t('well remembered', 'හොඳින් මතක', 'நன்கு நினைவில்'))}${stat(LIST.length, __t('cards in all', 'මුළු කාඩ්පත්', 'மொத்த அட்டைகள்'))}</div>
+      <section class="card mt chero">
+        <div class="h3">${__t('Suggested for you', 'ඔබට යෝජිත', 'உங்களுக்குப் பரிந்துரைக்கப்பட்டவை')}</div>
+        <p class="sub" style="margin:4px 0 12px">${sugg.length ? __t('Chosen from your progress: cards that are due, your weakest sections and what you learnt recently.', 'ඔබේ ප්‍රගතිය අනුව තෝරාගත්: කල් පිරුණු කාඩ්පත්, දුර්වලම කොටස් සහ මෑතකදී ඉගෙන ගත් දේ.', 'உங்கள் முன்னேற்றத்திலிருந்து தெரிவுசெய்யப்பட்டவை: காலம் வந்த அட்டைகள், பலவீனமான பகுதிகள், அண்மையில் கற்றவை.') : __t('Nothing is due. Open a lesson, or pick a unit below to start its cards.', 'කිසිවක් කල් පිරී නැත. පාඩමක් විවෘත කරන්න, නැතහොත් පහතින් පාඩමක් තෝරා එහි කාඩ්පත් අරඹන්න.', 'எதுவும் காலம் வரவில்லை. ஒரு பாடத்தைத் திறக்க, அல்லது கீழே ஒரு அலகைத் தெரிவுசெய்து அதன் அட்டைகளைத் தொடங்குக.')}</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap">${sugg.length ? `<a class="btn pri" href="#cards/go/auto">${__t(`Start ${sugg.length} cards`, `කාඩ්පත් ${sugg.length} ක් අරඹන්න`, `${sugg.length} அட்டைகளைத் தொடங்குக`)} →</a>` : ''}
+          ${weakN ? `<a class="btn" href="#cards/go/weak">${__t('Weak sections', 'දුර්වල කොටස්')} (${weakN})</a>` : ''}
+          ${studied.length ? `<a class="btn" href="#cards/go/all">${__t('All studied', 'අධ්‍යයනය කළ සියල්ල')} (${studied.length})</a>` : ''}</div>
+      </section>
+      <section class="card mt"><div class="row sb" style="gap:10px;flex-wrap:wrap"><div class="h3">${__t('All cue cards by unit', 'පාඩම අනුව සියලු ඉඟි කාඩ්පත්', 'அலகுவாரியாக எல்லா நினைவூட்டல் அட்டைகளும்')}</div>
+        <div class="legend"><span><i class="cdot due"></i>${__t('Due now', 'දැන් කළ යුතුයි', 'இப்போது மீட்க')}</span><span><i class="cdot new"></i>${__t('New', 'නව', 'புதியது')}</span><span><i class="cdot ok"></i>${__t('Scheduled', 'සැලසුම් කළ', 'அட்டவணையிடப்பட்டது')}</span></div></div>
+        <div class="clib">${UG.map(u => {
+          const xs = LIST.filter(x => x.u === u), d = xs.filter(x => state(x)[0] === 'due').length;
+          return `<details${d ? ' open' : ''}><summary><span><b>${u.n}</b> ${esc(strip(u.t))}</span><span class="row" style="gap:6px">${d ? `<span class="chip mid">${d}</span>` : ''}<a class="btn sm" href="#cards/go/unit-${u.n}">${__t('Study unit', 'පාඩම අධ්‍යයනය', 'அலகைப் படிக்க')}</a></span></summary>
+            <ul>${xs.map(x => { const [k, t] = state(x); return `<li><a href="#cards/one/${x.id}"><span class="code">${x.code}</span><span class="nm">${esc(x.s.t)}</span>${t ? `<span class="cst ${k}">${t}</span>` : ''}${mdot(x.id)}</a></li>`; }).join('')}</ul></details>`;
+        }).join('')}</div></section>`;
+    document.title = `${__t('Cue cards', 'ඉඟි කාඩ්පත්')} – EduLab OL Maths`;
   }
 
   /* ---------------- review deck and mixed practice ---------------- */
@@ -562,8 +602,8 @@
     page.innerHTML = `<h1 class="title">${__t('Review', 'පුනරීක්ෂණය')}</h1>
       <div class="rhero">
         <div class="rbox"><div class="h3">${__t('Cue cards · key rules', 'ඉඟි කාඩ්පත් · මූලික රීති')}</div><div class="big">${cue.length}</div><div class="sub" style="margin:0">${cue.length ? __t('cards chosen from your progress: due cards, your weakest sections and what you learnt recently', 'ඔබේ ප්‍රගතිය අනුව තෝරාගත් කාඩ්පත්: කල් පිරුණු ඒවා, දුර්වලම කොටස් සහ මෑතකදී ඉගෙන ගත් දේ') : __t('Open a few sections to get cue cards.', 'ඉඟි කාඩ්පත් ලබා ගැනීමට කොටස් කිහිපයක් විවෘත කරන්න.')}</div>
-          ${cue.length ? `<a class="btn pri" href="#review/cue">${__t('Start suggested cards', 'යෝජිත කාඩ්පත් අරඹන්න')} →</a>` : ''}
-          <div class="row" style="gap:8px">${weakN ? `<a class="btn sm" href="#review/cue/weak">${__t('Weak sections', 'දුර්වල කොටස්')} (${weakN})</a>` : ''}${studiedN ? `<a class="btn sm" href="#review/cue/all">${__t('All studied', 'අධ්‍යයනය කළ සියල්ල')} (${studiedN})</a>` : ''}
+          ${cue.length ? `<a class="btn pri" href="#cards/go/auto">${__t('Start suggested cards', 'යෝජිත කාඩ්පත් අරඹන්න')} →</a>` : ''}
+          <div class="row" style="gap:8px">${weakN ? `<a class="btn sm" href="#cards/go/weak">${__t('Weak sections', 'දුර්වල කොටස්')} (${weakN})</a>` : ''}${studiedN ? `<a class="btn sm" href="#cards/go/all">${__t('All studied', 'අධ්‍යයනය කළ සියල්ල')} (${studiedN})</a>` : ''}
             <select class="btn sm" id="cueUnit" aria-label="${__t('Cards for one unit', 'එක් පාඩමක කාඩ්පත්')}"><option value="">${__t('By unit…', 'පාඩම අනුව…')}</option>${UG.map(u => `<option value="${u.n}">${u.n} · ${esc(strip(u.t))}</option>`).join('')}</select></div></div>
         <div class="rbox"><div class="h3">${__t('Saved mistakes', 'සුරැකි වැරදි')}</div><div class="big">${dc.length}</div><div class="sub" style="margin:0">${dc.length ? __t('cards are due today', 'කාඩ්පත් අද පුනරීක්ෂණය කළ යුතුයි') : all.length ? __t(`Nothing due now. Next cards in ${inDays} day${inDays === 1 ? '' : 's'}.`, `දැන් කිසිවක් නැත. ඊළඟ කාඩ්පත් දින ${inDays} කින්.`) : __t('Questions you get wrong in tests are saved here.', 'පරීක්ෂණවලදී ඔබ වැරදි කරන ප්‍රශ්න මෙහි සුරැකේ.')}</div>
           ${dc.length ? `<a class="btn pri" href="#review/go">${__t(`Review ${Math.min(10, dc.length)} card${dc.length > 1 ? 's' : ''}`, `කාඩ්පත් ${Math.min(10, dc.length)} ක් පුනරීක්ෂණය`)} →</a>` : all.length ? `<a class="btn" href="#review/early">${__t('Practise them early', 'කලින් පුහුණු වන්න')}</a>` : ''}
@@ -573,7 +613,7 @@
       <section class="card mt"><div class="h3">${__t('How review works', 'පුනරීක්ෂණය ක්‍රියා කරන ආකාරය')}</div>
         <p class="sub">${__t('Each wrong answer becomes a card in box 1. Answer it correctly and it moves to the next box, which comes back after a longer gap: 1, 3, 7, 16 and 35 days. Get it wrong and it goes back to box 1. Spacing practice out like this helps you remember for the exam.', 'සෑම වැරදි පිළිතුරක්ම 1 වන පෙට්ටියේ කාඩ්පතක් බවට පත් වේ. එය නිවැරදිව පිළිතුරු දුන් විට ඊළඟ පෙට්ටියට යන අතර, දින 1, 3, 7, 16 සහ 35 ලෙස වැඩි කාලයකට පසු නැවත පැමිණේ. වැරදුණොත් එය නැවත 1 වන පෙට්ටියට යයි. මෙලෙස කාලයෙන් කාලයට පුහුණු වීම විභාගය සඳහා මතක තබා ගැනීමට උපකාරී වේ.')}</p>
         ${all.length ? `<ul class="plist">${all.slice().sort((a, b) => a.due - b.due).slice(0, 8).map(c => `<li><a href="#${c.id}"><span>${byId[c.id] ? byId[c.id].code : ''} · ${esc(c.q.length > 80 ? c.q.slice(0, 78) + '…' : c.q)}</span><span class="chip ${c.due <= Date.now() ? 'mid' : ''}">${__t('Box', 'පෙට්ටිය')} ${c.box}</span></a></li>`).join('')}</ul>` : ''}</section>`;
-    const cu = $('#cueUnit'); if (cu) cu.onchange = () => { if (cu.value) location.hash = '#review/cue/unit-' + cu.value; };
+    const cu = $('#cueUnit'); if (cu) cu.onchange = () => { if (cu.value) location.hash = '#cards/go/unit-' + cu.value; };
     document.title = `${L.review()} – OL ${__t('Maths', 'ගණිතය')}`;
   }
 
@@ -674,12 +714,12 @@
         <div class="it"><span><b>${__t('Daily goal', 'දෛනික ඉලක්කය')}</b><small>${__t('Sections to practise each day.', 'දිනකට පුහුණු විය යුතු කොටස් ගණන.')}</small></span>${seg('goal', goal, [['1', '1'], ['2', '2'], ['3', '3']])}</div></div>
       </section>
       <section class="card set mt">
-        <div class="it"><span><b>${__t('Install the app', 'යෙදුම ස්ථාපනය කරන්න')}</b><small>${OL.pwa && OL.pwa.standalone() ? __t('Installed. It works without the internet.', 'ස්ථාපනය කර ඇත. අන්තර්ජාලය නොමැතිවද ක්‍රියා කරයි.') : __t('Add OL Maths to your home screen and use it offline (Android, iPhone, computer).', 'OL ගණිතය මුල් තිරයට එක් කර අන්තර්ජාලය නොමැතිව භාවිත කරන්න (Android, iPhone, පරිගණක).')}</small></span>${canI ? `<button type="button" class="btn pri sm" id="sInst">${__t('Install', 'ස්ථාපනය')}</button>` : ''}</div>
+        <div class="it"><span><b>${__t('Install the app', 'යෙදුම ස්ථාපනය කරන්න')}</b><small>${OL.pwa && OL.pwa.standalone() ? __t('Installed. It works without the internet.', 'ස්ථාපනය කර ඇත. අන්තර්ජාලය නොමැතිවද ක්‍රියා කරයි.') : __t('Add EduLab OL Maths to your home screen and use it offline (Android, iPhone, computer).', 'EduLab OL Maths මුල් තිරයට එක් කර අන්තර්ජාලය නොමැතිව භාවිත කරන්න (Android, iPhone, පරිගණක).')}</small></span>${canI ? `<button type="button" class="btn pri sm" id="sInst">${__t('Install', 'ස්ථාපනය')}</button>` : ''}</div>
         <div class="it"><span><b>${__t('Introduction', 'හැඳින්වීම')}</b><small>${__t('See the welcome screens again.', 'පිළිගැනීමේ තිර නැවත බලන්න.')}</small></span><button type="button" class="btn sm" id="sIntro">${__t('Show', 'පෙන්වන්න')}</button></div>
         <div class="it"><span><b>${__t('Clear my progress', 'මගේ ප්‍රගතිය මකන්න')}</b><small>${__t(`Deletes Grade ${GN} scores, examples watched and review cards on this device. This cannot be undone.`, `මෙම උපාංගයේ ${GN} ශ්‍රේණියේ ලකුණු, නැරඹූ උදාහරණ සහ පුනරීක්ෂණ කාඩ්පත් මකා දමයි. මෙය ආපසු හැරවිය නොහැක.`)}</small></span><button type="button" class="btn sm danger" id="sReset">${__t('Clear', 'මකන්න')}</button></div>
       </section>
       <section class="card mt"><div class="h3">${__t('About', 'පිළිබඳව')}</div>
-        <p class="sub">${__t('OL Maths follows the Sri Lankan GCE O/L mathematics syllabus for Grades 10 and 11. Lessons, examples and questions are written for this app; they are not copied from the textbooks or past papers. Your progress is stored only on this device.', 'OL ගණිතය 10 සහ 11 ශ්‍රේණි සඳහා ශ්‍රී ලංකා අ.පො.ස. සාමාන්‍ය පෙළ ගණිත විෂය නිර්දේශය අනුගමනය කරයි. පාඩම්, උදාහරණ සහ ප්‍රශ්න මෙම යෙදුම සඳහා ලියා ඇත; ඒවා පෙළපොත්වලින් හෝ පසුගිය ප්‍රශ්න පත්‍රවලින් පිටපත් කර නැත. ඔබේ ප්‍රගතිය සුරැකෙන්නේ මෙම උපාංගයේ පමණි.')}</p>
+        <p class="sub">${__t('EduLab OL Maths follows the Sri Lankan GCE O/L mathematics syllabus for Grades 10 and 11. Lessons, examples and questions are written for this app; they are not copied from the textbooks or past papers. Your progress is stored only on this device.', 'EduLab OL Maths 10 සහ 11 ශ්‍රේණි සඳහා ශ්‍රී ලංකා අ.පො.ස. සාමාන්‍ය පෙළ ගණිත විෂය නිර්දේශය අනුගමනය කරයි. පාඩම්, උදාහරණ සහ ප්‍රශ්න මෙම යෙදුම සඳහා ලියා ඇත; ඒවා පෙළපොත්වලින් හෝ පසුගිය ප්‍රශ්න පත්‍රවලින් පිටපත් කර නැත. ඔබේ ප්‍රගතිය සුරැකෙන්නේ මෙම උපාංගයේ පමණි.')}</p>
         <p class="sub">${__t('Tamil text without a translation yet is shown in English.', 'තවම පරිවර්තනය නොකළ දෙමළ පෙළ ඉංග්‍රීසියෙන් පෙන්වයි.')}</p></section>
       ${tnote()}`;
     page.querySelectorAll('[data-set]').forEach(sg => sg.querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -710,6 +750,7 @@
     const [id, sub] = location.hash.replace('#', '').split('/');
     if (byId[id]) lesson(byId[id], sub);
     else if (id === 'topics') topics();
+    else if (id === 'cards') cardsPage(sub, location.hash.split('/')[2]);
     else if (id === 'review') review(sub, location.hash.split('/')[2]);
     else if (id === 'progress') progressPage(sub);
     else if (id === 'settings') settings();

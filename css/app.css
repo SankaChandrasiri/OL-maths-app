@@ -153,9 +153,9 @@ html[data-theme=dark] .md.m4{box-shadow:0 0 0 2px #4A3A10}
 @media (max-width:899px){
   .side{display:none}
   .top .search,.top .ring-link,.top .gsel{display:none}
-  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;height:calc(var(--tabh) + var(--safe-b));padding-bottom:var(--safe-b);background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
-  .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--muted);font-size:11.5px;font-weight:700;position:relative}
-  .tabbar a .ic{width:56px;height:30px;border-radius:99px;display:grid;place-items:center;transition:background .25s var(--ease)}
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;height:calc(var(--tabh) + var(--safe-b));padding-bottom:var(--safe-b);background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--muted);font-size:11px;font-weight:700;position:relative;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+  .tabbar a .ic{width:50px;height:30px;border-radius:99px;display:grid;place-items:center;transition:background .25s var(--ease)}
   .tabbar a.cur{color:var(--brandT)}
   .tabbar a.cur .ic{background:var(--brandL)}
   .tabbar .cnt{position:absolute;top:6px;left:calc(50% + 10px);min-width:18px;height:18px;border-radius:99px;background:var(--amber);color:#2A1A00;font-size:10.5px;font-weight:800;display:grid;place-items:center;padding:0 5px}
@@ -553,3 +553,31 @@ select.btn{appearance:auto;font-weight:600}
 .choice.c3{grid-template-columns:repeat(3,1fr)}.choice.c3 button{font-size:19px;min-height:88px;padding:6px}
 .cue:not(.flipped) .cue-b,.cue.flipped .cue-f{pointer-events:none}
 select.btn{max-width:100%;min-width:0}
+
+/* cue cards page */
+.cstats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.cstat{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 10px;text-align:center}
+.cstat b{display:block;font-size:24px;font-weight:800;color:var(--brandT);line-height:1.1}
+.cstat span{font-size:12px;color:var(--muted);font-weight:600}
+.chero{background:linear-gradient(135deg,var(--brandL),var(--paper) 70%)}
+.clib{margin-top:10px}
+.clib details{border-top:1px solid var(--line)}
+.clib summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 2px;cursor:pointer;list-style:none;font-size:14.5px}
+.clib summary::-webkit-details-marker{display:none}
+.clib summary>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.clib summary b{color:var(--brandT);margin-right:6px}
+.clib ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.clib li a{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);background:var(--paper);min-height:44px}
+.clib li a:hover{border-color:var(--brand)}
+.clib .code{font-weight:800;color:var(--brandT);min-width:34px;font-size:13px}
+.clib .nm{flex:1;min-width:0;font-size:14px;line-height:1.35}
+.cst{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap;background:var(--line);color:var(--ink2)}
+.cst.due{background:color-mix(in srgb,var(--amber) 28%,transparent);color:var(--ink)}
+.cst.new{background:var(--brandL);color:var(--brandT)}
+.cdot{display:inline-block;width:10px;height:10px;border-radius:99px;margin-right:5px;vertical-align:-1px;background:var(--line)}
+.cdot.due{background:var(--amber)}.cdot.new{background:var(--brand)}.cdot.ok{background:var(--green)}
+.cuelink{margin-top:12px;display:inline-flex;align-items:center;gap:8px}
+@media (max-width:520px){.cstats{grid-template-columns:repeat(2,1fr)}}
+.clib summary .btn{white-space:nowrap}
+html[lang="ta"] .tabbar a{font-size:9.5px;letter-spacing:-.1px}
+html[lang="si"] .tabbar a{font-size:10.5px}

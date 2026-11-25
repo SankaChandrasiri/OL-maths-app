@@ -1,6 +1,6 @@
 {
   "appId": "lk.olapp.maths",
-  "appName": "OL Maths",
+  "appName": "EduLab OL Maths",
   "webDir": "www",
   "backgroundColor": "#F4F6FA",
   "android": { "allowMixedContent": false },

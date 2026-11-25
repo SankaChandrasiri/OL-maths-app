@@ -1,4 +1,4 @@
-# Design research behind OL Maths 1.3
+# Design research behind EduLab OL Maths 1.3
 
 A short review of guidance on learning apps, and what we changed because of it.
 

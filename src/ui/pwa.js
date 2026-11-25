@@ -27,7 +27,7 @@
       <ol><li>${__t('Open this page in Safari.', 'මෙම පිටුව Safari හි විවෘත කරන්න.')}</li>
       <li>${__t('Tap the Share button', 'Share බොත්තම ඔබන්න')} <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-3px"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8"/></svg>.</li>
       <li>${__t('Choose “Add to Home Screen”, then tap Add.', '“Add to Home Screen” තෝරා Add ඔබන්න.')}</li></ol>
-      <p class="sub">${__t('OL Maths then opens from your home screen like an app and works without the internet.', 'ඉන්පසු OL ගණිතය යෙදුමක් ලෙස මුල් තිරයෙන් විවෘත වන අතර අන්තර්ජාලය නොමැතිවද ක්‍රියා කරයි.')}</p>
+      <p class="sub">${__t('EduLab OL Maths then opens from your home screen like an app and works without the internet.', 'ඉන්පසු EduLab OL Maths යෙදුමක් ලෙස මුල් තිරයෙන් විවෘත වන අතර අන්තර්ජාලය නොමැතිවද ක්‍රියා කරයි.')}</p>
       <button type="button" class="btn pri block" style="margin-top:12px">${__t('OK', 'හරි')}</button></div>`;
     bg.onclick = e => { if (e.target === bg || e.target.tagName === 'BUTTON') bg.remove(); };
     document.body.appendChild(bg);

@@ -1,8 +1,8 @@
 {
-  "name": "ol-maths",
-  "version": "1.3.0",
+  "name": "edulab-ol-maths",
+  "version": "1.4.0",
   "private": true,
-  "description": "OL Maths – GCE O/L Mathematics Grades 10 and 11 (web, Android, iOS)",
+  "description": "EduLab OL Maths – GCE O/L Mathematics Grades 10 and 11 (web, Android, iOS)",
   "scripts": {
     "build": "node tools/build.js",
     "web": "node tools/build.js && node tools/pack-web.js",

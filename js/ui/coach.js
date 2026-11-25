@@ -69,7 +69,7 @@
     if (dc) out.push({ kind: 'review', pri: 85 + Math.min(10, dc), href: '#review/go', title: __t(`Review ${dc} saved mistake${dc > 1 ? 's' : ''}`, `සුරැකි වැරදි ${dc} ක් පුනරීක්ෂණය කරන්න`, `சேமித்த ${dc} தவறுகளை மீட்டுக`),
       why: __t('Questions you got wrong come back after 1, 3, 7… days, so they stick.', 'ඔබ වැරදි කළ ප්‍රශ්න දින 1, 3, 7… කට පසු නැවත පැමිණේ; එවිට ඒවා මතකයේ රැඳේ.', "நீங்கள் தவறிய வினாக்கள் 1, 3, 7… நாள்களின் பின்னர் மீண்டும் வரும்; அதனால் அவை நினைவில் நிலைக்கும்.") });
     const cd = cueDeck('auto').length;
-    if (cd >= 3) out.push({ kind: 'cue', pri: 72 + Math.min(10, cd), href: '#review/cue', title: __t(`Revise ${cd} cue cards`, `ඉඟි කාඩ්පත් ${cd} ක් පුනරීක්ෂණය කරන්න`, `நினைவூட்டல் அட்டைகள் ${cd} ஐ மீட்டுக`),
+    if (cd >= 3) out.push({ kind: 'cue', pri: 72 + Math.min(10, cd), href: '#cards/go/auto', title: __t(`Revise ${cd} cue cards`, `ඉඟි කාඩ්පත් ${cd} ක් පුනරීක්ෂණය කරන්න`, `நினைவூட்டல் அட்டைகள் ${cd} ஐ மீட்டுக`),
       why: __t('Recall the key rule of each section, then check. Chosen from your progress.', 'එක් එක් කොටසේ මූලික රීතිය මතකයෙන් කියා, පසුව පරීක්ෂා කරන්න. ඔබේ ප්‍රගතිය අනුව තෝරා ඇත.', "ஒவ்வொரு பகுதியினதும் முக்கிய விதியை நினைவுகூர்ந்து, பின்னர் சரிபார்க்க. உங்கள் முன்னேற்றத்திலிருந்து தெரிவுசெய்யப்பட்டவை.") });
     const tried = LIST.filter(x => p.best[x.id] !== undefined).length;
     const lastMix = p.mixed.length ? p.mixed[p.mixed.length - 1].t : 0;

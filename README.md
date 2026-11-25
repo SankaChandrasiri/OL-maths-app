@@ -1,4 +1,4 @@
-# OL app – Grade 10 and 11 Mathematics (GCE O/L) interactive lessons
+# EduLab OL Maths – Grade 10 and 11 Mathematics (GCE O/L) interactive lessons
 
 > **For students:** this app does not replace your teacher or the textbook. It is only for revising and strengthening what you learn in class. Follow your school lessons and the government textbook, and ask your teacher when something is unclear.
 
@@ -51,8 +51,17 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Tamil.** Choose **EN / සිං / தமி** in the top bar or in Settings. All lessons, worked examples, narration, questions, explanations, diagram labels and screens are translated for both grades. Unit names follow the official Tamil-medium unit list (e-thaksalawa, Grade 10 and 11 Mathematics), and terms follow the Sri Lankan Tamil-medium textbooks. The terms chosen, and the few that should be checked against the printed books, are listed in [docs/tamil-glossary.md](docs/tamil-glossary.md).
 - **Study coach without any online AI.** The coach estimates how well each section is known from every answer (tests, review cards, mixed practice and cue cards). It uses a knowledge-tracing model that also allows for forgetting over time. From that it suggests what to fix, refresh, review or learn next, gives the reason, and builds a 3-day plan. Everything is computed on the device.
 - **Progress page.** A chart of recent test scores, sections completed week by week, a 12-week study-day map, mastery for every unit, and short insights: whether the test average is going up or down, the strongest unit, the unit that needs most work, and sections starting to fade from memory. Study suggestions and the 3-day plan come from the same progress data.
-- **Cue cards for revision.** One card per section shows the key rule on the back. Choose from **Weak sections** (picked from progress), **All studied** or **By unit**. Rating a card *Again, Hard, Good* or *Easy* schedules it (10 minutes to 60 days) and also updates that section's progress.
+- **Cue cards for revision** have their own **Cards** tab. One card per section shows the key rule on the back. Start the cards suggested from your progress, **Weak sections**, **All studied** or one unit, or tap any card in the library (grouped by unit, marked *Due now*, *New* or when it comes back). Each lesson also has a **Practise this as a cue card** button. Rating a card *Again, Hard, Good* or *Easy* schedules it (10 minutes to 60 days) and also updates that section's progress.
 - **Themes and colours.** Soft light, warm **eye-comfort** (sepia) and dark themes; six accent colours chosen to be calm and readable (teal, blue, green, purple, rose and brown); four text sizes; calm or full motion.
+
+## Run on GitHub
+
+Two workflows in `.github/workflows/` run every time `main` changes:
+
+- **Publish website** (`pages.yml`) builds the app and publishes it on GitHub Pages at `https://<user>.github.io/<repo>/`. Turn it on once: **Settings → Pages → Build and deployment → Source: GitHub Actions**. GitHub Pages needs a public repository, or a paid GitHub plan for a private one.
+- **Build Android app** (`android.yml`) builds a test APK. Open the **Actions** tab, choose the latest *Build Android app* run, and download **EduLab-OL-Maths-debug-apk** from *Artifacts*. Unzip it and install the `.apk` on an Android phone (allow "install unknown apps"). For the Play Store you need a signed release build from Android Studio.
+
+Both can also be started by hand from the Actions tab (**Run workflow**).
 
 ## Install and build
 
@@ -71,7 +80,7 @@ npm run android   # builds www/, syncs, opens Android Studio → Build → Gener
 npm run ios       # on a Mac with Xcode: builds www/, syncs, opens Xcode → Product → Archive for the App Store
 ```
 
-The app ID is `lk.olapp.maths` and the name is "OL Maths". `python3 tools/native-assets.py` puts the icon and splash screen into both projects (source: `resources/icon.png`; `tools/icons.py` redraws all icons). Store screenshots are in `screenshots/`.
+The app ID is `lk.olapp.maths` and the name is "EduLab OL Maths". `python3 tools/native-assets.py` puts the icon and splash screen into both projects (source: `resources/icon.png`; `tools/icons.py` redraws all icons). Store screenshots are in `screenshots/`.
 
 ## Run it
 
