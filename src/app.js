@@ -20,6 +20,9 @@
     topics: '<path d="M4 5h16M4 12h16M4 19h10"/>',
     review: '<path d="M4 4h12a2 2 0 0 1 2 2v12H6a2 2 0 0 1-2-2z"/><path d="M8 20h12V8"/><path d="M8 9h6M8 13h4"/>',
     progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    plan: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h3M7 17h6"/>',
+    out: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h11"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
     cards: '<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3"/><path d="M7 12h5M7 16h3"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
   };
@@ -28,7 +31,8 @@
   const L = {
     home: () => __t('Home', 'මුල් පිටුව'), topics: () => __t('Topics', 'මාතෘකා'), review: () => __t('Review', 'පුනරීක්ෂණය'),
     progress: () => __t('Progress', 'ප්‍රගතිය'), settings: () => __t('Settings', 'සැකසීම්'),
-    cards: () => __t('Cards', 'කාඩ්පත්', 'அட்டைகள்')
+    cards: () => __t('Cards', 'කාඩ්පත්', 'அட்டைகள்'),
+    plan: () => __t('Study planner', 'අධ්‍යයන සැලසුම', 'கற்றல் திட்டமிடல்')
   };
   const tnote = () => `<div class="tnote" role="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
     <span><b>${__t('Use this app with your teacher.', 'මෙම යෙදුම ඔබේ ගුරුවරයා සමඟ භාවිත කරන්න.')}</b> ${__t('It does not replace your teacher or the textbook; it is only for revising and strengthening what you learn in class. Ask your teacher when something is unclear.', 'එය ඔබේ ගුරුවරයා හෝ පෙළපොත වෙනුවට නොවේ; පන්තියේදී ඉගෙන ගන්නා දේ පුනරීක්ෂණය කිරීමට සහ ශක්තිමත් කිරීමට පමණි. යමක් පැහැදිලි නැති විට ඔබේ ගුරුවරයාගෙන් අසන්න.')}</span></div>`;
@@ -36,6 +40,11 @@
   /* ---------------- header, side menu, tab bar ---------------- */
   function header() {
     $('#logoN').textContent = GN;
+    const lg = $('#logoN');
+    lg.setAttribute('role', 'button'); lg.tabIndex = 0;
+    lg.setAttribute('aria-label', __t('Change grade or student', 'ශ්‍රේණිය හෝ සිසුවා වෙනස් කරන්න', 'தரத்தை அல்லது மாணவரை மாற்றுக'));
+    lg.onclick = e => { e.preventDefault(); e.stopPropagation(); logoMenu(); };
+    lg.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); logoMenu(); } };
     $('#brandT').textContent = 'EduLab OL Maths';
     $('#brandS').textContent = __t(`Grade ${GN} · GCE O/L`, `${GN} ශ්‍රේණිය · අ.පො.ස. සා/පෙළ`, `தரம் ${GN} · க.பொ.த. சா/த`);
     $('.brand').setAttribute('aria-label', L.home());
@@ -49,19 +58,19 @@
     const n = LIST.filter(x => OL.isDone(x.id)).length;
     $('#ringSlot').innerHTML = `<a href="#progress" class="ring-link" title="${L.progress()}"><span class="pring" style="--p:${(n / LIST.length) * 100}"></span><span><b>${n}</b>/${LIST.length}</span></a>`;
   }
-  function setGrade(g) { if (g === String(GN)) return; OL.set('ol-grade', g); location.hash = '#home'; location.reload(); }
+  function setGrade(g) { if (g === String(GN)) return; OL.profile.setGrade(g); }
   function setLang(l) { if (l === LANG) return; OL.set('ol-lang', l); location.reload(); }
 
   const NAV = ['home', 'topics', 'cards', 'review', 'progress'];
   const cueDueN = () => Object.values(OL.st.P.cue || {}).filter(c => c.due <= Date.now()).length;
-  function navCur(r) { return byId[r] ? 'topics' : r === 'settings' ? 'settings' : NAV.includes(r) ? r : 'home'; }
+  function navCur(r) { return byId[r] ? 'topics' : r === 'settings' || r === 'plan' ? r : NAV.includes(r) ? r : 'home'; }
   function buildTabbar(r) {
     const cur = navCur(r), due = OL.dueCards().length;
     tabbar.innerHTML = NAV.map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}"${cur === k ? ' aria-current="page"' : ''}><span class="ic">${icon(k, 22)}</span>${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}${k === 'cards' && cueDueN() ? `<span class="cnt">${cueDueN()}</span>` : ''}</a>`).join('');
   }
   function buildSide(curId, filter = '') {
     const f = filter.trim().toLowerCase(), cur = navCur(curId), due = OL.dueCards().length;
-    let h = `<div class="nav1">${[...NAV, 'settings'].filter(k => k !== 'topics').map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}">${icon(k, 19)}${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}${k === 'cards' && cueDueN() ? `<span class="cnt">${cueDueN()}</span>` : ''}</a>`).join('')}</div>`;
+    let h = `<div class="nav1">${[...NAV, 'plan', 'settings'].filter(k => k !== 'topics').map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}">${icon(k, 19)}${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}${k === 'cards' && cueDueN() ? `<span class="cnt">${cueDueN()}</span>` : ''}</a>`).join('')}</div>`;
     PARTS.forEach(part => {
       let block = '';
       UG.filter(u => u.part === part).forEach(u => {
@@ -113,7 +122,8 @@
     const lastOpen = Object.entries(p.viewed).sort((a, b) => b[1] - a[1]).map(e => byId[e[0]]).find(Boolean);
     const cont = lastOpen && !OL.isDone(lastOpen.id) ? lastOpen : (LIST.find(x => !OL.isDone(x.id) && p.best[x.id] === undefined) || LIST.find(x => !OL.isDone(x.id)) || LIST[0]);
     const uDone = cont.u.subs.filter((s, i) => OL.isDone(`u${cont.u.n}-${i + 1}`)).length;
-    let html = installBanner() + `<div class="hello"><div><h1>${greet}!</h1><p>${__t(`Grade ${GN} Mathematics · ${st.done} of ${LIST.length} sections complete`, `${GN} ශ්‍රේණිය ගණිතය · කොටස් ${LIST.length} න් ${st.done} ක් සම්පූර්ණයි`)}</p></div>${weekStrip()}</div>
+    const me = OL.profile.cur(), first = me ? me.name.trim().split(/\s+/)[0] : '';
+    let html = installBanner() + termStrip() + `<div class="hello"><div><h1>${greet}${first ? ', ' + esc(first) : ''}!</h1><p>${__t(`Grade ${GN} Mathematics · ${st.done} of ${LIST.length} sections complete`, `${GN} ශ්‍රේණිය ගණිතය · කොටස් ${LIST.length} න් ${st.done} ක් සම්පූර්ණයි`)}</p></div>${weekStrip()}</div>
       <section class="hero"><div style="position:relative;z-index:1"><small>${p.best[cont.id] !== undefined || p.viewed[cont.id] ? __t('CONTINUE', 'දිගටම කරන්න') : __t('START HERE', 'මෙතැනින් අරඹන්න')} · ${__t('UNIT', 'පාඩම')} ${cont.u.n}</small>
         <h2>${cont.code} ${esc(cont.s.t)}</h2><div class="row" style="gap:10px;font-size:13px;color:#CDE6EA">${mdot(cont.id)}<span>${OL.MNAME()[OL.mastery(cont.id)]}</span><span>·</span><span>${__t(`Unit ${uDone}/${cont.u.subs.length} done`, `පාඩම ${uDone}/${cont.u.subs.length} නිමයි`)}</span></div>
         <div class="bar" style="margin-top:10px"><i style="width:${(uDone / cont.u.subs.length) * 100}%"></i></div></div>
@@ -139,6 +149,7 @@
       html += '</div>';
     });
     page.innerHTML = html + tnote();
+    wireTermStrip();
     document.title = __t(`Grade ${GN} Mathematics – EduLab OL Maths`, `${GN} ශ්‍රේණිය ගණිතය – EduLab OL Maths`);
     wireAI(); wireInstall();
   }
@@ -343,7 +354,7 @@
     page.innerHTML = `<article>
       <div class="crumb"><a href="#topics">${L.topics()}</a><span>›</span><a href="#u${u.n}-1">${__t('Unit', 'පාඩම')} ${u.n} · ${esc(u.t)}</a></div>
       <div class="lhead"><h1><span>${code}</span> ${esc(s.t)}</h1>${badge()}</div>
-      <div class="ltabs"><div class="seg" role="tablist">${TABS.map(([k, t], i) => `<button type="button" role="tab" data-tab="${k}"><i>${i + 1}</i>${t}</button>`).join('')}</div></div>
+      <div class="ltabs"><div class="seg" role="tablist" data-swipe>${TABS.map(([k, t], i) => `<button type="button" role="tab" data-tab="${k}"><i>${i + 1}</i>${t}</button>`).join('')}</div></div>
       <section class="panel" data-p="learn" hidden><div class="cols two"><div class="left"><div class="explain">${s.b.map(x => `<p>${x}</p>`).join('')}
           <div class="key math"><b>${__t('KEY', 'මූලික කරුණ')}</b><span>${s.k}</span></div>
           <a class="btn sm cuelink" href="#cards/one/${item.id}">${icon('cards', 17)}${__t('Practise this as a cue card', 'මෙය ඉඟි කාඩ්පතක් ලෙස පුහුණු වන්න', 'இதனை நினைவூட்டல் அட்டையாகப் பயிற்சி செய்க')}</a></div></div>
@@ -465,7 +476,7 @@
       flipped = false;
       page.innerHTML = `<div class="crumb">${backTo}</div>
         <div class="qtop" style="margin-top:8px"><div class="bar"><i style="width:${(i / deck.length) * 100}%"></i></div><span class="qx">${i + 1}/${deck.length}</span></div>
-        <div class="cue in" id="cue"><div class="cue-in">
+        <div class="cue in" id="cue"><span class="swl l">${__t('Again', 'නැවත')}</span><span class="swl r">${__t('Knew it', 'දැන සිටියා', 'தெரிந்தது')}</span><div class="cue-in">
           <div class="cue-f"><div class="row sb"><span class="chip br">${x.code}</span><span class="chip">${__t('Mastery', 'ප්‍රගුණතාව')} ${Math.round(m.p * 100)}%</span></div>
             <div class="cue-u">${__t('Unit', 'පාඩම')} ${x.u.n} · ${esc(x.u.t)}</div><h2>${esc(x.s.t)}</h2>
             <p class="cue-p">${__t('What is the key rule or formula? Say it aloud or write it down, then turn the card.', 'මූලික රීතිය හෝ සූත්‍රය කුමක්ද? එය හඬ නගා කියන්න හෝ ලියන්න, පසුව කාඩ්පත හරවන්න.')}</p>
@@ -475,17 +486,51 @@
             <p class="cue-p">${first}</p>
             <a class="btn sm ghost" href="#${x.id}">${__t('Open the lesson', 'පාඩම විවෘත කරන්න')} →</a></div></div></div>
         <div class="rate" id="rate" hidden><p class="sub" style="text-align:center">${__t('How well did you remember it?', 'ඔබට එය කොතරම් හොඳින් මතක තිබුණාද?')}</p>
-          <div class="rates">${NAMES().map((n, r) => `<button type="button" class="btn r${r}" data-r="${r}"><b>${n}</b><small>${nextGap(x.id, r)}</small></button>`).join('')}</div></div>`;
-      const flip = () => { if (flipped) return; flipped = true; $('#cue').classList.add('flipped'); $('#rate').hidden = false; $('#rate').scrollIntoView({ block: 'nearest', behavior: motionOK() ? 'smooth' : 'auto' }); };
-      $('#flip').onclick = flip;
-      $('#cue').addEventListener('click', e => { if (!e.target.closest('a,button')) flip(); });
-      page.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
-        const r = +b.dataset.r; tally[r]++; OL.rateCue(x.id, r);
+          <div class="rates">${NAMES().map((n, r) => `<button type="button" class="btn r${r}" data-r="${r}"><b>${n}</b><small>${nextGap(x.id, r)}</small></button>`).join('')}</div></div>
+        <p class="swhint">${__t('Swipe the card right if you knew it, or left to see it again soon.', 'ඔබ දැන සිටියා නම් කාඩ්පත දකුණට ද, ඉක්මනින් නැවත බැලීමට වමට ද ස්වයිප් කරන්න.', 'தெரிந்திருந்தால் அட்டையை வலப்புறமாகவும், விரைவில் மீண்டும் பார்க்க இடப்புறமாகவும் தள்ளுக.')}</p>`;
+      const card = $('#cue');
+      const flip = () => { if (flipped) return; flipped = true; card.classList.add('flipped'); $('#rate').hidden = false; $('#rate').scrollIntoView({ block: 'nearest', behavior: motionOK() ? 'smooth' : 'auto' }); };
+      let busy = false;
+      const rate = (r, fly) => {
+        if (busy) return; busy = true;
+        tally[r]++; OL.rateCue(x.id, r);
         if (r === 0) deck.push(x);       // "Again" comes back later in this session
-        i++; if (i < deck.length) show(); else done();
+        const next = () => { i++; if (i < deck.length) show(); else done(); };
+        if (fly && motionOK()) { card.classList.add('fly'); card.style.transform = `translateX(${fly * 130}%) rotate(${fly * 18}deg)`; card.style.opacity = '0'; setTimeout(next, 260); }
+        else next();
+      };
+      $('#flip').onclick = flip;
+      let sx = 0, sy = 0, dx = 0, drag = false, moved = false;
+      card.addEventListener('pointerdown', e => {
+        if (e.button > 0 || e.target.closest('a,button')) return;
+        drag = true; moved = false; sx = e.clientX; sy = e.clientY; dx = 0;
+        try { card.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
       });
+      card.addEventListener('pointermove', e => {
+        if (!drag) return;
+        dx = e.clientX - sx;
+        if (!moved && Math.abs(dx) < 8) return;
+        if (!moved && Math.abs(e.clientY - sy) > Math.abs(dx)) { drag = false; return; }   // a scroll, not a swipe
+        moved = true; card.classList.add('drag');
+        card.style.transform = `translateX(${dx}px) rotate(${dx / 22}deg)`;
+        card.dataset.lean = dx > 50 ? 'r' : dx < -50 ? 'l' : '';
+      });
+      const release = () => {
+        if (!drag) return; drag = false; card.classList.remove('drag');
+        if (moved && Math.abs(dx) > Math.min(110, card.offsetWidth * 0.28)) return rate(dx > 0 ? 2 : 0, dx > 0 ? 1 : -1);
+        card.style.transform = ''; card.dataset.lean = '';
+      };
+      card.addEventListener('pointerup', release);
+      card.addEventListener('pointercancel', () => { drag = false; card.classList.remove('drag'); card.style.transform = ''; card.dataset.lean = ''; });
+      card.addEventListener('click', e => { if (moved) { moved = false; return; } if (!e.target.closest('a,button')) flip(); });
+      cueKeys = e => {
+        if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+        if (e.key === 'ArrowRight') rate(2, 1); else if (e.key === 'ArrowLeft') rate(0, -1); else if (e.key === ' ' && !flipped) { e.preventDefault(); flip(); }
+      };
+      page.querySelectorAll('[data-r]').forEach(b => b.onclick = () => rate(+b.dataset.r, 0));
     }
     function done() {
+      cueKeys = null;
       buildTabbar('cards'); buildSide('cards', $('#search').value); ring();
       const good = tally[2] + tally[3], tot = tally.reduce((a, b) => a + b, 0);
       page.innerHTML = `<div class="crumb">${backTo}</div><div class="card mt"><div class="result"><div class="sring" style="--p:${tot ? (good / tot) * 100 : 0};--c:var(--green)"><div><b>${good}</b><span>/ ${tot}</span></div></div>
@@ -498,6 +543,183 @@
     document.title = `${__t('Cue cards', 'ඉඟි කාඩ්පත්')} – OL`;
   }
 
+  /* ---------------- term time, year plan and weekly timetable ---------------- */
+  const TM = () => OL.terms;
+  const LOC = () => (LANG === 'si' ? 'si-LK' : LANG === 'ta' ? 'ta-LK' : 'en-GB');
+  const fmtD = (d, y) => d.toLocaleDateString(LOC(), y ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+  const termName = t => [__t('First term', 'පළමු වාරය', 'முதலாம் தவணை'), __t('Second term', 'දෙවන වාරය', 'இரண்டாம் தவணை'), __t('Third term', 'තෙවන වාරය', 'மூன்றாம் தவணை')][t - 1];
+  const examYearNow = () => { const me = OL.profile.cur(); return me && me.examYear ? +me.examYear : TM().defaultExamYear(String(GN)); };
+  const estNote = () => `<span class="chip">${__t('estimated', 'ඇස්තමේන්තුගත', 'மதிப்பீடு')}</span>`;
+  function termLine(n) {
+    if (n.kind === 'term') return __t(`${termName(n.T.t)} · ${n.left} school day${n.left === 1 ? '' : 's'} left`, `${termName(n.T.t)} · පාසල් දින ${n.left} ක් ඉතිරියි`, `${termName(n.T.t)} · ${n.left} பாடசாலை நாட்கள் உள்ளன`);
+    if (n.kind === 'break') return __t(`Mid-term holidays · school again on ${fmtD(n.back)}`, `වාර මැද නිවාඩුව · ${fmtD(n.back)} නැවත පාසල්`, `தவணை இடை விடுமுறை · ${fmtD(n.back)} மீண்டும் பாடசாலை`);
+    return n.next ? __t(`School holidays · ${termName(n.next.t)} starts ${fmtD(n.next.a)} (${n.daysTo} days)`, `පාසල් නිවාඩුව · ${termName(n.next.t)} ${fmtD(n.next.a)} ආරම්භ වේ (දින ${n.daysTo})`, `பாடசாலை விடுமுறை · ${termName(n.next.t)} ${fmtD(n.next.a)} தொடங்கும் (${n.daysTo} நாட்கள்)`) : '';
+  }
+  function examLine() {
+    const ey = examYearNow(), a = TM().examStart(ey), dd = TM().days(TM().today(), a);
+    if (dd < -12) return '';
+    if (dd <= 0) return __t(`O/L ${ey} is on now. Good luck!`, `${ey} සා/පෙළ විභාගය දැන් පැවැත්වේ. සුභ පැතුම්!`, `${ey} சா/த பரீட்சை இப்போது நடைபெறுகிறது. வாழ்த்துகள்!`);
+    return __t(`O/L ${ey} in ${dd} days`, `${ey} සා/පෙළට දින ${dd}`, `${ey} சா/த பரீட்சைக்கு ${dd} நாட்கள்`);
+  }
+  function termStrip() {
+    const n = TM().now(), e = examLine();
+    return `<a class="termstrip" href="#plan">${icon('plan', 18)}<span>${termLine(n)}${e ? `<b>${e}</b>` : ''}</span><span class="go">›</span></a>`;
+  }
+  function wireTermStrip() { /* the strip is a plain link to the planner */ }
+
+  /* the other grade's progress lives under its own key */
+  function bestOf(grade) {
+    if (String(grade) === String(GN)) return P().best;
+    try { const d = JSON.parse(localStorage.getItem((grade === '11' ? 'g11maths-v1' : 'g10maths-v2') + (window.UK || '')) || 'null'); return (d && d.best) || {}; } catch (e) { return {}; }
+  }
+  function unitState(u, best, a, b) {
+    const n = u.subs.filter((s, i) => (best[`u${u.n}-${i + 1}`] || 0) >= OL.PASS).length, t = TM().today();
+    const started = u.subs.some((s, i) => best[`u${u.n}-${i + 1}`] !== undefined);
+    if (n === u.subs.length) return ['done', __t('Done', 'අවසන්', 'முடிந்தது'), n];
+    if (b < t) return ['behind', __t('Not done here yet', 'මෙහි තවම නැත', 'இங்கு இன்னும் இல்லை'), n];
+    if (a <= t) return ['now', __t('Now', 'දැන්', 'இப்போது'), n];
+    return [started ? 'started' : 'later', started ? __t('Started', 'ආරම්භ කළා', 'தொடங்கியது') : __t('Later', 'පසුව', 'பின்னர்'), n];
+  }
+
+  /* timetable settings for this student */
+  const TTK = () => 'ol-tt' + (window.UK || '');
+  const ttGet = () => { try { return Object.assign({ days: [1, 2, 3, 4, 6, 0], time: '18:30', mins: 45, wk2: true }, JSON.parse(OL.get(TTK(), '{}'))); } catch (e) { return { days: [1, 2, 3, 4, 6, 0], time: '18:30', mins: 45, wk2: true }; } };
+  const WD = () => LANG === 'si' ? ['ඉරිදා', 'සඳුදා', 'අඟහරුවාදා', 'බදාදා', 'බ්‍රහස්පතින්දා', 'සිකුරාදා', 'සෙනසුරාදා'] : LANG === 'ta' ? ['ஞாயிறு', 'திங்கள்', 'செவ்வாய்', 'புதன்', 'வியாழன்', 'வெள்ளி', 'சனி'] : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const WDS = () => LANG === 'si' ? ['ඉ', 'ස', 'අ', 'බ', 'බ්‍ර', 'සි', 'සෙ'] : LANG === 'ta' ? ['ஞா', 'தி', 'செ', 'பு', 'வி', 'வெ', 'ச'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const ORDER = [1, 2, 3, 4, 5, 6, 0];
+  const addMin = (hm, m) => { const [h, mm] = hm.split(':').map(Number), t = h * 60 + mm + m; return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+
+  /* sections to learn next: behind first, then what the year plan says now, then the rest in order */
+  function learnQueue() {
+    const ey = examYearNow(), yp = TM().yearPlan(UG, String(GN), ey), t = TM().today(), soon = TM().addDays(t, 14);
+    const rank = u => { const p = yp.plan.find(x => x.u === u); return !p ? 3 : p.b < t ? 0 : p.a <= soon ? 1 : 2; };
+    return LIST.filter(x => !OL.isDone(x.id)).map((x, k) => ({ x, r: rank(x.u), k })).sort((a, b) => a.r - b.r || a.k - b.k).map(o => o.x);
+  }
+  function buildWeek(tt) {
+    const q = learnQueue(), out = [];
+    const days = ORDER.filter(d => tt.days.includes(d));
+    const lastWeekday = [...days].reverse().find(d => d >= 1 && d <= 5);
+    days.forEach(d => {
+      const ses = [], weekend = d === 0 || d === 6;
+      if (d === lastWeekday && days.length > 2) ses.push({ k: 'rev', what: __t('Review saved mistakes, then mixed practice', 'සුරැකි වැරදි පුනරීක්ෂණය, පසුව මිශ්‍ර පුහුණුව', 'சேமித்த தவறுகளை மீட்டல், பின்னர் கலப்புப் பயிற்சி'), href: '#review' });
+      else { const x = q.shift(); ses.push(x ? { k: 'learn', what: `${x.code} ${strip(x.s.t)}`, sub: __t('Learn, watch the examples, take the test', 'ඉගෙන ගන්න, උදාහරණ බලන්න, පරීක්ෂණය කරන්න', 'கற்க, உதாரணங்களைப் பார்க்க, சோதனை செய்க'), href: '#' + x.id } : { k: 'mixed', what: __t('Mixed practice', 'මිශ්‍ර පුහුණුව', 'கலப்புப் பயிற்சி'), href: '#review/mixed' }); }
+      if (weekend && tt.wk2) ses.push({ k: 'test', what: __t('Timed practice: 10 mixed questions', 'කාලය සහිත පුහුණුව: මිශ්‍ර ප්‍රශ්න 10', 'நேரக் கட்டுப்பாட்டுப் பயிற்சி: 10 கலப்பு வினாக்கள்'), href: '#review/mixed' });
+      ses.forEach((s, i) => { s.time = addMin(tt.time, i * (tt.mins + 15)); });
+      out.push({ d, ses });
+    });
+    return out;
+  }
+
+  function planPage(sub) {
+    const tab = ['term', 'year', 'week'].includes(sub) ? sub : 'term';
+    const me = OL.profile.cur(), ey = examYearNow();
+    const seg = `<div class="seg plseg" role="tablist" data-swipe>${[['term', __t('Term time', 'වාර කාලය', 'தவணைக் காலம்')], ['year', __t('Year plan', 'වාර්ෂික සැලැස්ම', 'வருடாந்தத் திட்டம்')], ['week', __t('Timetable', 'කාලසටහන', 'நேர அட்டவணை')]].map(([k, t]) => `<button type="button" role="tab" data-k="${k}" class="${k === tab ? 'on' : ''}" aria-selected="${k === tab}">${t}</button>`).join('')}</div>`;
+    let body = '';
+    const n = TM().now(), t0 = TM().today();
+
+    if (tab === 'term') {
+      const ex = TM().examStart(ey), exE = TM().examEnd(ey), dd = TM().days(t0, ex), exEst = TM().year(ey).est;
+      const tt = ttGet(), sess = (() => { let c = 0; for (let d = new Date(t0); d < ex; d = TM().addDays(d, 1)) if (tt.days.includes(d.getDay())) c += (d.getDay() === 0 || d.getDay() === 6) && tt.wk2 ? 2 : 1; return c; })();
+      body = `<section class="card mt tcard">
+          <div class="h3">${n.kind === 'term' ? `${termName(n.T.t)} ${n.T.y}` : n.kind === 'break' ? __t('Mid-term holidays', 'වාර මැද නිවාඩුව', 'தவணை இடை விடுமுறை') : __t('School holidays', 'පාසල් නිවාඩුව', 'பாடசாலை விடுமுறை')} ${n.est ? estNote() : ''}</div>
+          ${n.kind !== 'holiday' ? `<p class="sub" style="margin:4px 0 12px">${fmtD(n.T.a, 1)} – ${fmtD(n.T.b, 1)}</p>
+          <div class="tbar"><i style="width:${Math.round(n.pct * 100)}%"></i></div>
+          <div class="tnums"><div><b>${n.left}</b><span>${__t('school days left', 'ඉතිරි පාසල් දින', 'மீதமுள்ள பாடசாலை நாட்கள்')}</span></div><div><b>${n.weeksLeft}</b><span>${__t('school weeks left', 'ඉතිරි පාසල් සති', 'மீதமுள்ள பாடசாலை வாரங்கள்')}</span></div><div><b>${Math.round(n.pct * 100)}%</b><span>${__t('of the term done', 'වාරයෙන් අවසන්', 'தவணையில் முடிந்தது')}</span></div></div>
+          ${n.kind === 'break' ? `<p class="sub">${termLine(n)}</p>` : ''}` : `<p class="sub" style="margin:6px 0 0">${termLine(n)}</p>`}
+        </section>
+        <section class="card mt tcard exam"><div class="h3">${__t(`G.C.E. O/L examination ${ey}`, `අ.පො.ස. සා/පෙළ විභාගය ${ey}`, `க.பொ.த. சா/த பரீட்சை ${ey}`)} ${exEst ? estNote() : ''}</div>
+          <p class="sub" style="margin:4px 0 12px">${fmtD(ex, 1)} – ${fmtD(exE, 1)}${me ? '' : ` · ${__t('change the exam year in My details', 'මගේ විස්තර තුළ විභාග වර්ෂය වෙනස් කරන්න', 'எனது விவரங்களில் பரீட்சை ஆண்டை மாற்றுக')}`}</p>
+          <div class="tnums"><div><b>${Math.max(0, dd)}</b><span>${__t('days to go', 'ඉතිරි දින', 'மீதமுள்ள நாட்கள்')}</span></div><div><b>${Math.max(0, Math.floor(dd / 7))}</b><span>${__t('weeks', 'සති', 'வாரங்கள்')}</span></div><div><b>${sess}</b><span>${__t('study sessions in your timetable', 'ඔබේ කාලසටහනේ අධ්‍යයන වාර', 'உங்கள் நேர அட்டவணையிலுள்ள கற்றல் அமர்வுகள்')}</span></div></div>
+          <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn sm" href="#plan/year">${__t('See my year plan', 'මගේ වාර්ෂික සැලැස්ම බලන්න', 'எனது வருடாந்தத் திட்டத்தைப் பார்க்க')} →</a><a class="btn sm ghost" href="#plan/week">${__t('Make my timetable', 'මගේ කාලසටහන සාදන්න', 'எனது நேர அட்டவணையை உருவாக்குக')}</a></div></section>
+        <section class="card mt"><div class="h3">${__t('School term calendar', 'පාසල් වාර දින දර්ශනය', 'பாடசாலைத் தவணை நாட்காட்டி')}</div>
+          ${[t0.getFullYear(), t0.getFullYear() + 1].map(y => `<h4 class="cal-y">${y} ${TM().year(y).est ? estNote() : ''}</h4><div class="calrows">${TM().terms(y).map(T => {
+            const st = T.b < t0 ? 'past' : T.a <= t0 ? 'cur' : '';
+            return `<div class="calrow ${st}"><b>${termName(T.t)}</b><span>${fmtD(T.a)} – ${fmtD(T.b)}</span><span class="sd">${TM().schoolDays(T, T.a, T.b)} ${__t('school days', 'පාසල් දින', 'பாடசாலை நாட்கள்')}</span>${T.gaps.map(([p, q]) => `<small>${__t('Holidays', 'නිවාඩු', 'விடுமுறை')} ${fmtD(p)} – ${fmtD(q)}</small>`).join('')}</div>`;
+          }).join('')}<div class="calrow exam"><b>${__t('O/L exam', 'සා/පෙළ විභාගය', 'சா/த பரீட்சை')}</b><span>${fmtD(TM().examStart(y))} – ${fmtD(TM().examEnd(y))}</span></div></div>`).join('')}
+          <p class="pnote">${__t('Ministry of Education term calendar for Sinhala- and Tamil-medium government schools, and Department of Examinations O/L dates. Muslim schools have different dates in some terms, and your school or province may change them. School days count Monday to Friday; public and poya holidays are not taken off.', 'සිංහල සහ දෙමළ මාධ්‍ය රජයේ පාසල් සඳහා අධ්‍යාපන අමාත්‍යාංශයේ වාර දින දර්ශනය සහ විභාග දෙපාර්තමේන්තුවේ සා/පෙළ දිනයන්. මුස්ලිම් පාසල්වල සමහර වාරවල දින වෙනස් වේ; ඔබේ පාසල හෝ පළාත ඒවා වෙනස් කළ හැක. පාසල් දින සඳුදා සිට සිකුරාදා දක්වා ගණන් කෙරේ; රජයේ සහ පොහොය නිවාඩු අඩු කර නැත.', 'சிங்கள, தமிழ் மொழிமூல அரசாங்கப் பாடசாலைகளுக்கான கல்வி அமைச்சின் தவணை நாட்காட்டியும் பரீட்சைத் திணைக்களத்தின் சா/த திகதிகளும். முஸ்லிம் பாடசாலைகளுக்குச் சில தவணைகளில் திகதிகள் வேறுபடும்; உங்கள் பாடசாலை அல்லது மாகாணம் அவற்றை மாற்றலாம். பாடசாலை நாட்கள் திங்கள் முதல் வெள்ளி வரை எண்ணப்படுகின்றன; பொது, போயா விடுமுறைகள் கழிக்கப்படவில்லை.')}</p></section>`;
+    }
+
+    if (tab === 'year') {
+      const g = page.dataset.yg || String(GN);
+      const units = g === '11' ? UNITS11 : UNITS, yp = TM().yearPlan(units, g, ey), best = bestOf(g);
+      const rows = yp.plan.map(p => ({ p, s: unitState(p.u, best, p.a, p.b) }));
+      const behind = rows.filter(r => r.s[0] === 'behind');
+      body = `<div class="row sb mt" style="gap:10px;flex-wrap:wrap"><div class="seg gseg">${['10', '11'].map(x => `<button type="button" data-yg="${x}" class="${x === g ? 'on' : ''}">${OL.profile.gradeName(x)} · ${x === '11' ? ey : ey - 1}</button>`).join('')}</div>
+          <span class="sub" style="margin:0">${yp.schoolDays} ${__t('school days', 'පාසල් දින', 'பாடசாலை நாட்கள்')} ${yp.est ? estNote() : ''}</span></div>
+        ${behind.length ? `<div class="card mt behind"><b>${__t(`${behind.length} earlier unit${behind.length > 1 ? 's are' : ' is'} not finished in the app yet`, `කලින් පාඩම් ${behind.length} ක් තවම යෙදුමේ අවසන් කර නැත`, `முந்தைய ${behind.length} அலகுகள் இன்னும் செயலியில் முடிக்கப்படவில்லை`)}</b><p class="sub" style="margin:4px 0 0">${__t('If you already learnt them in class, a quick test in each section marks them done. Your timetable brings them up first.', 'ඔබ ඒවා දැනටමත් පන්තියේදී ඉගෙන ගෙන ඇත්නම්, එක් එක් කොටසේ කෙටි පරීක්ෂණයකින් ඒවා අවසන් ලෙස සලකුණු වේ. ඔබේ කාලසටහන ඒවා මුලින්ම ගෙන එයි.', 'வகுப்பில் ஏற்கனவே கற்றிருந்தால், ஒவ்வொரு பகுதியிலும் ஒரு சிறிய சோதனை அவற்றை முடிந்ததாகக் குறிக்கும். உங்கள் நேர அட்டவணை அவற்றை முதலில் கொண்டுவரும்.')}</p></div>` : ''}
+        ${[1, 2, 3].map(tn => {
+          const T = yp.terms[tn - 1], rs = rows.filter(r => r.p.t === tn);
+          return `<section class="card mt"><div class="row sb"><div class="h3">${termName(tn)} ${yp.y}</div><span class="sub" style="margin:0">${fmtD(T.a)} – ${fmtD(T.b)}</span></div>
+            <div class="yrows">${rs.map(({ p, s }) => `<a class="yrow ${s[0]}" href="${g === String(GN) ? `#u${p.u.n}-1` : '#plan/year'}"><span class="n">${p.u.n}</span><span class="t"><b>${esc(strip(p.u.t))}</b><small>${fmtD(p.a)} – ${fmtD(p.b)} · ${s[2]}/${p.u.subs.length} ${__t('sections', 'කොටස්', 'பகுதிகள்')}</small></span><span class="st">${s[1]}</span></a>`).join('') || `<p class="sub">–</p>`}</div>
+            ${tn === 3 && yp.rev ? `<div class="yrow rev"><span class="n">★</span><span class="t"><b>${__t('Revision and past papers', 'පුනරීක්ෂණය සහ පසුගිය ප්‍රශ්න පත්‍ර', 'மீட்டலும் கடந்தகால வினாத்தாள்களும்')}</b><small>${fmtD(yp.rev.a)} – ${fmtD(yp.rev.b)}</small></span><span class="st">${__t('Exam', 'විභාගය', 'பரீட்சை')} ${fmtD(TM().examStart(ey))}</span></div>` : ''}</section>`;
+        }).join('')}
+        <p class="pnote">${__t('A suggested pace: units follow the textbook order and get school time in proportion to their number of sections. Your teacher’s scheme of work comes first.', 'යෝජිත වේගයකි: පාඩම් පෙළපොතේ අනුපිළිවෙළ අනුගමනය කරන අතර ඒවායේ කොටස් ගණනට සමානුපාතිකව පාසල් කාලය ලැබේ. ඔබේ ගුරුවරයාගේ වැඩ සැලැස්ම මුලින්ම සලකන්න.', 'பரிந்துரைக்கப்பட்ட வேகம்: அலகுகள் பாடநூல் ஒழுங்கைப் பின்பற்றி, அவற்றின் பகுதிகளின் எண்ணிக்கைக்கு ஏற்ப பாடசாலை நேரத்தைப் பெறுகின்றன. உங்கள் ஆசிரியரின் வேலைத் திட்டமே முதன்மையானது.')}</p>`;
+    }
+
+    if (tab === 'week') {
+      const tt = ttGet(), wk = buildWeek(tt);
+      body = `<section class="card mt"><div class="h3">${__t('When can you study?', 'ඔබට අධ්‍යයනය කළ හැක්කේ කවදාද?', 'நீங்கள் எப்போது படிக்கலாம்?')}</div>
+          <div class="dpick">${ORDER.map(d => `<button type="button" data-d="${d}" class="${tt.days.includes(d) ? 'on' : ''}" aria-pressed="${tt.days.includes(d)}">${WDS()[d]}</button>`).join('')}</div>
+          <div class="ttform"><label>${__t('Start time', 'ආරම්භක වේලාව', 'தொடக்க நேரம்')}<input type="time" id="ttTime" value="${tt.time}"></label>
+            <label>${__t('Minutes per session', 'වාරයකට මිනිත්තු', 'அமர்வுக்கு நிமிடங்கள்')}<select id="ttMins">${[20, 30, 45, 60].map(m => `<option${m === tt.mins ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
+            <label class="chk"><input type="checkbox" id="ttWk2"${tt.wk2 ? ' checked' : ''}> ${__t('Two sessions on Saturday and Sunday', 'සෙනසුරාදා සහ ඉරිදා වාර දෙකක්', 'சனி, ஞாயிறு இரண்டு அமர்வுகள்')}</label></div></section>
+        <section class="card mt ttcard"><div class="row sb" style="gap:8px;flex-wrap:wrap"><div class="h3">${__t('My timetable this week', 'මෙම සතියේ මගේ කාලසටහන', 'இந்த வாரத்துக்கான எனது நேர அட்டவணை')}${me ? ` · ${esc(me.name)}` : ''}</div>
+          <div class="row" style="gap:8px"><button type="button" class="btn sm" id="ttPrint">${__t('Print', 'මුද්‍රණය', 'அச்சிடுக')}</button><button type="button" class="btn sm" id="ttIcs">${__t('Add to calendar', 'දින දර්ශනයට එක් කරන්න', 'நாட்காட்டியில் சேர்க்க')}</button></div></div>
+          ${wk.length ? `<div class="ttgrid">${wk.map(({ d, ses }) => `<div class="ttday"><div class="dn">${WD()[d]}</div>${ses.map(s => `<a class="tts ${s.k}" href="${s.href}"><span class="tm">${s.time}–${addMin(s.time, tt.mins)}</span><b>${esc(s.what)}</b>${s.sub ? `<small>${s.sub}</small>` : ''}<small class="cc">+ ${__t('5 min cue cards', 'මිනි. 5 ඉඟි කාඩ්පත්', '5 நிமிட நினைவூட்டல் அட்டைகள்')}</small></a>`).join('')}</div>`).join('')}</div>`
+          : `<p class="sub">${__t('Choose at least one study day.', 'අවම වශයෙන් එක් අධ්‍යයන දිනයක් තෝරන්න.', 'குறைந்தது ஒரு கற்றல் நாளைத் தெரிவுசெய்க.')}</p>`}
+          <p class="pnote">${__t('New sections come from your year plan, with units you are behind in first. Each week the timetable moves on to the next sections you have not finished. Take a 15-minute break between sessions.', 'නව කොටස් ඔබේ වාර්ෂික සැලැස්මෙන් ලැබෙන අතර ඔබ පසුපසින් සිටින පාඩම් මුලින්ම එයි. සෑම සතියකම කාලසටහන ඔබ අවසන් නොකළ ඊළඟ කොටස් වෙත ගමන් කරයි. වාර අතර මිනිත්තු 15 ක විවේකයක් ගන්න.', 'புதிய பகுதிகள் உங்கள் வருடாந்தத் திட்டத்திலிருந்து வருகின்றன; பின்தங்கிய அலகுகள் முதலில் வரும். ஒவ்வொரு வாரமும் நேர அட்டவணை நீங்கள் முடிக்காத அடுத்த பகுதிகளுக்குச் செல்லும். அமர்வுகளுக்கு இடையில் 15 நிமிட ஓய்வு எடுக்க.')}</p></section>`;
+    }
+
+    page.innerHTML = `<h1 class="title">${L.plan()}</h1>
+      <p class="sub">${me ? `${OL.profile.avatar(me)} <b>${esc(me.name)}</b> · ${OL.profile.gradeName(me.grade)}${me.school ? ' · ' + esc(me.school) : ''} · ` : ''}${__t(`O/L ${ey}`, `සා/පෙළ ${ey}`, `சா/த ${ey}`)}</p>${seg}${body}`;
+    page.querySelectorAll('.plseg [data-k]').forEach(b => b.onclick = () => { if (b.dataset.k !== tab) { location.hash = '#plan/' + b.dataset.k; } });
+    page.querySelectorAll('[data-yg]').forEach(b => b.onclick = () => { page.dataset.yg = b.dataset.yg; planPage('year'); });
+    if (tab === 'week') {
+      const save = patch => { OL.set(TTK(), JSON.stringify(Object.assign(ttGet(), patch))); planPage('week'); };
+      page.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const d = +b.dataset.d, s = ttGet().days; save({ days: s.includes(d) ? s.filter(x => x !== d) : [...s, d] }); });
+      $('#ttTime').onchange = e => save({ time: e.target.value || '18:30' });
+      $('#ttMins').onchange = e => save({ mins: +e.target.value });
+      $('#ttWk2').onchange = e => save({ wk2: e.target.checked });
+      $('#ttPrint').onclick = () => window.print();
+      $('#ttIcs').onclick = () => {
+        const tt = ttGet(), ses = [];
+        buildWeek(tt).forEach(({ d, ses: ss }) => ss.forEach(s => ses.push({ day: d, time: s.time, mins: tt.mins, what: s.k === 'learn' ? __t('Maths: learn a new section', 'ගණිතය: නව කොටසක් ඉගෙන ගන්න', 'கணிதம்: புதிய பகுதியைக் கற்க') : s.what })));
+        const blob = new Blob([TM().ics(ses, TM().examStart(ey), 'EduLab OL Maths')], { type: 'text/calendar' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'EduLab-OL-Maths-timetable.ics'; document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      };
+    }
+    document.title = `${L.plan()} – EduLab OL Maths`;
+  }
+
+  /* ---------------- logo menu: grade and student ---------------- */
+  function logoMenu() {
+    const old = document.getElementById('lmenu'); if (old) { old.remove(); return; }
+    const me = OL.profile.cur(), users = OL.profile.list();
+    const m = document.createElement('div'); m.id = 'lmenu'; m.className = 'lmenu'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', __t('Grade and student', 'ශ්‍රේණිය සහ සිසුවා', 'தரமும் மாணவரும்'));
+    m.innerHTML = `${me ? `<div class="lm-me">${OL.profile.avatar(me)}<div><b>${esc(me.name)}</b><small>${[me.school, me.cls].filter(Boolean).map(esc).join(' · ') || OL.profile.gradeName(me.grade)}</small></div></div>` : ''}
+      <div class="lm-h">${__t('Grade', 'ශ්‍රේණිය', 'தரம்')}</div>
+      <div class="seg lm-g">${['10', '11'].map(g => `<button type="button" data-g="${g}" class="${g === String(GN) ? 'on' : ''}" aria-pressed="${g === String(GN)}">${OL.profile.gradeName(g)}</button>`).join('')}</div>
+      <div class="lm-links">
+        <a href="#plan">${icon('plan', 18)}${L.plan()}</a>
+        ${me ? `<button type="button" id="lmEdit">${icon('user', 18)}${__t('My details', 'මගේ විස්තර', 'எனது விவரங்கள்')}</button>` : `<button type="button" id="lmNew">${icon('user', 18)}${__t('Create my profile', 'මගේ පැතිකඩ සාදන්න', 'எனது சுயவிவரத்தை உருவாக்குக')}</button>`}
+        ${users.length ? `<button type="button" id="lmSwitch">${icon('out', 18)}${users.length > 1 ? __t('Switch student', 'සිසුවා මාරු කරන්න', 'மாணவரை மாற்றுக') : __t('Log out', 'ඉවත් වන්න', 'வெளியேறுக')}</button>` : ''}
+      </div>`;
+    document.body.appendChild(m);
+    const close = () => { m.remove(); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', esc1); };
+    const outside = e => { if (!m.contains(e.target) && e.target.id !== 'logoN') close(); };
+    const esc1 = e => { if (e.key === 'Escape') { close(); $('#logoN').focus(); } };
+    setTimeout(() => { document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', esc1); }, 0);
+    m.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { if (b.dataset.g !== String(GN)) setGrade(b.dataset.g); else close(); });
+    m.querySelectorAll('a').forEach(a => a.addEventListener('click', close));
+    const ed = m.querySelector('#lmEdit'); if (ed) ed.onclick = () => { close(); OL.profile.edit(() => { header(); route(); }); };
+    const nw = m.querySelector('#lmNew'); if (nw) nw.onclick = () => { close(); OL.profile.form(null); };
+    const sw = m.querySelector('#lmSwitch'); if (sw) sw.onclick = () => { close(); OL.profile.signOut(); };
+    const f = m.querySelector('button.on'); if (f) f.focus();
+  }
+
+  let cueKeys = null;
+  document.addEventListener('keydown', e => { if (cueKeys && location.hash.startsWith('#cards/') && document.getElementById('cue')) cueKeys(e); });
   /* ---------------- cue cards page ---------------- */
   function cardsPage(sub, arg) {
     if (sub === 'go') return cueSession(arg || 'auto');
@@ -699,8 +921,12 @@
     const seg = (name, cur, opts) => `<div class="seg" data-set="${name}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${v === cur ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     const canI = OL.pwa && OL.pwa.canInstall();
     const THEMES = [['system', __t('Auto', 'ස්වයං'), 'linear-gradient(90deg,#FCFCFB 50%,#1A222D 50%)'], ['light', __t('Soft light', 'මෘදු ආලෝක'), '#FCFCFB'], ['sepia', __t('Eye comfort', 'ඇස් සුවය'), '#FBF6EC'], ['dark', __t('Dark', 'අඳුරු'), '#1A222D']];
+    const me = OL.profile.cur(), nU = OL.profile.list().length;
     page.innerHTML = `<h1 class="title">${__t('Settings', 'සැකසීම්')}</h1>
-      <section class="card set">
+      <section class="card stu"><div class="row sb" style="gap:12px;flex-wrap:wrap">${me ? `<div class="lm-me">${OL.profile.avatar(me, true)}<div><b>${esc(me.name)}</b><small>${[OL.profile.gradeName(me.grade), me.cls, me.school, me.district].filter(Boolean).map(esc).join(' · ')}</small><small>${__t(`O/L exam ${me.examYear}`, `සා/පෙළ විභාගය ${me.examYear}`, `சா/த பரீட்சை ${me.examYear}`)}</small></div></div>` : `<div><b>${__t('No student profile yet', 'තවම සිසු පැතිකඩක් නැත', 'இன்னும் மாணவர் சுயவிவரம் இல்லை')}</b></div>`}
+        <div class="row" style="gap:8px;flex-wrap:wrap">${me ? `<button type="button" class="btn sm" id="sMe">${__t('Edit my details', 'මගේ විස්තර සංස්කරණය', 'எனது விவரங்களைத் திருத்துக')}</button>` : `<button type="button" class="btn sm pri" id="sNew">${__t('Create my profile', 'මගේ පැතිකඩ සාදන්න', 'எனது சுயவிவரத்தை உருவாக்குக')}</button>`}
+          ${me ? `<button type="button" class="btn sm" id="sAdd">${__t('Add a student', 'සිසුවෙකු එක් කරන්න', 'மாணவரைச் சேர்க்க')}</button>` : ''}${nU ? `<button type="button" class="btn sm ghost" id="sOut">${nU > 1 ? __t('Switch student', 'සිසුවා මාරු කරන්න', 'மாணவரை மாற்றுக') : __t('Log out', 'ඉවත් වන්න', 'வெளியேறுக')}</button>` : ''}</div></div></section>
+      <section class="card set mt">
         <div class="it"><span><b>${__t('Language', 'භාෂාව')}</b><small>English · සිංහල · தமிழ்</small></span>${seg('lang', LANG, [['en', 'English'], ['si', 'සිංහල'], ['ta', 'தமிழ்']])}</div>
         <div class="it"><span><b>${__t('Grade', 'ශ්‍රේණිය')}</b><small>${__t('Progress is kept separately for each grade.', 'එක් එක් ශ්‍රේණියේ ප්‍රගතිය වෙන වෙනම සුරැකේ.')}</small></span>${seg('grade', String(GN), [['10', '10'], ['11', '11']])}</div>
       </section>
@@ -736,6 +962,10 @@
     }));
     const si = $('#sInst'); if (si) si.onclick = () => OL.pwa.install().then(() => settings());
     $('#sIntro').onclick = () => OL.onboard.show({ again: true });
+    const sMe = $('#sMe'); if (sMe) sMe.onclick = () => OL.profile.edit(() => { header(); settings(); });
+    const sNew = $('#sNew'); if (sNew) sNew.onclick = () => OL.profile.form(null);
+    const sAdd = $('#sAdd'); if (sAdd) sAdd.onclick = () => OL.profile.form(null, { back: () => {} });
+    const sOut = $('#sOut'); if (sOut) sOut.onclick = () => OL.profile.signOut();
     const rb = $('#sReset');
     rb.onclick = () => {
       if (rb.dataset.sure) { OL.reset(); ring(); buildTabbar('settings'); rb.textContent = __t('Cleared', 'මකා දැමිණි'); rb.disabled = true; return; }
@@ -751,12 +981,13 @@
     if (byId[id]) lesson(byId[id], sub);
     else if (id === 'topics') topics();
     else if (id === 'cards') cardsPage(sub, location.hash.split('/')[2]);
+    else if (id === 'plan') planPage(sub);
     else if (id === 'review') review(sub, location.hash.split('/')[2]);
     else if (id === 'progress') progressPage(sub);
     else if (id === 'settings') settings();
     else home();
     buildSide(id, $('#search').value); buildTabbar(id);
-    page.classList.remove('enter'); void page.offsetWidth; page.classList.add('enter');
+    page.classList.remove('enter', 'from-l', 'from-r'); void page.offsetWidth; page.classList.add('enter'); if (swipeDir) page.classList.add(swipeDir === 'left' ? 'from-r' : 'from-l'); swipeDir = '';
     if (!(id === 'progress' && sub)) window.scrollTo(0, 0);
     ring();
   }
@@ -774,7 +1005,24 @@
   applyLook();
   window.addEventListener('hashchange', route);
   if (OL.pwa) OL.pwa.onChange(() => { const b = $('#instBan'); if (b && !OL.pwa.canInstall()) b.remove(); });
+  /* swipe between screens: lesson tabs, planner tabs, or the bottom-bar screens */
+  let swipeDir = '';
+  OL.swipe.attach($('#main'), dir => {
+    if (document.querySelector('.onb')) return;
+    const id = location.hash.replace('#', '').split('/')[0];
+    const seg = page.querySelector('[data-swipe]');
+    if (seg) {
+      const bs = [...seg.querySelectorAll('button')], k = bs.findIndex(b => b.classList.contains('on')) + (dir === 'left' ? 1 : -1);
+      if (bs[k]) { page.classList.remove('nudge-l', 'nudge-r'); void page.offsetWidth; page.classList.add(dir === 'left' ? 'nudge-l' : 'nudge-r'); bs[k].click(); }
+      return;
+    }
+    if (location.hash.split('/').length > 1 && id !== 'progress') return;   // inside a session or test
+    const k = NAV.indexOf(navCur(id)) + (dir === 'left' ? 1 : -1);
+    if (NAV[k]) { swipeDir = dir; location.hash = '#' + NAV[k]; }
+  });
+
   header();
   route();
-  if (OL.onboard.needed()) OL.onboard.show({ onDone: route });
+  const gate = () => { if (OL.profile.needsLogin()) OL.profile.login(); else if (OL.profile.needsProfile()) OL.profile.form(null); };
+  if (OL.onboard.needed()) OL.onboard.show({ onDone: () => { route(); gate(); } }); else gate();
 })();

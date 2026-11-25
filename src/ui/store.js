@@ -6,7 +6,8 @@ var OL = window.OL || {};
   const G11 = typeof GRADE !== 'undefined' && GRADE === '11';
   const UG = G11 ? UNITS11 : UNITS;
   const DAY = 86400000;
-  const KEY = G11 ? 'g11maths-v1' : 'g10maths-v2';
+  const UK = window.UK || '';          // the logged-in student's storage suffix ('' for the first student)
+  const KEY = (G11 ? 'g11maths-v1' : 'g10maths-v2') + UK;
   const PASS = 7;
 
   const LIST = [];
@@ -18,7 +19,7 @@ var OL = window.OL || {};
     try {
       const d = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (d && d.best) return Object.assign(blank(), d);
-      const old = G11 ? null : JSON.parse(localStorage.getItem('g10maths') || 'null');
+      const old = G11 || UK ? null : JSON.parse(localStorage.getItem('g10maths') || 'null');
       if (old) { const b = blank(); for (const k in old) if (typeof old[k] === 'number' && old[k] > 1) b.best[k] = old[k]; return b; }
     } catch (e) { /* storage unavailable */ }
     return blank();

@@ -28,6 +28,8 @@
   if (mo === 'calm') document.documentElement.classList.add('calm');
   if (mo === 'full') document.documentElement.classList.add('motion');
   window.GRADE = g('ol-grade') === '11' ? '11' : '10';
+  /* the logged-in student's progress is stored under their own key */
+  try { var us = JSON.parse(g('ol-users') || '[]'), me = us.filter(function (u) { return u.id === g('ol-user'); })[0]; window.UK = me ? me.k || '' : ''; } catch (e) { window.UK = ''; }
 })();
 </script>
 </head>
@@ -67,9 +69,12 @@
 <script src="js/g11/examples.js"></script>
 <script src="js/g11/qbank.js"></script>
 <script src="js/g11/narr.js"></script>
+<script src="js/ui/terms.js"></script>
 <script src="js/ui/store.js"></script>
 <script src="js/ui/coach.js"></script>
 <script src="js/ui/onboard.js"></script>
+<script src="js/ui/profile.js"></script>
+<script src="js/ui/swipe.js"></script>
 <script src="js/ui/pwa.js"></script>
 <script src="js/app.js"></script>
 </body>

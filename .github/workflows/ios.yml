@@ -1,0 +1,33 @@
+# Checks that the iOS app builds, on a Mac runner, without signing.
+# To put the app on an iPhone or the App Store you still need a Mac with Xcode and an Apple Developer account.
+name: Build iOS app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build the web app and copy it into iOS
+        run: node tools/build.js && node tools/pack-web.js && npx cap sync ios
+      - name: Build for the iOS simulator (unsigned)
+        working-directory: ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package the simulator app
+        run: cd ios/App/build/Build/Products/Debug-iphonesimulator && zip -qr "$GITHUB_WORKSPACE/EduLab-OL-Maths-simulator.zip" App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EduLab-OL-Maths-ios-simulator
+          path: EduLab-OL-Maths-simulator.zip

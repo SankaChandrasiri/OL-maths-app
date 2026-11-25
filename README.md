@@ -46,6 +46,18 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 1.5: login, student details, planner and swipes
+
+- **Login with student profiles.** Several students can share one phone or computer. Each has their own progress, timetable and an optional 4-digit PIN. The first profile keeps the progress already on the device. Profiles stay on the device; nothing is sent anywhere.
+- **Student details.** Name, grade, O/L exam year, school, class, district, study language and a colour. Edit them in **Settings → Edit my details** or from the logo menu.
+- **Tap the logo** (the grade number at the top left) to change grade, open the planner, edit your details, or switch student or log out.
+- **Swipe** left or right to move between the bottom-bar screens, between *Learn / Examples / Practice* in a lesson, and between the planner tabs.
+- **Swipe cue cards.** Drag a card to the right if you knew it, or to the left to see it again soon. The arrow keys do the same on a computer. Tap to turn the card.
+- **Study planner** (logo menu, side menu or the term bar on Home):
+  - **Term time:** which term it is, school days and weeks left, how much of the term is done, days and weeks to your O/L, and the 2026–2027 term calendar. Dates come from the Ministry of Education term calendars (Circulars 30/2025 and 31/2026) and Department of Examinations O/L dates for Sinhala- and Tamil-medium schools. Later years are estimated and marked.
+  - **Year plan:** every unit placed in the term weeks in textbook order, with time in proportion to its number of sections. Grade 11 leaves about five weeks of revision before the exam. Each unit shows *Done*, *Now*, *Started*, *Later* or *Not done here yet*.
+  - **Timetable:** choose your study days, start time and session length. The weekly timetable gives each session a section to learn, a review day and weekend practice tests. Print it, or add it to your phone calendar (an `.ics` file that repeats weekly until the exam).
+
 ## Version 1.4: Tamil, on-device coach, cue cards and themes
 
 - **Tamil.** Choose **EN / සිං / தமி** in the top bar or in Settings. All lessons, worked examples, narration, questions, explanations, diagram labels and screens are translated for both grades. Unit names follow the official Tamil-medium unit list (e-thaksalawa, Grade 10 and 11 Mathematics), and terms follow the Sri Lankan Tamil-medium textbooks. The terms chosen, and the few that should be checked against the printed books, are listed in [docs/tamil-glossary.md](docs/tamil-glossary.md).
@@ -56,12 +68,14 @@ The interface was redesigned using research on learning apps. The findings and s
 
 ## Run on GitHub
 
-Two workflows in `.github/workflows/` run every time `main` changes:
+Three workflows in `.github/workflows/` run every time `main` changes:
 
 - **Publish website** (`pages.yml`) builds the app and publishes it on GitHub Pages at `https://<user>.github.io/<repo>/`. Turn it on once: **Settings → Pages → Build and deployment → Source: GitHub Actions**. GitHub Pages needs a public repository, or a paid GitHub plan for a private one.
 - **Build Android app** (`android.yml`) builds a test APK. Open the **Actions** tab, choose the latest *Build Android app* run, and download **EduLab-OL-Maths-debug-apk** from *Artifacts*. Unzip it and install the `.apk` on an Android phone (allow "install unknown apps"). For the Play Store you need a signed release build from Android Studio.
 
-Both can also be started by hand from the Actions tab (**Run workflow**).
+- **Build iOS app** (`ios.yml`) builds the iOS app on a Mac runner without signing, to check it compiles, and keeps a simulator build under *Artifacts*. To install on an iPhone or publish to the App Store, open `ios/App/App.xcworkspace` in Xcode on a Mac and sign it with your Apple Developer account.
+
+All three can also be started by hand from the Actions tab (**Run workflow**). Running the Mac (iOS) job uses more of a private repository's free Actions minutes than the others.
 
 ## Install and build
 
