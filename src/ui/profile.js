@@ -28,7 +28,8 @@ var OL = window.OL || {};
   /* full-screen layer, reusing the onboarding layout */
   function layer(cls) {
     const el = document.createElement('div');
-    el.className = `onb prof ${cls || ''}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    el.className = `onb prof ${cls || ''}`;
+    if (cls === 'form') document.querySelectorAll('.onb.prof').forEach(x => { if (x.close) x.close(); else x.remove(); }); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
     document.body.appendChild(el); document.body.style.overflow = 'hidden';
     el.close = () => { el.remove(); document.body.style.overflow = ''; };
     return el;
@@ -48,14 +49,18 @@ var OL = window.OL || {};
     el.setAttribute('aria-label', __t('Log in', 'පිවිසෙන්න', 'உள்நுழைக'));
     el.innerHTML = `<div class="obody"><div class="lhead"><span class="logo big">EL</span><h1>EduLab OL Maths</h1>
         <p class="sub">${__t('Who is studying today?', 'අද ඉගෙන ගන්නේ කවුද?', 'இன்று படிப்பவர் யார்?')}</p></div>
+      <div class="abox" id="aBox"></div>
       <div class="ulist">${users.map(u => `<button type="button" class="ubtn" data-u="${u.id}">${avatar(u)}<span><b>${esc(u.name)}</b><small>${gradeName(u.grade)}${u.school ? ' · ' + esc(u.school) : ''}</small></span>${u.pin ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="PIN"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>` : ''}</button>`).join('')}
         <button type="button" class="ubtn add" id="uAdd"><span class="av plus">+</span><span><b>${__t('Add a student', 'සිසුවෙකු එක් කරන්න', 'மாணவரைச் சேர்க்க')}</b><small>${__t('Each student has their own progress', 'සෑම සිසුවෙකුටම තමන්ගේම ප්‍රගතියක්', 'ஒவ்வொரு மாணவருக்கும் தனி முன்னேற்றம்')}</small></span></button></div>
-      <p class="note">${__t('Profiles and progress are saved only on this device.', 'පැතිකඩ සහ ප්‍රගතිය සුරැකෙන්නේ මෙම උපාංගයේ පමණි.', 'சுயவிவரங்களும் முன்னேற்றமும் இந்தச் சாதனத்தில் மாத்திரமே சேமிக்கப்படும்.')}</p></div>`;
+      <p class="note">${OL.account && OL.account.cloudOn() ? __t('Students who sign in with Google or Apple have their progress backed up to their account. Other profiles stay only on this device.', 'Google හෝ Apple සමඟ පිවිසෙන සිසුන්ගේ ප්‍රගතිය ඔවුන්ගේ ගිණුමට උපස්ථ වේ. අනෙක් පැතිකඩ මෙම උපාංගයේ පමණක් පවතී.', 'Google அல்லது Apple உடன் உள்நுழையும் மாணவர்களின் முன்னேற்றம் அவர்களின் கணக்கில் காப்புப் பிரதி எடுக்கப்படும். ஏனைய சுயவிவரங்கள் இந்தச் சாதனத்தில் மாத்திரமே இருக்கும்.') : __t('Profiles and progress are saved only on this device.', 'පැතිකඩ සහ ප්‍රගතිය සුරැකෙන්නේ මෙම උපාංගයේ පමණි.', 'சுயவிவரங்களும் முன்னேற்றமும் இந்தச் சாதனத்தில் மாத்திரமே சேமிக்கப்படும்.')}</p></div>`;
     el.querySelectorAll('[data-u]').forEach(b => b.onclick = () => {
       const u = list().find(x => x.id === b.dataset.u);
       if (u.pin) pinPad(u, () => enter(u)); else enter(u);
     });
     el.querySelector('#uAdd').onclick = () => { el.close(); form(null, { back: login }); };
+    const ab = el.querySelector('#aBox');
+    if (OL.account && OL.account.buttons(ab, acct => OL.account.onAccount(acct)))
+      ab.insertAdjacentHTML('beforeend', `<div class="or"><span>${__t('or choose a student on this device', 'නැතහොත් මෙම උපාංගයේ සිසුවෙකු තෝරන්න', 'அல்லது இந்தச் சாதனத்திலுள்ள மாணவரைத் தெரிவுசெய்க')}</span></div>`);
     const f = el.querySelector('.ubtn'); if (f) f.focus();
   }
 
@@ -93,7 +98,7 @@ var OL = window.OL || {};
   function form(u, opts = {}) {
     const isNew = !u, first = !list().length;
     const g0 = u ? u.grade : (OL.get('ol-grade', '10') === '11' ? '11' : '10');
-    const d = u || { name: '', grade: g0, examYear: OL.terms.defaultExamYear(g0), school: '', cls: '', district: '', lang: OL.get('ol-lang', 'en'), color: COLORS[list().length % COLORS.length], pin: '' };
+    const d = u || { name: (opts.prefill && opts.prefill.name) || '', grade: g0, examYear: OL.terms.defaultExamYear(g0), school: '', cls: '', district: '', lang: OL.get('ol-lang', 'en'), color: COLORS[list().length % COLORS.length], pin: '' };
     const years = [0, 1, 2, 3].map(k => OL.terms.defaultExamYear('11') + k - 1);
     const el = layer('form');
     const T = (en, si, ta) => __t(en, si, ta);
@@ -113,6 +118,8 @@ var OL = window.OL || {};
           ${u && u.pin ? `<label class="chk"><input type="checkbox" name="clearPin"> ${T('Remove my PIN', 'මගේ PIN අංකය ඉවත් කරන්න', 'எனது PIN ஐ நீக்குக')}</label>` : ''}
           <div class="two"><label>${u && u.pin ? T('New PIN', 'නව PIN', 'புதிய PIN') : 'PIN'}<input name="pin" inputmode="numeric" pattern="\\d{4}" maxlength="4" autocomplete="new-password" type="password"></label>
           <label>${T('Repeat PIN', 'PIN නැවත', 'PIN மீண்டும்')}<input name="pin2" inputmode="numeric" maxlength="4" autocomplete="new-password" type="password"></label></div></fieldset>
+        ${u && u.acct ? `<div class="acctrow"><span>${u.acct.p === 'apple' ? 'Apple' : 'Google'}${u.acct.email ? ' · ' + esc(u.acct.email) : ''}</span><button type="button" class="btn sm ghost" id="fUnlink">${T('Disconnect', 'විසන්ධි කරන්න', 'துண்டிக்க')}</button></div>
+          <p class="note" style="margin:-4px 0 0;text-align:left">${OL.account && OL.account.cloudOn() ? T('Disconnecting also deletes the copy of your progress saved in your account. The progress on this device stays.', 'විසන්ධි කිරීමෙන් ඔබේ ගිණුමේ සුරැකි ප්‍රගතියේ පිටපත ද මැකේ. මෙම උපාංගයේ ප්‍රගතිය ඉතිරි වේ.', 'துண்டிப்பது உங்கள் கணக்கில் சேமித்த முன்னேற்றப் பிரதியையும் நீக்கும். இந்தச் சாதனத்திலுள்ள முன்னேற்றம் பேணப்படும்.') : ''}</p>` : ''}
         <p class="err" id="fErr" role="alert"></p>
         <div class="row" style="gap:10px;flex-wrap:wrap">${opts.back || !first ? `<button type="button" class="btn" id="fBack">${T('Cancel', 'අවලංගු කරන්න', 'ரத்துசெய்க')}</button>` : ''}<button class="btn pri" type="submit">${isNew ? T('Save and start', 'සුරකින්න සහ අරඹන්න', 'சேமித்துத் தொடங்குக') : T('Save', 'සුරකින්න', 'சேமிக்க')}</button></div>
         ${u ? `<div class="danger"><button type="button" class="btn ghost" id="fDel">${T('Delete this profile and its progress', 'මෙම පැතිකඩ සහ එහි ප්‍රගතිය මකන්න', 'இந்தச் சுயவிவரத்தையும் அதன் முன்னேற்றத்தையும் நீக்குக')}</button></div>` : ''}
@@ -137,19 +144,28 @@ var OL = window.OL || {};
         id, name, grade: fm.grade.value, examYear: +fm.examYear.value, school: fm.school.value.trim(), cls: fm.cls.value.trim(),
         district: fm.district.value, lang: fm.lang.value, color,
         k: u ? u.k : (a.length ? '@' + id : ''),    // the first profile keeps the progress already on this device
-        created: u ? u.created : new Date().toISOString()
+        created: u ? u.created : new Date().toISOString(),
+        acct: u ? u.acct : (opts.acct || undefined)
       });
       if (p1) rec.pin = await hash(p1, id); else if (fm.clearPin && fm.clearPin.checked) rec.pin = '';
       if (u) a[a.findIndex(x => x.id === id)] = rec; else a.push(rec);
       saveList(a);
+      if (!u && OL.account) OL.account.adoptPending(rec);
       // a new student, or a change of grade or language, starts the app again for that student
       if (!u || (u.id === OL.get(CUR, '') && (rec.grade !== (window.GRADE || '10') || rec.lang !== OL.get('ol-lang', 'en')))) { el.close(); enter(rec); return; }
       el.close(); if (opts.done) opts.done(rec);
     };
+    const ul = el.querySelector('#fUnlink');
+    if (ul) ul.onclick = async () => {
+      if (!confirm(T('Disconnect this account from the profile?', 'මෙම ගිණුම පැතිකඩෙන් විසන්ධි කරන්නද?', 'இந்தக் கணக்கைச் சுயவிவரத்திலிருந்து துண்டிக்கவா?'))) return;
+      ul.disabled = true; try { await OL.account.deleteCloud(u); } catch (e) { /* offline: the backup stays until next time */ }
+      const a = list(), i = a.findIndex(x => x.id === u.id); if (i >= 0) { delete a[i].acct; saveList(a); }
+      el.close(); if (opts.done) opts.done(); };
     const del = el.querySelector('#fDel');
     if (del) del.onclick = () => {
       if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = T('Tap again to delete for ever', 'සදහටම මැකීමට නැවත ඔබන්න', 'நிரந்தரமாக நீக்க மீண்டும் தட்டுக'); return; }
-      ['g10maths-v2', 'g11maths-v1', 'ol-tt'].forEach(k => { try { localStorage.removeItem(k + u.k); } catch (e) { /* ignore */ } });
+      if (u.acct && OL.account) OL.account.deleteCloud(u).catch(() => {});
+      ['g10maths-v2', 'g11maths-v1', 'ol-tt', 'ol-papers', 'ol-paper', 'ol-cloud'].forEach(k => { try { localStorage.removeItem(k + u.k); } catch (e) { /* ignore */ } });
       if (!u.k) ['g10maths-v2', 'g11maths-v1'].forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
       saveList(list().filter(x => x.id !== u.id));
       if (u.id === OL.get(CUR, '')) OL.set(CUR, '');
@@ -158,6 +174,12 @@ var OL = window.OL || {};
     setTimeout(() => fm.name.focus(), 50);
   }
 
+  /* a student whose details come from their account backup on another device */
+  function addFromCloud(pr, acct) {
+    const a = list(), id = 'p' + Date.now().toString(36);
+    const rec = Object.assign({ name: 'Student', grade: '10', examYear: OL.terms.defaultExamYear('10'), school: '', cls: '', district: '', lang: 'en', color: COLORS[a.length % COLORS.length], pin: '' }, pr, { id, acct, k: a.length ? '@' + id : '', created: new Date().toISOString() });
+    a.push(rec); saveList(a); return rec;
+  }
   function signOut() { OL.set(CUR, ''); location.hash = '#home'; location.reload(); }
   function setGrade(g) {
     const u = cur();
@@ -166,7 +188,7 @@ var OL = window.OL || {};
   }
 
   OL.profile = {
-    list, cur, avatar, esc, gradeName, form, login, signOut, setGrade, update,
+    list, cur, avatar, esc, gradeName, form, login, signOut, setGrade, update, addFromCloud, enterUser: enter,
     needsLogin: () => list().length > 0 && !cur(),
     needsProfile: () => !list().length,
     edit: done => { const u = cur(); if (u) form(u, { done }); }

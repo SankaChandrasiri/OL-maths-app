@@ -35,7 +35,7 @@ console.log('tamil',taDone,'of',taTotal,'call sites');
 // Offline cache list for the service worker (sw.js). The version changes whenever any file changes.
 const crypto=require('crypto');
 const walk=d=>fs.existsSync(d)?fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):[path.join(d,e.name)]):[];
-const shell=['index.html','manifest.webmanifest','css/app.css',...walk('js'),...walk('fonts').filter(f=>f.endsWith('.woff2')),...walk('icons')].map(f=>f.split(path.sep).join('/'));
+const shell=['index.html','manifest.webmanifest','auth-config.js','css/app.css',...walk('js'),...walk('fonts').filter(f=>f.endsWith('.woff2')),...walk('icons')].map(f=>f.split(path.sep).join('/'));
 const h=crypto.createHash('sha256');shell.forEach(f=>h.update(f).update(fs.readFileSync(f)));
 const ver=h.digest('hex').slice(0,10);
 fs.writeFileSync('sw.js',`/* Offline support: caches the whole app on first visit, then serves it from the cache.

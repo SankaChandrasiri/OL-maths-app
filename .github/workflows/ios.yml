@@ -18,7 +18,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Build the web app and copy it into iOS
-        run: node tools/build.js && node tools/pack-web.js && npx cap sync ios
+        run: node tools/build.js && node tools/pack-web.js && node tools/native-auth.js && npx cap sync ios
       - name: Build for the iOS simulator (unsigned)
         working-directory: ios/App
         run: |

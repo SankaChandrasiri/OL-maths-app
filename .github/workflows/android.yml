@@ -1,5 +1,8 @@
-# Builds an Android test app (APK) you can install on a phone.
-# Download it from the run's "Artifacts" section on the Actions tab.
+# Builds the Android app.
+# - Always: a test APK (debug). Download it from the run's "Artifacts" section on the Actions tab.
+# - When the signing secrets are set (see docs/sign-in-setup.md): a signed release APK and an AAB for the Play Store.
+#   Google sign-in only works in builds signed with a key whose SHA-1 is registered in Google Cloud,
+#   so use the signed release build to test sign-in.
 name: Build Android app
 
 on:
@@ -10,6 +13,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,10 +28,31 @@ jobs:
       - run: npm ci
       - name: Build the web app and copy it into Android
         run: node tools/build.js && node tools/pack-web.js && npx cap sync android
-      - name: Build the APK
+      - name: Build the test APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: EduLab-OL-Maths-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Build the signed release (APK and AAB)
+        if: env.KS != ''
+        working-directory: android
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
+          ./gradlew assembleRelease bundleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.jks" \
+            -Pandroid.injected.signing.store.password="$KS_PASS" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
+      - uses: actions/upload-artifact@v4
+        if: env.KS != ''
+        with:
+          name: EduLab-OL-Maths-release
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab

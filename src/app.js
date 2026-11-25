@@ -20,6 +20,7 @@
     topics: '<path d="M4 5h16M4 12h16M4 19h10"/>',
     review: '<path d="M4 4h12a2 2 0 0 1 2 2v12H6a2 2 0 0 1-2-2z"/><path d="M8 20h12V8"/><path d="M8 9h6M8 13h4"/>',
     progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    papers: '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/><circle cx="5" cy="18" r="0"/>',
     plan: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h3M7 17h6"/>',
     out: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h11"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
@@ -32,7 +33,8 @@
     home: () => __t('Home', 'මුල් පිටුව'), topics: () => __t('Topics', 'මාතෘකා'), review: () => __t('Review', 'පුනරීක්ෂණය'),
     progress: () => __t('Progress', 'ප්‍රගතිය'), settings: () => __t('Settings', 'සැකසීම්'),
     cards: () => __t('Cards', 'කාඩ්පත්', 'அட்டைகள்'),
-    plan: () => __t('Study planner', 'අධ්‍යයන සැලසුම', 'கற்றல் திட்டமிடல்')
+    plan: () => __t('Study planner', 'අධ්‍යයන සැලසුම', 'கற்றல் திட்டமிடல்'),
+    papers: () => __t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')
   };
   const tnote = () => `<div class="tnote" role="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
     <span><b>${__t('Use this app with your teacher.', 'මෙම යෙදුම ඔබේ ගුරුවරයා සමඟ භාවිත කරන්න.')}</b> ${__t('It does not replace your teacher or the textbook; it is only for revising and strengthening what you learn in class. Ask your teacher when something is unclear.', 'එය ඔබේ ගුරුවරයා හෝ පෙළපොත වෙනුවට නොවේ; පන්තියේදී ඉගෙන ගන්නා දේ පුනරීක්ෂණය කිරීමට සහ ශක්තිමත් කිරීමට පමණි. යමක් පැහැදිලි නැති විට ඔබේ ගුරුවරයාගෙන් අසන්න.')}</span></div>`;
@@ -63,14 +65,14 @@
 
   const NAV = ['home', 'topics', 'cards', 'review', 'progress'];
   const cueDueN = () => Object.values(OL.st.P.cue || {}).filter(c => c.due <= Date.now()).length;
-  function navCur(r) { return byId[r] ? 'topics' : r === 'settings' || r === 'plan' ? r : NAV.includes(r) ? r : 'home'; }
+  function navCur(r) { return byId[r] ? 'topics' : r === 'settings' || r === 'plan' || r === 'papers' ? r : NAV.includes(r) ? r : 'home'; }
   function buildTabbar(r) {
     const cur = navCur(r), due = OL.dueCards().length;
     tabbar.innerHTML = NAV.map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}"${cur === k ? ' aria-current="page"' : ''}><span class="ic">${icon(k, 22)}</span>${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}${k === 'cards' && cueDueN() ? `<span class="cnt">${cueDueN()}</span>` : ''}</a>`).join('');
   }
   function buildSide(curId, filter = '') {
     const f = filter.trim().toLowerCase(), cur = navCur(curId), due = OL.dueCards().length;
-    let h = `<div class="nav1">${[...NAV, 'plan', 'settings'].filter(k => k !== 'topics').map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}">${icon(k, 19)}${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}${k === 'cards' && cueDueN() ? `<span class="cnt">${cueDueN()}</span>` : ''}</a>`).join('')}</div>`;
+    let h = `<div class="nav1">${[...NAV, 'papers', 'plan', 'settings'].filter(k => k !== 'topics').map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}">${icon(k, 19)}${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}${k === 'cards' && cueDueN() ? `<span class="cnt">${cueDueN()}</span>` : ''}</a>`).join('')}</div>`;
     PARTS.forEach(part => {
       let block = '';
       UG.filter(u => u.part === part).forEach(u => {
@@ -136,7 +138,8 @@
         <div class="stat"><b>${Math.round((st.done / LIST.length) * 100)}%</b><small>${__t('course complete', 'පාඨමාලාව සම්පූර්ණයි')}</small></div>
         <div class="stat"><b>${st.mcount[4]}</b><small>${__t('sections mastered', 'ප්‍රගුණ කළ කොටස්')}</small></div>
         <div class="stat"><b>${st.tests ? st.avg.toFixed(1) : '–'}</b><small>${__t('average score', 'සාමාන්‍ය ලකුණ')}</small></div>
-        <div class="stat"><b>${OL.dueCards().length}</b><small>${__t('cards to review', 'පුනරීක්ෂණයට කාඩ්පත්')}</small></div></div>`;
+        <div class="stat"><b>${OL.dueCards().length}</b><small>${__t('cards to review', 'පුනරීක්ෂණයට කාඩ්පත්')}</small></div></div>
+      <a class="papercta mt" href="#papers">${icon('papers', 22)}<span><b>${__t('Papers and timed tests', 'ප්‍රශ්න පත්‍ර සහ කාලය සහිත පරීක්ෂණ', 'வினாத்தாள்களும் நேரக் கட்டுப்பாட்டுப் பரீட்சைகளும்')}</b><small>${__t('O/L model papers, term tests and your own past papers, with an exam timer', 'සා/පෙළ ආදර්ශ ප්‍රශ්න පත්‍ර, වාර පරීක්ෂණ සහ ඔබේම පසුගිය ප්‍රශ්න පත්‍ර, විභාග කාල ගණකයක් සමඟ', 'சா/த மாதிரி வினாத்தாள்கள், தவணைப் பரீட்சைகள், உங்கள் சொந்தக் கடந்தகால வினாத்தாள்கள், பரீட்சை நேரக் கணிப்பானுடன்')}</small></span><span class="go">›</span></a>`;
     PARTS.forEach(part => {
       html += `<h2 class="parth">${__t('PART', 'කොටස')} ${ROMAN[part]}</h2><div class="ugrid">`;
       UG.filter(u => u.part === part).forEach(u => {
@@ -651,7 +654,7 @@
           const T = yp.terms[tn - 1], rs = rows.filter(r => r.p.t === tn);
           return `<section class="card mt"><div class="row sb"><div class="h3">${termName(tn)} ${yp.y}</div><span class="sub" style="margin:0">${fmtD(T.a)} – ${fmtD(T.b)}</span></div>
             <div class="yrows">${rs.map(({ p, s }) => `<a class="yrow ${s[0]}" href="${g === String(GN) ? `#u${p.u.n}-1` : '#plan/year'}"><span class="n">${p.u.n}</span><span class="t"><b>${esc(strip(p.u.t))}</b><small>${fmtD(p.a)} – ${fmtD(p.b)} · ${s[2]}/${p.u.subs.length} ${__t('sections', 'කොටස්', 'பகுதிகள்')}</small></span><span class="st">${s[1]}</span></a>`).join('') || `<p class="sub">–</p>`}</div>
-            ${tn === 3 && yp.rev ? `<div class="yrow rev"><span class="n">★</span><span class="t"><b>${__t('Revision and past papers', 'පුනරීක්ෂණය සහ පසුගිය ප්‍රශ්න පත්‍ර', 'மீட்டலும் கடந்தகால வினாத்தாள்களும்')}</b><small>${fmtD(yp.rev.a)} – ${fmtD(yp.rev.b)}</small></span><span class="st">${__t('Exam', 'විභාගය', 'பரீட்சை')} ${fmtD(TM().examStart(ey))}</span></div>` : ''}</section>`;
+            ${tn === 3 && yp.rev ? `<div class="yrow rev"><span class="n">★</span><span class="t"><b>${__t('Revision and past papers', 'පුනරීක්ෂණය සහ පසුගිය ප්‍රශ්න පත්‍ර', 'மீட்டலும் கடந்தகால வினாத்தாள்களும்')}</b><small>${fmtD(yp.rev.a)} – ${fmtD(yp.rev.b)}</small></span><span class="st">${__t('Exam', 'විභාගය', 'பரீட்சை')} ${fmtD(TM().examStart(ey))}</span></div><a class="btn sm mt" href="#papers">${__t('Write model papers', 'ආදර්ශ ප්‍රශ්න පත්‍ර ලියන්න', 'மாதிரி வினாத்தாள்களை எழுதுக')} →</a>` : ''}</section>`;
         }).join('')}
         <p class="pnote">${__t('A suggested pace: units follow the textbook order and get school time in proportion to their number of sections. Your teacher’s scheme of work comes first.', 'යෝජිත වේගයකි: පාඩම් පෙළපොතේ අනුපිළිවෙළ අනුගමනය කරන අතර ඒවායේ කොටස් ගණනට සමානුපාතිකව පාසල් කාලය ලැබේ. ඔබේ ගුරුවරයාගේ වැඩ සැලැස්ම මුලින්ම සලකන්න.', 'பரிந்துரைக்கப்பட்ட வேகம்: அலகுகள் பாடநூல் ஒழுங்கைப் பின்பற்றி, அவற்றின் பகுதிகளின் எண்ணிக்கைக்கு ஏற்ப பாடசாலை நேரத்தைப் பெறுகின்றன. உங்கள் ஆசிரியரின் வேலைத் திட்டமே முதன்மையானது.')}</p>`;
     }
@@ -702,6 +705,7 @@
       <div class="seg lm-g">${['10', '11'].map(g => `<button type="button" data-g="${g}" class="${g === String(GN) ? 'on' : ''}" aria-pressed="${g === String(GN)}">${OL.profile.gradeName(g)}</button>`).join('')}</div>
       <div class="lm-links">
         <a href="#plan">${icon('plan', 18)}${L.plan()}</a>
+        <a href="#papers">${icon('papers', 18)}${L.papers()}</a>
         ${me ? `<button type="button" id="lmEdit">${icon('user', 18)}${__t('My details', 'මගේ විස්තර', 'எனது விவரங்கள்')}</button>` : `<button type="button" id="lmNew">${icon('user', 18)}${__t('Create my profile', 'මගේ පැතිකඩ සාදන්න', 'எனது சுயவிவரத்தை உருவாக்குக')}</button>`}
         ${users.length ? `<button type="button" id="lmSwitch">${icon('out', 18)}${users.length > 1 ? __t('Switch student', 'සිසුවා මාරු කරන්න', 'மாணவரை மாற்றுக') : __t('Log out', 'ඉවත් වන්න', 'வெளியேறுக')}</button>` : ''}
       </div>`;
@@ -716,6 +720,267 @@
     const nw = m.querySelector('#lmNew'); if (nw) nw.onclick = () => { close(); OL.profile.form(null); };
     const sw = m.querySelector('#lmSwitch'); if (sw) sw.onclick = () => { close(); OL.profile.signOut(); };
     const f = m.querySelector('button.on'); if (f) f.focus();
+  }
+
+  /* ---------------- papers: O/L model papers, term tests and printed past papers, with an exam timer ---------------- */
+  const PK = () => 'ol-paper' + (window.UK || '');            // the paper in progress
+  const PH = () => 'ol-papers' + (window.UK || '');           // finished papers
+  const pGet = () => { try { return JSON.parse(OL.get(PK(), 'null')); } catch (e) { return null; } };
+  const pSet = s => OL.set(PK(), s ? JSON.stringify(s) : '');
+  const hGet = () => { try { return JSON.parse(OL.get(PH(), '[]')) || []; } catch (e) { return []; } };
+  const MIN = 60000;
+  /* a small seeded random generator for choosing questions */
+  const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const shuf = (arr, r) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const secs = g => { const out = []; (g === '11' ? UNITS11 : UNITS).forEach(u => u.subs.forEach((s, i) => out.push({ g, u, s, id: `u${u.n}-${i + 1}`, code: `${u.n}.${i + 1}` }))); return out; };
+  const bank = g => g === '11' ? QB11 : QB, exb = g => g === '11' ? EX11 : EX;
+  const gLabel = g => OL.profile.gradeName(g);
+  const fmtT = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+  const KINDS = () => ({
+    ol1: { title: __t('O/L model paper – Paper I', 'සා/පෙළ ආදර්ශ ප්‍රශ්න පත්‍රය – I පත්‍රය', 'சா/த மாதிரி வினாத்தாள் – பகுதி I'), mins: 120, a: 25, b: 5, partsB: 2 },
+    ol2: { title: __t('O/L model paper – Paper II', 'සා/පෙළ ආදර්ශ ප්‍රශ්න පත්‍රය – II පත්‍රය', 'சா/த மாதிரி வினாத்தாள் – பகுதி II'), mins: 190, a: 0, b: 12, partsB: 3, choose: 5 },
+    term: { title: __t('Term test', 'වාර පරීක්ෂණය', 'தவணைப் பரீட்சை'), mins: 120, a: 20, b: 6, partsB: 2 }
+  });
+
+  /* which sections a paper covers */
+  function scope(kind, term) {
+    if (kind === 'term') {
+      const yp = OL.terms.yearPlan(GN === 11 ? UNITS11 : UNITS, String(GN), examYearNow());
+      const us = yp.plan.filter(p => p.t <= term).map(p => p.u);
+      return secs(String(GN)).filter(x => us.includes(x.u));
+    }
+    return GN === 11 ? [...secs('10'), ...secs('11')] : secs('10');
+  }
+  function buildPaper(kind, term) {
+    const K = KINDS()[kind], seed = Date.now() % 2147483647, r = mul(seed), S = scope(kind, term);
+    const withQ = S.filter(x => bank(x.g)[x.id]);
+    let pool = shuf(withQ, r);
+    if (kind === 'term' && term > 1) {   // more questions from this term's units
+      const yp = OL.terms.yearPlan(GN === 11 ? UNITS11 : UNITS, String(GN), examYearNow()), now = yp.plan.filter(p => p.t === term).map(p => p.u);
+      pool = [...pool.filter(x => now.includes(x.u)), ...pool.filter(x => !now.includes(x.u))];
+      pool = [...pool.slice(0, Math.ceil(K.a * 0.6)), ...shuf(pool.slice(Math.ceil(K.a * 0.6)), r)];
+    }
+    const A = [];
+    for (let i = 0; A.length < K.a && i < K.a * 3 && pool.length; i++) {
+      const x = pool[i % pool.length], s = Math.floor(r() * 1e9), k = Math.floor(r() * 10);
+      A.push({ g: x.g, id: x.id, s, k });
+    }
+    /* structured questions: one unit each, parts from its worked examples, harder ones first */
+    const units = shuf([...new Set(S.map(x => x.g + ':' + x.u.n))], r);
+    const B = [];
+    for (const key of units) {
+      if (B.length >= K.b) break;
+      const [g, n] = key.split(':'), xs = S.filter(x => x.g === g && String(x.u.n) === n && exb(g)[x.id]);
+      const cands = [];
+      shuf(xs, r).forEach(x => { const es = exb(g)[x.id](); [4, 3, 2].forEach(e => { if (es[e] && es[e].v && es[e].v.viz === 'steps') cands.push({ id: x.id, e }); }); });
+      if (cands.length < K.partsB) continue;
+      const parts = [], used = new Set();
+      for (const c of cands) { if (parts.length >= K.partsB) break; if (!used.has(c.id) || cands.length <= K.partsB) { parts.push(c); used.add(c.id); } }
+      parts.sort((p, q) => q.e - p.e).reverse();     // easier part first
+      B.push({ g, u: +n, parts });
+    }
+    const sess = { kind, term, title: K.title + (kind === 'term' ? ` · ${termName(term)}` : ''), mins: K.mins, start: Date.now(), paused: 0, pauseAt: 0, A, B, ans: {}, flag: {}, cur: 0, phase: K.a ? 'A' : 'B', ticks: {}, grade: String(GN) };
+    pSet(sess); return sess;
+  }
+  /* rebuild the questions of a paper from its recipe (the generators are seeded) */
+  function paperQs(sess) {
+    return sess.A.map(x => {
+      const qs = makeQuestions(x.id, x.s, bank(x.g)), q = qs[x.k % qs.length];
+      return q ? Object.assign(shuffled(Object.assign({ id: x.id }, q)), { tag: x.id.replace(/^u(\d+)-(\d+)$/, '$1.$2'), g: x.g }) : null;
+    }).filter(Boolean);
+  }
+  function paperB(sess) {
+    return sess.B.map(b => {
+      const U = (b.g === '11' ? UNITS11 : UNITS).find(u => u.n === b.u);
+      return { g: b.g, u: U, parts: b.parts.map(p => { const ex = exb(b.g)[p.id]()[p.e]; return { id: p.id, q: ex.q, spec: ex.v }; }) };
+    });
+  }
+  const left = s => s.mins * MIN - ((s.pauseAt || Date.now()) - s.start - s.paused);
+
+  /* the timer chip in the header and the warnings */
+  let ptick = null, warned = {};
+  function paperTimer() {
+    const s = pGet(), chip = $('#ptChip');
+    if (!s || !['A', 'B', 'printed'].includes(s.phase)) { if (chip) chip.remove(); if (ptick) { clearInterval(ptick); ptick = null; } return; }
+    const ms = left(s);
+    let c = chip;
+    if (!c) { c = document.createElement('a'); c.id = 'ptChip'; c.className = 'ptchip'; c.href = '#papers/go'; document.body.appendChild(c); }
+    c.classList.toggle('warn', ms < 10 * MIN); c.classList.toggle('crit', ms < 5 * MIN); c.classList.toggle('paused', !!s.pauseAt);
+    c.innerHTML = `<span class="ic">⏱</span><b>${fmtT(ms)}</b>${s.pauseAt ? `<small>${__t('paused', 'නවතා ඇත', 'இடைநிறுத்தம்')}</small>` : ''}`;
+    c.setAttribute('aria-label', __t(`Time left: ${fmtT(ms)}`, `ඉතිරි කාලය: ${fmtT(ms)}`, `மீதமுள்ள நேரம்: ${fmtT(ms)}`));
+    const big = $('#ptBig'); if (big) { big.textContent = fmtT(ms); big.parentElement.classList.toggle('warn', ms < 10 * MIN); big.parentElement.classList.toggle('crit', ms < 5 * MIN); }
+    [30, 10, 5, 1].forEach(m => {
+      if (ms <= m * MIN && ms > (m * MIN - 5000) && !warned[m] && !s.pauseAt) {
+        warned[m] = 1; toast(__t(`${m} minute${m > 1 ? 's' : ''} left`, `මිනිත්තු ${m} ක් ඉතිරියි`, `${m} நிமிடங்கள் உள்ளன`));
+        try { if (navigator.vibrate) navigator.vibrate(m === 1 ? [200, 100, 200] : 200); } catch (e) { /* ignore */ }
+      }
+    });
+    if (ms <= 0 && !s.pauseAt) { s.timeUp = true; s.phase = s.phase === 'printed' ? 'enter' : 'mark'; pSet(s); toast(__t('Time is up. Pens down!', 'කාලය අවසන්. පෑන් පහත තබන්න!', 'நேரம் முடிந்தது. பேனாக்களை வையுங்கள்!')); location.hash = '#papers/go'; if (location.hash === '#papers/go') route(); }
+    if (!ptick) ptick = setInterval(paperTimer, 1000);
+  }
+  function toast(msg) {
+    const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+    document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3200);
+  }
+  const bandOf = pc => pc >= 75 ? 'A' : pc >= 65 ? 'B' : pc >= 50 ? 'C' : pc >= 35 ? 'S' : 'W';
+
+  function papersPage(sub) {
+    if (sub === 'go') return paperRun();
+    const s = pGet(), H = hGet(), K = KINDS();
+    const yp = OL.terms.yearPlan(GN === 11 ? UNITS11 : UNITS, String(GN), examYearNow()), nowT = (() => { const n = OL.terms.now(); return n.T && n.T.y === yp.y ? n.T.t : 3; })();
+    const years = []; for (let y = OL.terms.today().getFullYear() - 1; y >= 2016; y--) years.push(y);
+    page.innerHTML = `<h1 class="title">${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')}</h1>
+      <p class="sub">${__t('Write papers under exam conditions: a timer runs, answers are shown only at the end, and no calculator. Use paper and a pen for the working.', 'විභාග තත්ත්වයන් යටතේ ප්‍රශ්න පත්‍ර ලියන්න: කාල ගණකයක් ක්‍රියා කරයි, පිළිතුරු පෙන්වන්නේ අවසානයේ පමණි, ගණක යන්ත්‍ර නැත. ගණනය කිරීම් සඳහා කඩදාසියක් සහ පෑනක් භාවිත කරන්න.', 'பரீட்சை நிலைமைகளின் கீழ் வினாத்தாள்களை எழுதுக: நேரக் கணிப்பான் ஓடும், விடைகள் இறுதியில் மாத்திரமே காட்டப்படும், கணிப்பான் இல்லை. கணிப்புகளுக்குத் தாளும் பேனாவும் பயன்படுத்துக.')}</p>
+      ${s && s.phase !== 'done' ? `<section class="card mt resume"><div class="row sb" style="gap:10px;flex-wrap:wrap"><div><b>${esc(s.title)}</b><div class="sub" style="margin:2px 0 0">${['A', 'B', 'printed'].includes(s.phase) ? __t(`${fmtT(left(s))} left`, `${fmtT(left(s))} ඉතිරියි`, `${fmtT(left(s))} உள்ளது`) : __t('Ready to mark', 'ලකුණු දීමට සූදානම්', 'புள்ளியிடத் தயார்')}</div></div>
+        <div class="row" style="gap:8px"><a class="btn pri" href="#papers/go">${__t('Continue', 'දිගටම කරන්න')}</a><button type="button" class="btn ghost" id="pDrop">${__t('Abandon', 'අත්හරින්න', 'கைவிடுக')}</button></div></div></section>` : ''}
+      <section class="card mt pcard"><div class="pc-h"><span class="pc-i">I</span><div><div class="h3">${K.ol1.title}</div><p class="sub">${__t('2 hours · Part A: 25 short questions (50 marks), Part B: 5 structured questions (50 marks).', 'පැය 2 · A කොටස: කෙටි ප්‍රශ්න 25 (ලකුණු 50), B කොටස: ව්‍යුහගත ප්‍රශ්න 5 (ලකුණු 50).', '2 மணித்தியாலம் · பகுதி A: 25 குறு வினாக்கள் (50 புள்ளிகள்), பகுதி B: 5 அமைப்பு வினாக்கள் (50 புள்ளிகள்).')}</p></div></div>
+        <button type="button" class="btn pri" data-start="ol1">${__t('Start Paper I', 'I පත්‍රය අරඹන්න', 'பகுதி I ஐத் தொடங்குக')}</button></section>
+      <section class="card mt pcard"><div class="pc-h"><span class="pc-i">II</span><div><div class="h3">${K.ol2.title}</div><p class="sub">${__t('3 hours 10 minutes · Section A and Section B: 6 questions each, answer any 5 from each (10 marks each).', 'පැය 3 විනාඩි 10 · A සහ B කොටස්: එක් එක් කොටසේ ප්‍රශ්න 6 කින් ඕනෑම 5 කට පිළිතුරු (එකකට ලකුණු 10).', '3 மணி 10 நிமிடம் · பிரிவு A, பிரிவு B: ஒவ்வொன்றிலும் 6 வினாக்கள், ஒவ்வொன்றிலிருந்தும் ஏதேனும் 5 இற்கு விடை (ஒவ்வொன்றும் 10 புள்ளிகள்).')}</p></div></div>
+        <button type="button" class="btn pri" data-start="ol2">${__t('Start Paper II', 'II පත්‍රය අරඹන්න', 'பகுதி II ஐத் தொடங்குக')}</button></section>
+      <p class="pnote">${GN === 11 ? __t('Model papers cover Grade 10 and Grade 11, like the real exam.', 'සැබෑ විභාගය මෙන් ආදර්ශ ප්‍රශ්න පත්‍ර 10 සහ 11 ශ්‍රේණි ආවරණය කරයි.', 'உண்மையான பரீட்சை போல மாதிரி வினாத்தாள்கள் தரம் 10, 11 இரண்டையும் உள்ளடக்கும்.') : __t('In Grade 10 the model papers cover Grade 10 units only.', '10 ශ්‍රේණියේදී ආදර්ශ ප්‍රශ්න පත්‍ර 10 ශ්‍රේණියේ පාඩම් පමණක් ආවරණය කරයි.', 'தரம் 10 இல் மாதிரி வினாத்தாள்கள் தரம் 10 அலகுகளை மாத்திரமே உள்ளடக்கும்.')} ${__t('Questions are original, written in the style of the O/L paper; they are not copies of past papers.', 'ප්‍රශ්න සා/පෙළ ප්‍රශ්න පත්‍රයේ ආකෘතියට ලියූ මුල් ප්‍රශ්න වේ; ඒවා පසුගිය ප්‍රශ්න පත්‍රවල පිටපත් නොවේ.', 'வினாக்கள் சா/த வினாத்தாள் பாணியில் எழுதப்பட்ட சொந்த வினாக்கள்; அவை கடந்தகால வினாத்தாள்களின் பிரதிகள் அல்ல.')}</p>
+      <section class="card mt pcard"><div class="pc-h"><span class="pc-i">T</span><div><div class="h3">${K.term.title} · ${gLabel(String(GN))}</div><p class="sub">${__t('2 hours · Part A: 20 short questions (40 marks), Part B: 6 structured questions (60 marks). Term 1 covers the first term’s units; terms 2 and 3 include earlier units too.', 'පැය 2 · A කොටස: කෙටි ප්‍රශ්න 20 (ලකුණු 40), B කොටස: ව්‍යුහගත ප්‍රශ්න 6 (ලකුණු 60). 1 වන වාරය පළමු වාරයේ පාඩම් ආවරණය කරයි; 2 සහ 3 වාරවලට කලින් පාඩම් ද ඇතුළත් වේ.', '2 மணித்தியாலம் · பகுதி A: 20 குறு வினாக்கள் (40 புள்ளிகள்), பகுதி B: 6 அமைப்பு வினாக்கள் (60 புள்ளிகள்). முதலாம் தவணை அந்தத் தவணை அலகுகளை உள்ளடக்கும்; 2, 3 ஆம் தவணைகள் முந்தைய அலகுகளையும் உள்ளடக்கும்.')}</p></div></div>
+        <div class="seg tsel">${[1, 2, 3].map(t => `<button type="button" data-term="${t}" class="${t === nowT ? 'on' : ''}">${termName(t)}</button>`).join('')}</div>
+        <button type="button" class="btn pri" data-start="term" style="margin-top:10px">${__t('Start term test', 'වාර පරීක්ෂණය අරඹන්න', 'தவணைப் பரீட்சையைத் தொடங்குக')}</button></section>
+      <section class="card mt pcard"><div class="pc-h"><span class="pc-i">📄</span><div><div class="h3">${__t('Printed past paper with a timer', 'කාල ගණකය සහිත මුද්‍රිත පසුගිය ප්‍රශ්න පත්‍රය', 'நேரக் கணிப்பானுடன் அச்சிட்ட கடந்தகால வினாத்தாள்')}</div><p class="sub">${__t('Use a past O/L paper from your school or the Department of Examinations. The app keeps the time, then you enter your marks from the marking scheme.', 'ඔබේ පාසලෙන් හෝ විභාග දෙපාර්තමේන්තුවෙන් ලබාගත් පසුගිය සා/පෙළ ප්‍රශ්න පත්‍රයක් භාවිත කරන්න. යෙදුම කාලය තබා ගනී; පසුව ලකුණු දීමේ පටිපාටියෙන් ඔබේ ලකුණු ඇතුළත් කරන්න.', 'உங்கள் பாடசாலையிலிருந்து அல்லது பரீட்சைத் திணைக்களத்திலிருந்து பெற்ற கடந்தகால சா/த வினாத்தாளைப் பயன்படுத்துக. செயலி நேரத்தைக் கணிக்கும்; பின்னர் புள்ளியிடல் திட்டத்திலிருந்து உங்கள் புள்ளிகளை உள்ளிடுக.')}</p></div></div>
+        <div class="ttform"><label>${__t('Year', 'වර්ෂය', 'ஆண்டு')}<select id="ppYear">${years.map(y => `<option>${y}</option>`).join('')}</select></label>
+          <label>${__t('Paper', 'ප්‍රශ්න පත්‍රය', 'வினாத்தாள்')}<select id="ppNo"><option value="1">${__t('Paper I (2 hours)', 'I පත්‍රය (පැය 2)', 'பகுதி I (2 மணி)')}</option><option value="2">${__t('Paper II (3 h 10 min)', 'II පත්‍රය (පැය 3 විනා. 10)', 'பகுதி II (3 மணி 10 நிமி)')}</option></select></label></div>
+        <button type="button" class="btn pri" data-start="printed" style="margin-top:10px">${__t('Start the timer', 'කාල ගණකය අරඹන්න', 'நேரக் கணிப்பானைத் தொடங்குக')}</button></section>
+      <section class="card mt"><div class="h3">${__t('My papers', 'මගේ ප්‍රශ්න පත්‍ර', 'எனது வினாத்தாள்கள்')}</div>
+        ${H.length ? `<div class="phist">${H.slice().reverse().map(h => `<div class="ph"><span class="band b${h.band}">${h.band}</span><span class="t"><b>${esc(h.title)}</b><small>${fmtD(new Date(h.t), 1)} · ${h.mins} ${__t('min', 'මිනි.', 'நிமி.')}${h.timeUp ? ' · ' + __t('time ran out', 'කාලය අවසන් විය', 'நேரம் முடிந்தது') : ''}</small></span><b class="sc">${h.score}/${h.max}</b></div>`).join('')}</div>
+          <p class="pnote">${__t('The letter is a rough guide from the usual O/L grade bands (A 75, B 65, C 50, S 35). The real grade combines both papers and the examiners’ marking.', 'අකුර සාමාන්‍ය සා/පෙළ ශ්‍රේණි පරාස (A 75, B 65, C 50, S 35) අනුව දළ මාර්ගෝපදේශයකි. සැබෑ ශ්‍රේණිය ප්‍රශ්න පත්‍ර දෙකම සහ පරීක්ෂකයන්ගේ ලකුණු දීම ඒකාබද්ධ කරයි.', 'எழுத்து வழக்கமான சா/த தர வரம்புகளிலிருந்து (A 75, B 65, C 50, S 35) ஒரு தோராயமான வழிகாட்டி. உண்மையான தரம் இரண்டு வினாத்தாள்களையும் பரீட்சகர்களின் புள்ளியிடலையும் இணைக்கும்.')}</p>`
+          : `<p class="sub">${__t('No papers yet. Your results will appear here.', 'තවම ප්‍රශ්න පත්‍ර නැත. ඔබේ ප්‍රතිඵල මෙහි දිස් වේ.', 'இன்னும் வினாத்தாள்கள் இல்லை. உங்கள் முடிவுகள் இங்கே தோன்றும்.')}</p>`}</section>`;
+    let term = nowT;
+    page.querySelectorAll('[data-term]').forEach(b => b.onclick = () => { term = +b.dataset.term; page.querySelectorAll('[data-term]').forEach(x => x.classList.toggle('on', x === b)); });
+    page.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
+      const cur = pGet();
+      if (cur && cur.phase !== 'done' && !confirm(__t('Abandon the paper in progress and start a new one?', 'දැනට ලියමින් පවතින ප්‍රශ්න පත්‍රය අත්හැර නව එකක් අරඹන්නද?', 'நடைபெறும் வினாத்தாளைக் கைவிட்டு புதியதைத் தொடங்கவா?'))) return;
+      const k = b.dataset.start;
+      if (k === 'printed') {
+        const no = +$('#ppNo').value, y = $('#ppYear').value;
+        pSet({ kind: 'printed', no, title: __t(`O/L ${y} past paper – Paper ${no === 1 ? 'I' : 'II'}`, `${y} සා/පෙළ පසුගිය ප්‍රශ්න පත්‍රය – ${no === 1 ? 'I' : 'II'} පත්‍රය`, `${y} சா/த கடந்தகால வினாத்தாள் – பகுதி ${no === 1 ? 'I' : 'II'}`), mins: no === 1 ? 120 : 190, start: Date.now(), paused: 0, pauseAt: 0, phase: 'printed' });
+      } else buildPaper(k, term);
+      warned = {}; location.hash = '#papers/go';
+    });
+    const dr = $('#pDrop'); if (dr) dr.onclick = () => { if (confirm(__t('Abandon this paper? It will not be saved.', 'මෙම ප්‍රශ්න පත්‍රය අත්හරින්නද? එය සුරැකෙන්නේ නැත.', 'இந்த வினாத்தாளைக் கைவிடவா? அது சேமிக்கப்படாது.'))) { pSet(null); paperTimer(); papersPage(); } };
+    document.title = `${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')} – EduLab OL Maths`;
+  }
+
+  function paperRun() {
+    const s = pGet();
+    if (!s || s.phase === 'done') { location.hash = '#papers'; return; }
+    paperTimer();
+    const bar = `<div class="pbar"><div><b>${esc(s.title)}</b><small>${__t('No calculator. Answers are shown at the end.', 'ගණක යන්ත්‍ර නැත. පිළිතුරු අවසානයේ පෙන්වයි.', 'கணிப்பான் இல்லை. விடைகள் இறுதியில் காட்டப்படும்.')}</small></div>
+      ${['A', 'B', 'printed'].includes(s.phase) ? `<div class="pclock"><span id="ptBig">${fmtT(left(s))}</span><button type="button" class="btn sm ghost" id="pPause" title="${__t('Pausing is not allowed in the real exam', 'සැබෑ විභාගයේදී නැවැත්වීමට ඉඩ නැත', 'உண்மையான பரீட்சையில் இடைநிறுத்த அனுமதி இல்லை')}">${s.pauseAt ? __t('Resume', 'නැවත අරඹන්න', 'தொடர்க') : __t('Pause', 'නවත්වන්න')}</button></div>` : ''}</div>`;
+    const wirePause = () => { const pb = $('#pPause'); if (pb) pb.onclick = () => { const x = pGet(); if (x.pauseAt) { x.paused += Date.now() - x.pauseAt; x.pauseAt = 0; } else x.pauseAt = Date.now(); pSet(x); paperRun(); }; };
+
+    if (s.phase === 'printed') {
+      page.innerHTML = `<div class="crumb"><a href="#papers">${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')}</a></div>${bar}
+        <section class="card mt bigclock"><p class="sub">${__t('Write the paper now. Keep your phone face down; it will vibrate at 30, 10, 5 and 1 minutes left.', 'දැන් ප්‍රශ්න පත්‍රය ලියන්න. දුරකථනය මුහුණත පහළට තබන්න; මිනිත්තු 30, 10, 5 සහ 1 ඉතිරි වූ විට එය කම්පනය වේ.', 'இப்போது வினாத்தாளை எழுதுக. தொலைபேசியைக் கவிழ்த்து வையுங்கள்; 30, 10, 5, 1 நிமிடங்கள் இருக்கும்போது அதிரும்.')}</p>
+          <button type="button" class="btn pri" id="pDone">${__t('I have finished', 'මම අවසන් කළා', 'நான் முடித்துவிட்டேன்')}</button></section>`;
+      wirePause();
+      $('#pDone').onclick = () => { const x = pGet(); x.used = Math.round((x.mins * MIN - left(x)) / MIN); x.phase = 'enter'; pSet(x); paperRun(); };
+      return;
+    }
+    if (s.phase === 'enter') {
+      const one = s.no === 1;
+      page.innerHTML = `<div class="crumb"><a href="#papers">${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')}</a></div>${bar}
+        <section class="card mt"><div class="h3">${__t('Enter your marks', 'ඔබේ ලකුණු ඇතුළත් කරන්න', 'உங்கள் புள்ளிகளை உள்ளிடுக')}</div><p class="sub">${__t('Mark your answers with the official marking scheme, or ask your teacher.', 'නිල ලකුණු දීමේ පටිපාටිය අනුව ඔබේ පිළිතුරු ලකුණු කරන්න, නැතහොත් ඔබේ ගුරුවරයාගෙන් අසන්න.', 'உத்தியோகபூர்வ புள்ளியிடல் திட்டத்தின்படி உங்கள் விடைகளைப் புள்ளியிடுக, அல்லது உங்கள் ஆசிரியரிடம் கேளுங்கள்.')}</p>
+          <div class="ttform">${one ? `<label>${__t('Part A (out of 50)', 'A කොටස (50 න්)', 'பகுதி A (50 இல்)')}<input type="number" id="mA" min="0" max="50" inputmode="numeric"></label><label>${__t('Part B (out of 50)', 'B කොටස (50 න්)', 'பகுதி B (50 இல்)')}<input type="number" id="mB" min="0" max="50" inputmode="numeric"></label>`
+            : `<label>${__t('Section A (out of 50)', 'A කොටස (50 න්)', 'பிரிவு A (50 இல்)')}<input type="number" id="mA" min="0" max="50" inputmode="numeric"></label><label>${__t('Section B (out of 50)', 'B කොටස (50 න්)', 'பிரிவு B (50 இல்)')}<input type="number" id="mB" min="0" max="50" inputmode="numeric"></label>`}</div>
+          <p class="err" id="mErr"></p><button type="button" class="btn pri" id="mSave">${__t('Save result', 'ප්‍රතිඵලය සුරකින්න', 'முடிவைச் சேமிக்க')}</button></section>`;
+      $('#mSave').onclick = () => {
+        const a = +$('#mA').value, b = +$('#mB').value;
+        if (!(a >= 0 && a <= 50 && b >= 0 && b <= 50) || $('#mA').value === '' || $('#mB').value === '') { $('#mErr').textContent = __t('Enter two marks from 0 to 50.', '0 සිට 50 දක්වා ලකුණු දෙකක් ඇතුළත් කරන්න.', '0 முதல் 50 வரை இரண்டு புள்ளிகளை உள்ளிடுக.'); return; }
+        saveResult(s, a + b, 100, s.used != null ? s.used : s.mins);
+      };
+      return;
+    }
+    const QS = paperQs(s), BS = paperB(s), K = KINDS()[s.kind];
+
+    if (s.phase === 'A') {
+      const i = Math.min(s.cur || 0, QS.length - 1), q = QS[i], mine = s.ans[i];
+      page.innerHTML = `<div class="crumb"><a href="#papers">${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')}</a></div>${bar}
+        <div class="pnav" aria-label="${__t('Questions', 'ප්‍රශ්න', 'வினாக்கள்')}">${QS.map((_, k) => `<button type="button" data-q="${k}" class="${k === i ? 'cur ' : ''}${s.ans[k] !== undefined ? 'done ' : ''}${s.flag[k] ? 'flag' : ''}">${k + 1}</button>`).join('')}</div>
+        <div class="qcard in mt"><div class="qn"><span><span class="chip">${__t('Part A', 'A කොටස', 'பகுதி A')}</span> ${__t(`Question ${i + 1} of ${QS.length}`, `ප්‍රශ්න ${QS.length} න් ${i + 1}`)} · ${__t('2 marks', 'ලකුණු 2', '2 புள்ளிகள்')}</span>
+          <button type="button" class="btn sm ghost" id="pFlag" aria-pressed="${!!s.flag[i]}">${s.flag[i] ? '⚑ ' + __t('Flagged', 'සලකුණු කළා', 'குறிக்கப்பட்டது') : '⚐ ' + __t('Flag', 'සලකුණු කරන්න', 'குறிக்க')}</button></div>
+          <div class="qq">${esc(q.q)}</div>${q.fig ? `<div class="qfig">${figSVG(q.fig)}</div>` : ''}
+          <div class="opts">${q.o.map((o, k) => `<button type="button" class="opt${mine === k ? ' sel' : ''}" data-i="${k}" aria-pressed="${mine === k}"><span class="k">${'ABCD'[k]}</span><span class="math">${esc(o)}</span></button>`).join('')}</div>
+          <div class="qnext"><button type="button" class="btn" id="pPrev"${i ? '' : ' disabled'}>← ${__t('Previous', 'පෙර', 'முந்தைய')}</button>
+            ${i < QS.length - 1 ? `<button type="button" class="btn pri" id="pNext">${__t('Next', 'ඊළඟ', 'அடுத்து')} →</button>` : `<button type="button" class="btn pri" id="pToB">${K.b ? __t('Go to Part B', 'B කොටසට යන්න', 'பகுதி B இற்குச் செல்க') : __t('Finish paper', 'ප්‍රශ්න පත්‍රය අවසන් කරන්න', 'வினாத்தாளை முடிக்க')} →</button>`}</div></div>
+        <p class="pnote">${__t(`${Object.keys(s.ans).length} of ${QS.length} answered.`, `${QS.length} න් ${Object.keys(s.ans).length} කට පිළිතුරු දී ඇත.`, `${QS.length} இல் ${Object.keys(s.ans).length} இற்கு விடையளிக்கப்பட்டது.`)} ${K.b ? __t('Part B is on the next screen; you can move between the parts at any time.', 'B කොටස ඊළඟ තිරයේ ඇත; ඔබට ඕනෑම වේලාවක කොටස් අතර යා හැක.', 'பகுதி B அடுத்த திரையில் உள்ளது; எந்த நேரத்திலும் பகுதிகளுக்கு இடையில் செல்லலாம்.') : ''}</p>`;
+      wirePause();
+      const go = k => { const x = pGet(); x.cur = k; pSet(x); paperRun(); };
+      page.querySelectorAll('[data-q]').forEach(b => b.onclick = () => go(+b.dataset.q));
+      page.querySelectorAll('.opt').forEach(b => b.onclick = () => { const x = pGet(); x.ans[i] = +b.dataset.i; pSet(x); page.querySelectorAll('.opt').forEach(o => { const on = o === b; o.classList.toggle('sel', on); o.setAttribute('aria-pressed', on); }); const nb = page.querySelector(`[data-q="${i}"]`); if (nb) nb.classList.add('done'); });
+      $('#pFlag').onclick = () => { const x = pGet(); x.flag[i] = !x.flag[i]; pSet(x); paperRun(); };
+      $('#pPrev').onclick = () => go(i - 1);
+      const nx = $('#pNext'); if (nx) nx.onclick = () => go(i + 1);
+      const tb = $('#pToB'); if (tb) tb.onclick = () => { const x = pGet(); if (K.b) { x.phase = 'B'; pSet(x); paperRun(); window.scrollTo(0, 0); } else finishPaper(); };
+      return;
+    }
+
+    if (s.phase === 'B') {
+      const two = s.kind === 'ol2', L2 = ['a', 'b', 'c', 'd'];
+      const qHTML = (b, k) => `<section class="card mt sq"><div class="row sb"><b>${k + 1}.</b><span class="chip">${__t('Unit', 'පාඩම')} ${b.u.n} · ${esc(strip(b.u.t))}${b.g !== String(GN) ? ' · ' + gLabel(b.g) : ''}</span></div>
+        <ol class="sqp">${b.parts.map((p, j) => `<li><b>(${L2[j]})</b> ${esc(p.q)}</li>`).join('')}</ol><div class="sqm">${__t('10 marks', 'ලකුණු 10', '10 புள்ளிகள்')}</div></section>`;
+      page.innerHTML = `<div class="crumb"><a href="#papers">${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')}</a></div>${bar}
+        <p class="sub mt">${two ? __t('Answer any five questions from Section A and any five from Section B. Write your answers on paper.', 'A කොටසින් ඕනෑම ප්‍රශ්න පහකට සහ B කොටසින් ඕනෑම ප්‍රශ්න පහකට පිළිතුරු සපයන්න. පිළිතුරු කඩදාසියේ ලියන්න.', 'பிரிவு A இலிருந்து ஏதேனும் ஐந்து வினாக்களுக்கும் பிரிவு B இலிருந்து ஏதேனும் ஐந்து வினாக்களுக்கும் விடையளிக்க. விடைகளைத் தாளில் எழுதுக.') : __t('Part B: answer all the questions. Write your working and answers on paper; you will mark them at the end.', 'B කොටස: සියලු ප්‍රශ්නවලට පිළිතුරු සපයන්න. ගණනය කිරීම් සහ පිළිතුරු කඩදාසියේ ලියන්න; අවසානයේ ඔබ ඒවා ලකුණු කරයි.', 'பகுதி B: எல்லா வினாக்களுக்கும் விடையளிக்க. கணிப்புகளையும் விடைகளையும் தாளில் எழுதுக; இறுதியில் நீங்களே புள்ளியிடுவீர்கள்.')}</p>
+        ${two ? `<h2 class="parth">${__t('Section A', 'A කොටස', 'பிரிவு A')}</h2>${BS.slice(0, 6).map(qHTML).join('')}<h2 class="parth">${__t('Section B', 'B කොටස', 'பிரிவு B')}</h2>${BS.slice(6).map((b, k) => qHTML(b, k + 6)).join('')}` : BS.map(qHTML).join('')}
+        <div class="qnext">${s.A.length ? `<button type="button" class="btn" id="pToA">← ${__t('Back to Part A', 'A කොටසට ආපසු', 'பகுதி A இற்குத் திரும்புக')}</button>` : ''}<button type="button" class="btn pri" id="pFin">${__t('Finish paper', 'ප්‍රශ්න පත්‍රය අවසන් කරන්න', 'வினாத்தாளை முடிக்க')}</button></div>`;
+      wirePause();
+      const ta = $('#pToA'); if (ta) ta.onclick = () => { const x = pGet(); x.phase = 'A'; pSet(x); paperRun(); };
+      $('#pFin').onclick = () => { if (confirm(__t('Finish the paper now? The timer stops and you move to marking.', 'දැන් ප්‍රශ්න පත්‍රය අවසන් කරන්නද? කාල ගණකය නතර වී ලකුණු දීමට යයි.', 'இப்போது வினாத்தாளை முடிக்கவா? நேரக் கணிப்பான் நின்று புள்ளியிடலுக்குச் செல்லும்.'))) finishPaper(); };
+      return;
+    }
+
+    if (s.phase === 'mark') {
+      const partMax = (k, j) => { const n = BS[k].parts.length; return n === 3 ? [3, 3, 4][j] : n === 2 ? 5 : 10; };   // every question is out of 10
+      const scoreB = () => BS.map((b, k) => b.parts.reduce((t, p, j) => { const st = solSteps(p.spec), tk = (s.ticks[k + '-' + j] || []).length; return t + Math.round(partMax(k, j) * tk / st.length); }, 0));
+      const aOK = QS.map((q, k) => s.ans[k] === q.a), aScore = aOK.filter(Boolean).length * 2;
+      const total = () => { const bs = scoreB(); let b; if (s.kind === 'ol2') { const top5 = a => a.slice().sort((x, y) => y - x).slice(0, 5).reduce((t, v) => t + v, 0); b = top5(bs.slice(0, 6)) + top5(bs.slice(6)); } else b = bs.reduce((t, v) => t + v, 0); return { a: aScore, b, bs }; };
+      const maxA = QS.length * 2, maxB = s.kind === 'ol2' ? 100 : BS.length * 10;
+      const L2 = ['a', 'b', 'c', 'd'];
+      page.innerHTML = `<div class="crumb"><a href="#papers">${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')}</a></div>${bar}
+        ${s.timeUp ? `<div class="card mt behind"><b>${__t('Time ran out.', 'කාලය අවසන් විය.', 'நேரம் முடிந்தது.')}</b> ${__t('Unanswered Part A questions get no marks.', 'පිළිතුරු නොදුන් A කොටසේ ප්‍රශ්නවලට ලකුණු නැත.', 'விடையளிக்காத பகுதி A வினாக்களுக்குப் புள்ளிகள் இல்லை.')}</div>` : ''}
+        <section class="card mt msum"><div class="h3">${__t('Mark your paper', 'ඔබේ ප්‍රශ්න පත්‍රය ලකුණු කරන්න', 'உங்கள் வினாத்தாளைப் புள்ளியிடுக')}</div>
+          <div class="tnums">${QS.length ? `<div><b>${aScore}/${maxA}</b><span>${__t('Part A (marked by the app)', 'A කොටස (යෙදුම ලකුණු කළා)', 'பகுதி A (செயலி புள்ளியிட்டது)')}</span></div>` : ''}<div><b id="mB">0/${maxB}</b><span>${__t('Part B (you mark)', 'B කොටස (ඔබ ලකුණු කරයි)', 'பகுதி B (நீங்கள் புள்ளியிடுவீர்)')}</span></div><div><b id="mT">0</b><span>${__t('total', 'මුළු', 'மொத்தம்')}</span></div></div></section>
+        ${BS.length ? `<h2 class="parth">${s.kind === 'ol2' ? __t('Paper II: tick each step you wrote correctly', 'II පත්‍රය: ඔබ නිවැරදිව ලියූ සෑම පියවරක්ම සලකුණු කරන්න', 'பகுதி II: நீங்கள் சரியாக எழுதிய ஒவ்வொரு படியையும் குறிக்க') : __t('Part B: tick each step you wrote correctly', 'B කොටස: ඔබ නිවැරදිව ලියූ සෑම පියවරක්ම සලකුණු කරන්න', 'பகுதி B: நீங்கள் சரியாக எழுதிய ஒவ்வொரு படியையும் குறிக்க')}</h2>
+          ${s.kind === 'ol2' ? `<p class="pnote" style="margin-top:0">${__t('Only your best five in each section count, as in the exam.', 'විභාගයේ මෙන්, එක් එක් කොටසේ ඔබේ හොඳම පහ පමණක් ගණන් ගැනේ.', 'பரீட்சை போல ஒவ்வொரு பிரிவிலும் உங்கள் சிறந்த ஐந்து மாத்திரமே கணக்கிடப்படும்.')}</p>` : ''}
+          ${BS.map((b, k) => `<section class="card mt sq mk"><div class="row sb"><b>${k + 1}. ${esc(strip(b.u.t))}</b><span class="chip" data-qs="${k}">0/10</span></div>
+            ${b.parts.map((p, j) => { const st = solSteps(p.spec), tk = s.ticks[k + '-' + j] || []; return `<div class="mpart"><div class="mq"><b>(${L2[j]})</b> ${esc(p.q)} <span class="chip">${partMax(k, j)} ${__t('marks', 'ලකුණු', 'புள்ளிகள்')}</span></div>
+              <ol class="msteps">${st.map((x, i) => `<li><label><input type="checkbox" data-t="${k}-${j}" data-i="${i}"${tk.includes(i) ? ' checked' : ''}><span>${x.m !== '' ? `<span class="sm math">${mathHTML(x.m)}</span>` : ''}${x.n ? `<span class="sn2">${x.n}</span>` : ''}</span></label></li>`).join('')}</ol>
+              <div class="row" style="gap:8px"><button type="button" class="btn sm" data-all="${k}-${j}">${__t('I got it all', 'මට සියල්ල නිවැරදියි', 'எல்லாம் சரி')}</button><button type="button" class="btn sm ghost" data-none="${k}-${j}">${__t('Not attempted', 'උත්සාහ නොකළා', 'முயற்சிக்கவில்லை')}</button></div></div>`; }).join('')}</section>`).join('')}` : ''}
+        ${QS.length ? `<details class="card mt"><summary><b>${__t('Part A answers', 'A කොටසේ පිළිතුරු', 'பகுதி A விடைகள்')}</b> · ${aOK.filter(Boolean).length}/${QS.length} ${__t('correct', 'නිවැරදි', 'சரி')}</summary>
+          <ol class="review">${QS.map((q, k) => `<li class="${aOK[k] ? 'ok' : 'no'}"><div><span class="chip br">${esc(q.tag)}</span> ${esc(q.q)}</div><div class="ra">${aOK[k] ? '✓' : (s.ans[k] === undefined ? __t('✗ Not answered', '✗ පිළිතුරු නොදුන්', '✗ விடையளிக்கவில்லை') : __t('✗ Your answer: ', '✗ ඔබේ පිළිතුර: ') + esc(q.o[s.ans[k]])) + ' ·'} ${__t('Correct', 'නිවැරදි')}: <b class="math">${esc(q.o[q.a])}</b></div>${aOK[k] ? '' : whyHTML(q)}</li>`).join('')}</ol></details>` : ''}
+        <div class="qnext"><button type="button" class="btn pri" id="mDone">${__t('Save my result', 'මගේ ප්‍රතිඵලය සුරකින්න', 'எனது முடிவைச் சேமிக்க')}</button></div>`;
+      const upd = () => { const t = total(); $('#mB').textContent = `${t.b}/${maxB}`; $('#mT').textContent = `${t.a + t.b}/${maxA + maxB}`; t.bs.forEach((v, k) => { const c = page.querySelector(`[data-qs="${k}"]`); if (c) c.textContent = `${v}/10`; }); };
+      const setT = (key, arr) => { const x = pGet(); x.ticks[key] = arr; pSet(x); s.ticks = x.ticks; page.querySelectorAll(`[data-t="${key}"]`).forEach(c => { c.checked = arr.includes(+c.dataset.i); }); upd(); };
+      page.querySelectorAll('[data-t]').forEach(c => c.onchange = () => { const key = c.dataset.t; setT(key, [...page.querySelectorAll(`[data-t="${key}"]`)].filter(x => x.checked).map(x => +x.dataset.i)); });
+      page.querySelectorAll('[data-all]').forEach(b => b.onclick = () => { const key = b.dataset.all; setT(key, [...page.querySelectorAll(`[data-t="${key}"]`)].map(x => +x.dataset.i)); });
+      page.querySelectorAll('[data-none]').forEach(b => b.onclick = () => setT(b.dataset.none, []));
+      upd();
+      $('#mDone').onclick = () => {
+        const t = total();
+        QS.forEach((q, k) => { if (q.g === String(GN) && s.ans[k] !== undefined) OL.logAnswer(q.sid || q.id, s.ans[k] === q.a, 'p'); });   // Part A answers feed the study coach
+        saveResult(s, t.a + t.b, maxA + maxB, s.used != null ? s.used : s.mins);
+      };
+      return;
+    }
+  }
+  function finishPaper() {
+    const x = pGet(); if (!x) return;
+    x.used = Math.round((x.mins * MIN - left(x)) / MIN); x.phase = 'mark'; pSet(x); paperTimer(); paperRun(); window.scrollTo(0, 0);
+  }
+  function saveResult(s, score, max, mins) {
+    const H = hGet(), pc = Math.round(score / max * 100);
+    H.push({ t: Date.now(), kind: s.kind, title: s.title, score, max, pc, band: bandOf(pc), mins: Math.max(1, Math.min(s.mins, mins)), timeUp: !!s.timeUp, grade: s.grade || String(GN) });
+    OL.set(PH(), JSON.stringify(H.slice(-60)));
+    pSet(null); paperTimer(); OL.touch(); OL.save();
+    page.innerHTML = `<div class="crumb"><a href="#papers">${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')}</a></div><div class="card mt"><div class="result"><div class="sring" style="--p:${pc};--c:${pc >= 50 ? 'var(--green)' : pc >= 35 ? 'var(--amber)' : 'var(--red)'}"><div><b>${score}</b><span>/ ${max}</span></div></div>
+      <div style="flex:1;min-width:220px"><div class="h3">${esc(s.title)}</div><div class="qq" style="margin:4px 0 6px">${__t(`About grade ${bandOf(pc)} (${pc}%)`, `ආසන්න වශයෙන් ${bandOf(pc)} ශ්‍රේණිය (${pc}%)`, `ஏறத்தாழ ${bandOf(pc)} தரம் (${pc}%)`)}</div>
+      <p class="sub">${pc >= 75 ? __t('Excellent work. Keep writing papers to stay sharp.', 'ඉතා විශිෂ්ටයි. තියුණුව සිටීමට දිගටම ප්‍රශ්න පත්‍ර ලියන්න.', 'மிகச் சிறப்பு. தொடர்ந்து வினாத்தாள்களை எழுதுக.') : __t('Your study suggestions now include the sections you missed. Review them, then try another paper.', 'ඔබට මඟ හැරුණු කොටස් දැන් ඔබේ අධ්‍යයන යෝජනාවලට ඇතුළත් වේ. ඒවා පුනරීක්ෂණය කර, නැවත ප්‍රශ්න පත්‍රයක් ලියන්න.', 'நீங்கள் தவறவிட்ட பகுதிகள் இப்போது உங்கள் கற்றல் பரிந்துரைகளில் உள்ளன. அவற்றை மீட்டு, இன்னொரு வினாத்தாளை முயல்க.')}</p></div></div>
+      <div class="qnext" style="justify-content:flex-start"><a class="btn pri" href="#papers">${__t('Back to papers', 'ප්‍රශ්න පත්‍ර වෙත ආපසු', 'வினாத்தாள்களுக்குத் திரும்புக')}</a><a class="btn" href="#progress">${__t('See my progress', 'මගේ ප්‍රගතිය බලන්න')}</a></div></div>`;
+    if (pc >= 75 && motionOK()) confetti();
   }
 
   let cueKeys = null;
@@ -925,7 +1190,9 @@
     page.innerHTML = `<h1 class="title">${__t('Settings', 'සැකසීම්')}</h1>
       <section class="card stu"><div class="row sb" style="gap:12px;flex-wrap:wrap">${me ? `<div class="lm-me">${OL.profile.avatar(me, true)}<div><b>${esc(me.name)}</b><small>${[OL.profile.gradeName(me.grade), me.cls, me.school, me.district].filter(Boolean).map(esc).join(' · ')}</small><small>${__t(`O/L exam ${me.examYear}`, `සා/පෙළ විභාගය ${me.examYear}`, `சா/த பரீட்சை ${me.examYear}`)}</small></div></div>` : `<div><b>${__t('No student profile yet', 'තවම සිසු පැතිකඩක් නැත', 'இன்னும் மாணவர் சுயவிவரம் இல்லை')}</b></div>`}
         <div class="row" style="gap:8px;flex-wrap:wrap">${me ? `<button type="button" class="btn sm" id="sMe">${__t('Edit my details', 'මගේ විස්තර සංස්කරණය', 'எனது விவரங்களைத் திருத்துக')}</button>` : `<button type="button" class="btn sm pri" id="sNew">${__t('Create my profile', 'මගේ පැතිකඩ සාදන්න', 'எனது சுயவிவரத்தை உருவாக்குக')}</button>`}
-          ${me ? `<button type="button" class="btn sm" id="sAdd">${__t('Add a student', 'සිසුවෙකු එක් කරන්න', 'மாணவரைச் சேர்க்க')}</button>` : ''}${nU ? `<button type="button" class="btn sm ghost" id="sOut">${nU > 1 ? __t('Switch student', 'සිසුවා මාරු කරන්න', 'மாணவரை மாற்றுக') : __t('Log out', 'ඉවත් වන්න', 'வெளியேறுக')}</button>` : ''}</div></div></section>
+          ${me ? `<button type="button" class="btn sm" id="sAdd">${__t('Add a student', 'සිසුවෙකු එක් කරන්න', 'மாணவரைச் சேர்க்க')}</button>` : ''}${nU ? `<button type="button" class="btn sm ghost" id="sOut">${nU > 1 ? __t('Switch student', 'සිසුවා මාරු කරන්න', 'மாணவரை மாற்றுக') : __t('Log out', 'ඉවත් වන්න', 'வெளியேறுக')}</button>` : ''}</div></div>
+        ${me && me.acct ? `<p class="sub acctline">${me.acct.p === 'apple' ? 'Apple' : 'Google'}${me.acct.email ? ' · ' + esc(me.acct.email) : ''}${OL.account.cloudOn() ? ' · ' + (OL.account.lastSync() ? __t(`backed up ${fmtD(new Date(OL.account.lastSync()))} ${new Date(OL.account.lastSync()).toTimeString().slice(0, 5)}`, `උපස්ථ කළේ ${fmtD(new Date(OL.account.lastSync()))} ${new Date(OL.account.lastSync()).toTimeString().slice(0, 5)}`, `காப்புப் பிரதி ${fmtD(new Date(OL.account.lastSync()))} ${new Date(OL.account.lastSync()).toTimeString().slice(0, 5)}`) : __t('waiting to back up', 'උපස්ථ කිරීමට රැඳී සිටී', 'காப்புப் பிரதிக்குக் காத்திருக்கிறது')) : ''}</p>`
+          : me && OL.account.enabled() ? `<div class="linkacct"><p class="sub">${OL.account.cloudOn() ? __t('Sign in to back up your progress and continue on another phone or computer.', 'ඔබේ ප්‍රගතිය උපස්ථ කර වෙනත් දුරකථනයක හෝ පරිගණකයක දිගටම කරගෙන යාමට පිවිසෙන්න.', 'உங்கள் முன்னேற்றத்தைக் காப்புப் பிரதி எடுத்து வேறு தொலைபேசியில் அல்லது கணினியில் தொடர உள்நுழைக.') : __t('Connect an account so you can log in with it.', 'එයින් පිවිසිය හැකි වන පරිදි ගිණුමක් සම්බන්ධ කරන්න.', 'அதனுடன் உள்நுழைய ஒரு கணக்கை இணைக்க.')}</p><div class="abox" id="sAcct"></div></div>` : ''}</section>
       <section class="card set mt">
         <div class="it"><span><b>${__t('Language', 'භාෂාව')}</b><small>English · සිංහල · தமிழ்</small></span>${seg('lang', LANG, [['en', 'English'], ['si', 'සිංහල'], ['ta', 'தமிழ்']])}</div>
         <div class="it"><span><b>${__t('Grade', 'ශ්‍රේණිය')}</b><small>${__t('Progress is kept separately for each grade.', 'එක් එක් ශ්‍රේණියේ ප්‍රගතිය වෙන වෙනම සුරැකේ.')}</small></span>${seg('grade', String(GN), [['10', '10'], ['11', '11']])}</div>
@@ -966,6 +1233,7 @@
     const sNew = $('#sNew'); if (sNew) sNew.onclick = () => OL.profile.form(null);
     const sAdd = $('#sAdd'); if (sAdd) sAdd.onclick = () => OL.profile.form(null, { back: () => {} });
     const sOut = $('#sOut'); if (sOut) sOut.onclick = () => OL.profile.signOut();
+    const sA = $('#sAcct'); if (sA) OL.account.buttons(sA, acct => OL.account.onAccount(acct, { link: true }).then(() => { header(); settings(); }));
     const rb = $('#sReset');
     rb.onclick = () => {
       if (rb.dataset.sure) { OL.reset(); ring(); buildTabbar('settings'); rb.textContent = __t('Cleared', 'මකා දැමිණි'); rb.disabled = true; return; }
@@ -982,6 +1250,7 @@
     else if (id === 'topics') topics();
     else if (id === 'cards') cardsPage(sub, location.hash.split('/')[2]);
     else if (id === 'plan') planPage(sub);
+    else if (id === 'papers') papersPage(sub);
     else if (id === 'review') review(sub, location.hash.split('/')[2]);
     else if (id === 'progress') progressPage(sub);
     else if (id === 'settings') settings();
@@ -1023,6 +1292,7 @@
 
   header();
   route();
-  const gate = () => { if (OL.profile.needsLogin()) OL.profile.login(); else if (OL.profile.needsProfile()) OL.profile.form(null); };
+  paperTimer();
+  const gate = () => { if (OL.profile.needsLogin()) OL.profile.login(); else if (OL.profile.needsProfile()) (OL.account.enabled() ? OL.profile.login() : OL.profile.form(null)); else OL.account.syncNow('start'); };
   if (OL.onboard.needed()) OL.onboard.show({ onDone: () => { route(); gate(); } }); else gate();
 })();

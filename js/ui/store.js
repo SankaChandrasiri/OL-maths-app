@@ -25,7 +25,7 @@ var OL = window.OL || {};
     return blank();
   }
   const st = { P: load() };
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st.P)); } catch (e) { /* full or unavailable */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st.P)); } catch (e) { /* full or unavailable */ } if (OL.account) OL.account.changed(); };
   const dayKey = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const touch = () => { const P = st.P; P.days[dayKey()] = (P.days[dayKey()] || 0) + 1; };
 

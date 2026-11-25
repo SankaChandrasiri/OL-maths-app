@@ -46,6 +46,19 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 1.6: papers with an exam timer, Google and Apple sign-in
+
+- **Papers** (Home, side menu, logo menu), all written under exam conditions: a timer runs, answers are shown only at the end, and there is no calculator.
+  - **O/L model paper – Paper I:** 2 hours. Part A has 25 short questions, marked by the app (2 marks each). Part B has 5 structured questions of 10 marks each.
+  - **O/L model paper – Paper II:** 3 hours 10 minutes. Section A and Section B have 6 questions each; the best 5 in each section count.
+  - **Term test:** First, Second or Third term of the student's grade, built from the units in their year plan. 2 hours: 20 short questions and 6 structured questions.
+  - **Printed past paper with a timer:** for a real past paper from school or the Department of Examinations. The app keeps the time, then the student enters the marks from the marking scheme.
+  - **The timer** keeps running if the app is closed. It shows in a corner on every screen, warns at 30, 10, 5 and 1 minutes (and vibrates on phones), and at zero it stops the paper and moves to marking. Pause is available for practice only.
+  - **Marking:** Part A is marked automatically, with explanations for wrong answers. For structured questions the student ticks each step of the written solution they got right, and the marks are worked out from that. Results show an approximate O/L grade (A 75, B 65, C 50, S 35), are saved in *My papers*, and Part A answers feed the study coach.
+  - The questions are original, in the O/L style; they are not copies of past papers.
+- **Sign in with Google or Apple**, with optional backup of each student's progress to their account and restore on another device. It stays switched off until you add your IDs to `auth-config.js`. See [docs/sign-in-setup.md](docs/sign-in-setup.md) for the steps: Firebase, Google Cloud, Apple and the children's-privacy checklist.
+- The Android workflow can also make a **signed release APK and AAB** for the Play Store once you add your signing key as GitHub secrets.
+
 ## Version 1.5: login, student details, planner and swipes
 
 - **Login with student profiles.** Several students can share one phone or computer. Each has their own progress, timetable and an optional 4-digit PIN. The first profile keeps the progress already on the device. Profiles stay on the device; nothing is sent anywhere.
