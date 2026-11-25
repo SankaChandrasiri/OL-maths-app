@@ -1,6 +1,33 @@
-# Turning on Google and Apple sign-in
+# Accounts and syncing between devices
 
-EduLab OL Maths works without any accounts: students make profiles on the device. Sign-in with Google or Apple is ready in the code, but it stays hidden until you add your own IDs to `auth-config.js`. These IDs are public client IDs, not passwords, so they can go in the repository.
+## Quick start: email login with sync (about 10 minutes)
+
+This is all you need for students to log in with an email and password, have their progress saved online, and see it on any phone, tablet or computer. Google and Apple sign-in are optional extras (the sections further down).
+
+1. Go to <https://console.firebase.google.com> and choose **Create a project**, for example *EduLab OL Maths*. Google Analytics is not needed. The free *Spark* plan is enough.
+2. **Build → Authentication → Get started → Sign-in method → Email/Password**: turn on **Email/Password** (not the passwordless link), then **Save**.
+3. **Authentication → Settings → Authorized domains**: add `sankachandrasiri.github.io`.
+4. **Build → Firestore Database → Create database**: production mode, location `asia-south1` (Mumbai). Open **Rules**, replace everything with the contents of `firestore.rules` from this repository, and **Publish**.
+5. **Project settings (gear) → General**: copy the **Web API key** and the **Project ID** into `auth-config.js`:
+   ```js
+   firebase: { apiKey: 'AIza…', projectId: 'edulab-ol-maths' }
+   ```
+6. Commit and push. The website and the Android and iOS builds now show **Continue with email** on the login screen and in *Settings*.
+
+### How the sync works
+
+- When a student logs in on a new device, their details and progress are downloaded.
+- Every change (tests, cue cards, review cards, papers, timetable) is uploaded a few seconds later. When the app is opened again, and every 3 minutes while it is open, it brings in work done on other devices; the screen then shows "Updated with your work from another device".
+- Work done on two devices, even offline, is **merged**, not overwritten: best scores, every answer, cue card ratings, review cards and paper results from both are kept. Two devices saving at the same moment cannot overwrite each other.
+- Students without internet keep studying; everything is uploaded when they are back online.
+- *Settings* shows when the data was last saved, and has a **Sync now** button.
+- *My details → Disconnect* deletes the online copy (and, for email accounts, the account). The progress on the device stays.
+
+---
+
+# Google and Apple sign-in (optional)
+
+EduLab OL Maths also works without any accounts: students make profiles on the device. Sign-in with Google or Apple is ready in the code, but it stays hidden until you add your own IDs to `auth-config.js`. These IDs are public client IDs, not passwords, so they can go in the repository.
 
 What students get when it is on:
 
@@ -16,6 +43,8 @@ You need:
 ---
 
 ## 1. Create a Firebase project
+
+(Skip what you already did in the quick start.)
 
 Firebase is Google's service for sign-in and storage, and its free plan is enough for this app.
 

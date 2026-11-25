@@ -1191,7 +1191,7 @@
       <section class="card stu"><div class="row sb" style="gap:12px;flex-wrap:wrap">${me ? `<div class="lm-me">${OL.profile.avatar(me, true)}<div><b>${esc(me.name)}</b><small>${[OL.profile.gradeName(me.grade), me.cls, me.school, me.district].filter(Boolean).map(esc).join(' · ')}</small><small>${__t(`O/L exam ${me.examYear}`, `සා/පෙළ විභාගය ${me.examYear}`, `சா/த பரீட்சை ${me.examYear}`)}</small></div></div>` : `<div><b>${__t('No student profile yet', 'තවම සිසු පැතිකඩක් නැත', 'இன்னும் மாணவர் சுயவிவரம் இல்லை')}</b></div>`}
         <div class="row" style="gap:8px;flex-wrap:wrap">${me ? `<button type="button" class="btn sm" id="sMe">${__t('Edit my details', 'මගේ විස්තර සංස්කරණය', 'எனது விவரங்களைத் திருத்துக')}</button>` : `<button type="button" class="btn sm pri" id="sNew">${__t('Create my profile', 'මගේ පැතිකඩ සාදන්න', 'எனது சுயவிவரத்தை உருவாக்குக')}</button>`}
           ${me ? `<button type="button" class="btn sm" id="sAdd">${__t('Add a student', 'සිසුවෙකු එක් කරන්න', 'மாணவரைச் சேர்க்க')}</button>` : ''}${nU ? `<button type="button" class="btn sm ghost" id="sOut">${nU > 1 ? __t('Switch student', 'සිසුවා මාරු කරන්න', 'மாணவரை மாற்றுக') : __t('Log out', 'ඉවත් වන්න', 'வெளியேறுக')}</button>` : ''}</div></div>
-        ${me && me.acct ? `<p class="sub acctline">${me.acct.p === 'apple' ? 'Apple' : 'Google'}${me.acct.email ? ' · ' + esc(me.acct.email) : ''}${OL.account.cloudOn() ? ' · ' + (OL.account.lastSync() ? __t(`backed up ${fmtD(new Date(OL.account.lastSync()))} ${new Date(OL.account.lastSync()).toTimeString().slice(0, 5)}`, `උපස්ථ කළේ ${fmtD(new Date(OL.account.lastSync()))} ${new Date(OL.account.lastSync()).toTimeString().slice(0, 5)}`, `காப்புப் பிரதி ${fmtD(new Date(OL.account.lastSync()))} ${new Date(OL.account.lastSync()).toTimeString().slice(0, 5)}`) : __t('waiting to back up', 'උපස්ථ කිරීමට රැඳී සිටී', 'காப்புப் பிரதிக்குக் காத்திருக்கிறது')) : ''}</p>`
+        ${me && me.acct ? `<p class="sub acctline">${me.acct.p === 'apple' ? 'Apple' : me.acct.p === 'email' ? __t('Email', 'ඊමේල්', 'மின்னஞ்சல்') : 'Google'}${me.acct.email ? ' · ' + esc(me.acct.email) : ''}${OL.account.cloudOn() ? ' · ' + (OL.account.lastSync() ? __t(`backed up ${fmtD(new Date(OL.account.lastSync()))} ${new Date(OL.account.lastSync()).toTimeString().slice(0, 5)}`, `උපස්ථ කළේ ${fmtD(new Date(OL.account.lastSync()))} ${new Date(OL.account.lastSync()).toTimeString().slice(0, 5)}`, `காப்புப் பிரதி ${fmtD(new Date(OL.account.lastSync()))} ${new Date(OL.account.lastSync()).toTimeString().slice(0, 5)}`) : __t('waiting to back up', 'උපස්ථ කිරීමට රැඳී සිටී', 'காப்புப் பிரதிக்குக் காத்திருக்கிறது')) : ''}${OL.account.cloudOn() ? ` <button type="button" class="btn sm ghost" id="sSync">${__t('Sync now', 'දැන් සමමුහුර්ත කරන්න', 'இப்போது ஒத்திசைக்க')}</button>` : ''}</p>`
           : me && OL.account.enabled() ? `<div class="linkacct"><p class="sub">${OL.account.cloudOn() ? __t('Sign in to back up your progress and continue on another phone or computer.', 'ඔබේ ප්‍රගතිය උපස්ථ කර වෙනත් දුරකථනයක හෝ පරිගණකයක දිගටම කරගෙන යාමට පිවිසෙන්න.', 'உங்கள் முன்னேற்றத்தைக் காப்புப் பிரதி எடுத்து வேறு தொலைபேசியில் அல்லது கணினியில் தொடர உள்நுழைக.') : __t('Connect an account so you can log in with it.', 'එයින් පිවිසිය හැකි වන පරිදි ගිණුමක් සම්බන්ධ කරන්න.', 'அதனுடன் உள்நுழைய ஒரு கணக்கை இணைக்க.')}</p><div class="abox" id="sAcct"></div></div>` : ''}</section>
       <section class="card set mt">
         <div class="it"><span><b>${__t('Language', 'භාෂාව', "மொழி")}</b><small>English · සිංහල · தமிழ்</small></span>${seg('lang', LANG, [['en', 'English'], ['si', 'සිංහල'], ['ta', 'தமிழ்']])}</div>
@@ -1233,7 +1233,8 @@
     const sNew = $('#sNew'); if (sNew) sNew.onclick = () => OL.profile.form(null);
     const sAdd = $('#sAdd'); if (sAdd) sAdd.onclick = () => OL.profile.form(null, { back: () => {} });
     const sOut = $('#sOut'); if (sOut) sOut.onclick = () => OL.profile.signOut();
-    const sA = $('#sAcct'); if (sA) OL.account.buttons(sA, acct => OL.account.onAccount(acct, { link: true }).then(() => { header(); settings(); }));
+    const sSy = $('#sSync'); if (sSy) sSy.onclick = async () => { sSy.disabled = true; sSy.textContent = __t('Syncing…', 'සමමුහුර්ත වෙමින්…', 'ஒத்திசைக்கிறது…'); await OL.account.syncNow('button'); settings(); };
+    const sA = $('#sAcct'); if (sA) OL.account.buttons(sA, (acct, x) => OL.account.onAccount(acct, Object.assign({ link: true }, x)).then(() => { header(); settings(); }));
     const rb = $('#sReset');
     rb.onclick = () => {
       if (rb.dataset.sure) { OL.reset(); ring(); buildTabbar('settings'); rb.textContent = __t('Cleared', 'මකා දැමිණි', "அழிக்கப்பட்டது"); rb.disabled = true; return; }
@@ -1290,6 +1291,12 @@
     if (NAV[k]) { swipeDir = dir; location.hash = '#' + NAV[k]; }
   });
 
+  OL.onSynced = () => {
+    OL.reload(); ring(); buildTabbar(location.hash.replace('#', '').split('/')[0]);
+    const h = location.hash.replace('#', '');
+    if (!h.includes('/') && !document.querySelector('.onb')) { header(); route(); }
+    toast(__t('Updated with your work from another device', 'ඔබේ වෙනත් උපාංගයක වැඩ සමඟ යාවත්කාලීන විය', 'உங்கள் மற்றொரு சாதனத்தின் வேலையுடன் புதுப்பிக்கப்பட்டது'));
+  };
   header();
   route();
   paperTimer();

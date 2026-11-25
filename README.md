@@ -46,6 +46,14 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 1.7: email login and syncing between devices
+
+- **Continue with email:** students log in with an email and password, or create an account, and can reset a forgotten password. This needs only a free Firebase project; see the quick start in [docs/sign-in-setup.md](docs/sign-in-setup.md).
+- **The same data on every device:** after logging in on another phone, tablet or computer, the student's details, progress, cue cards, review cards, timetable and paper results appear.
+  - Changes are uploaded within seconds. Work from other devices comes in when the app is opened and every 3 minutes.
+  - Work done on two devices is merged rather than overwritten, even offline, and simultaneous saves cannot overwrite each other.
+  - *Settings* shows the last backup time and a **Sync now** button.
+
 ## Version 1.6: papers with an exam timer, Google and Apple sign-in
 
 - **Papers** (Home, side menu, logo menu), all written under exam conditions: a timer runs, answers are shown only at the end, and there is no calculator.

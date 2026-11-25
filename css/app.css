@@ -781,3 +781,9 @@ label.chk input{width:20px;height:20px;min-height:0}
 .acctline{margin:10px 0 0}
 .linkacct{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .linkacct .abox{max-width:360px}
+.abtn.e{background:var(--paper);color:var(--ink);border:1px solid var(--line2)}
+.eform{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+.eform label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
+.eform input{font:inherit;padding:11px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);min-height:46px}
+.eform .eok{color:var(--greenT);text-align:left;margin:0}
+.abtn[hidden],.eform[hidden]{display:none}
