@@ -1,0 +1,161 @@
+# OL app – Grade 10 and 11 Mathematics (GCE O/L) interactive lessons
+
+> **For students:** this app does not replace your teacher or the textbook. It is only for revising and strengthening what you learn in class. Follow your school lessons and the government textbook, and ask your teacher when something is unclear.
+
+**Runs as:** a web app, an installable offline app (Android, iPhone/iPad, computer), and native Android and iOS apps built from the same code with Capacitor. See [Install and build](#install-and-build).
+
+A web app for Sri Lankan O/L students, in **English, Sinhala and Tamil**. Grade 10 covers all 32 units of the syllabus (Parts I and II) in 103 short sections. Grade 11 covers all 25 units (Parts I, II and III) in 84 sections. Switch grade with the **10 / 11** buttons in the top bar.
+
+Every section has:
+
+- a short explanation and a **key** formula or rule
+- a **step-by-step SVG animation** with play/pause, step forward/back, a replay button and speed control
+- **5 worked examples per section (515 in total), from easy to hard**: each is an animation, either the section's visual with new numbers or a step-by-step solution with narration
+- **sliders** on many sections (radius, angle, gradient, coefficients…) to explore the idea live
+- a **10-question test** with instant marking, a worked explanation for every answer, a score, a review of all answers, and a **New questions** button that makes a fresh set
+
+A section counts as complete when the student scores 7/10 or more.
+
+### Student progress
+
+The **My progress** page (also linked from the header ring and the home page) shows:
+
+- overall completion, tests taken, average score, examples watched, study-day streak
+- a chart of recent test scores against the pass mark
+- sections that need practice (best score below 7) and what to learn next
+- strongest units and progress for every unit
+
+Progress is saved in the browser (localStorage) and can be cleared from the progress page.
+
+### How the questions are made
+
+The question bank (`js/qbank1.js`, `js/qbank2.js`, `js/qbank3.js`) has one generator per subtopic, 103 in total. Each generator picks random numbers, **computes** the correct answer, and builds wrong answers from typical mistakes (wrong formula, sign error, missing term, forgetting to halve…). Factorisation distractors are checked by expanding them, so a wrong option is never an equivalent form of the right answer. Every set has 10 different questions; conceptual questions (theorems, constructions, definitions) are mixed with numerical ones.
+
+## App design (version 1.3)
+
+The interface was redesigned using research on learning apps. The findings and sources are in [docs/design-research.md](docs/design-research.md).
+
+- **Welcome screens on first launch.** They cover language, grade, how a section works and the study coach, then a teacher-and-textbook notice that must be ticked before starting. Open them again from Settings → Introduction.
+- **Clean navigation.** Phones get a bottom tab bar: Home, Topics, Review and Progress. Larger screens get a side menu with the topic tree. Each section has three tabs, **Learn → Examples → Practice**.
+- **Quiz cards.** Questions come one at a time with a progress bar, an optional **Hint** (the first step), instant marking, and a step-by-step explanation with a diagram where it helps. A pass shows a small celebration.
+- **Review cards (spaced repetition).** Wrong answers are saved and come back after 1, 3, 7, 16 and 35 days.
+- **Mixed practice.** Ten questions mixed from studied sections, with weaker sections picked more often.
+- **Mastery levels for each section:** New, Started, Practising, Proficient and Mastered. Home also shows a 7-day study strip and a daily goal.
+- **Study coach.** It suggests which sections to improve, review, refresh or learn next, and why, and writes a 3-day plan. It runs entirely on the device, works offline and sends nothing anywhere (see version 1.4 below).
+- **Settings:** language, grade, theme, accent colour, text size, motion, daily goal, install, and clear progress (see version 1.4).
+- **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
+- **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
+
+## Version 1.4: Tamil, on-device coach, cue cards and themes
+
+- **Tamil.** Choose **EN / සිං / தமி** in the top bar or in Settings. All lessons, worked examples, narration, questions, explanations, diagram labels and screens are translated for both grades. Unit names follow the official Tamil-medium unit list (e-thaksalawa, Grade 10 and 11 Mathematics), and terms follow the Sri Lankan Tamil-medium textbooks. The terms chosen, and the few that should be checked against the printed books, are listed in [docs/tamil-glossary.md](docs/tamil-glossary.md).
+- **Study coach without any online AI.** The coach estimates how well each section is known from every answer (tests, review cards, mixed practice and cue cards). It uses a knowledge-tracing model that also allows for forgetting over time. From that it suggests what to fix, refresh, review or learn next, gives the reason, and builds a 3-day plan. Everything is computed on the device.
+- **Progress page.** A chart of recent test scores, sections completed week by week, a 12-week study-day map, mastery for every unit, and short insights: whether the test average is going up or down, the strongest unit, the unit that needs most work, and sections starting to fade from memory. Study suggestions and the 3-day plan come from the same progress data.
+- **Cue cards for revision.** One card per section shows the key rule on the back. Choose from **Weak sections** (picked from progress), **All studied** or **By unit**. Rating a card *Again, Hard, Good* or *Easy* schedules it (10 minutes to 60 days) and also updates that section's progress.
+- **Themes and colours.** Soft light, warm **eye-comfort** (sepia) and dark themes; six accent colours chosen to be calm and readable (teal, blue, green, purple, rose and brown); four text sizes; calm or full motion.
+
+## Install and build
+
+**Web / installable app (PWA).** Host the folder on any HTTPS server, such as GitHub Pages or Netlify. `manifest.webmanifest`, `sw.js` and `icons/` make it installable:
+
+- Android and desktop Chrome or Edge show an **Install** button.
+- On iPhone or iPad, use Safari → Share → **Add to Home Screen**. The app shows these steps itself.
+
+After the first visit the whole app works offline. `node tools/build.js` regenerates `sw.js`, with a new cache version, whenever files change.
+
+**Android and iOS apps (Capacitor 7).** The `android/` and `ios/` folders are ready to open:
+
+```bash
+npm install
+npm run android   # builds www/, syncs, opens Android Studio → Build → Generate Signed Bundle (AAB) for Google Play
+npm run ios       # on a Mac with Xcode: builds www/, syncs, opens Xcode → Product → Archive for the App Store
+```
+
+The app ID is `lk.olapp.maths` and the name is "OL Maths". `python3 tools/native-assets.py` puts the icon and splash screen into both projects (source: `resources/icon.png`; `tools/icons.py` redraws all icons). Store screenshots are in `screenshots/`.
+
+## Run it
+
+No build step and no dependencies. Open `index.html` in a browser, or serve the folder:
+
+```bash
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+## Project layout
+
+```
+index.html          app shell (header, side menu, tab bar) and script list
+css/app.css         design system: colours, light/dark themes, layout, cards, quiz, onboarding, motion
+js/ui/store.js      saved progress per grade, mastery levels, review deck (Leitner boxes), settings
+js/ui/coach.js      study coach suggestions (on device) and the optional AI coach
+js/ui/onboard.js    first-run welcome screens and the teacher-and-textbook notice
+js/ui/pwa.js        install button / iOS instructions and service worker registration
+sw.js               offline cache (generated by tools/build.js)
+js/core.js          drawing helpers (SVG) and the animation Player
+js/viz/algebra.js   step-by-step working, area models, algebra tiles, difference of squares, LCM chips, balance scale
+js/viz/measure.js   sectors, compound shapes, square roots, fraction bars, pie charts, inverse proportion, tax, interest
+js/viz/geometry.js  congruence, triangle theorems, isosceles, parallelograms, chords, circle angles, constructions, scale diagrams
+js/viz/graphs.js    straight lines, parabolas, simultaneous/quadratic equations, inequality regions, speed, flow rate, APs
+js/viz/stats.js     grouped data and mean, Venn diagrams, set builder, probability, logarithms, surface area and volume
+js/qbank*.js        question generators (10 per test, new numbers every time)
+js/examples*.js     5 worked examples per subtopic, easy → hard
+js/content.js       the lesson content: units → subtopics (text, key rule, animation settings, quick check)
+js/app.js           routing (#u7-3, #u7-3/examples, #u7-3/practice, #topics, #review, #review/mixed, #progress, #settings), pages, player, quiz cards
+```
+
+### How an animation works
+
+Each visualisation is registered as `VIZ[name] = { caps(p), draw(t, p), params? }`.
+
+- `caps(p)` returns the caption for each step. Caption 0 describes the starting picture.
+- `draw(t, p)` returns SVG markup for a continuous time `t` from 0 to the number of steps. Whole numbers are finished steps, so the Player can tween smoothly between them.
+- `seg(t, a, b)` gives eased progress inside a step, which is how parts fade, slide, rotate and sweep in.
+
+### Adding or editing a lesson
+
+Edit `js/content.js`. Each subtopic looks like:
+
+```js
+{ t: 'Arc length of a sector',
+  b: ['paragraph', 'paragraph'],
+  k: 'Arc length = θ/360 × 2πr',
+  v: { viz: 'sector', p: { mode: 'arc' } },
+  q: { q: 'question', o: ['A', 'B', 'C', 'D'], a: 0, why: 'explanation' } }
+```
+
+## Content note
+
+The topic order follows the Grade 10 mathematics textbooks (Educational Publications Department). The explanations, examples and questions in this app are original and written for it. The textbooks themselves are not included.
+
+## Sinhala language option
+
+Use the **EN / සිං / தமி** switch in the top bar. The choice is kept in this browser.
+
+Sinhala terms follow the Grade 10 Sinhala-medium textbooks (Parts I and II). Translations live in `i18n/si/*.txt` as `ID|text` lines, where `ID` is the index of the English string in `i18n/en.json`. Edit `src/`, then run `node tools/build.js` to produce `js/`. A string with no Sinhala line falls back to English.
+
+## Tamil language option
+
+Tamil translations live in `i18n/ta/*.json`. Each file maps the English source text (exactly as it appears in `src/`, with its quotes) to the Tamil text. During `node tools/build.js` the Tamil is added as a third argument to each `__t`, `B`, `BI`, `Wb` and `Vb` call. Placeholders such as `${n}` must stay. A Tamil placeholder may also be a new expression, as long as it only uses variables the English uses (for example, `${dir === 'up' ? 'மேலே' : 'கீழே'}`). Run `node tools/ta-todo.js /tmp/ta` to list strings that still need Tamil. Text without Tamil falls back to English.
+
+## Grade 11
+
+The Grade 11 lessons follow the order of the three Grade 11 mathematics textbooks (English and Sinhala medium): real numbers, indices and logarithms, surface area and volume of solids, binomial expressions, algebraic fractions, areas between parallel lines, percentages, the share market, the midpoint theorem, graphs, equations, equiangular triangles, data representation, geometric progressions, Pythagoras' theorem, trigonometry, matrices, inequalities, cyclic quadrilaterals, tangents, constructions, sets and probability.
+
+Each of the 84 sections has the same parts as Grade 10: an explanation, an animation, 5 worked examples and a 10-question test. Progress is stored separately for each grade.
+
+Grade 11 files are in `src/g11/` (`content.js`, `viz.js`, `examples.js`, `qbank.js`). Each string is written as a pair, `B('English', 'සිංහල')`, so no separate translation file is needed. The build copies `src/g11/` to `js/g11/` unchanged.
+
+Sinhala terms were checked against the glossaries and contents pages of the Grade 11 Sinhala-medium books, e.g. ඍජු (not සෘජු), ගුණෝත්තර ශ්‍රේඪී, අන්තශ්චතුර්ථක පරාසය, වෘත්ත චතුරස්‍ර, ඒකාන්තර වෘත්ත ඛණ්ඩය, න්‍යාසය, ගණය.
+
+## Step-by-step solutions and diagrams
+
+- **Worked examples**: under every example animation there is a *written solution* that lists each step with the reason for it, like a textbook. The step the animation is showing is highlighted; press *Show all steps* to see the whole solution, or click a step to jump to it. Step-by-step examples in geometry, trigonometry, solids, sets and probability also draw a labelled diagram beside the working.
+- **Tests**: after answering, the explanation is shown as numbered steps ending with the answer. About 190 question types also draw a diagram with the question's own numbers.
+
+How it is built:
+
+- `src/viz/fig.js`: `VIZ.fig` draws labelled figures from named points; `DG.*` builds common ones (triangle, right triangle for trigonometry, elevation/depression, bearing, tangents, cyclic quadrilateral, DE ∥ BC, cone, pyramid, sphere, cylinder, chord, Venn diagram, sector, …).
+- `mc(question, answer, distractors, why, fig)`: `why` is an array of steps; `fig` is an optional figure spec.
+- The `steps` animation accepts `p.fig` (a figure drawn on the left of the working). `W(q, lines, fig)` / `Wb(en, si, lines, fig)`.
+- `src/narr.js` and `src/g11/narr.js` add explanations (`NARR`) and diagrams (`FIG10` / `FIG11`) to existing examples without rewriting them.

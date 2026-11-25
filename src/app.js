@@ -1,0 +1,739 @@
+/* App shell: navigation, home, topics, lessons (Learn · Examples · Practice),
+   quiz cards, review deck, mixed practice, progress, settings. */
+(function () {
+  const $ = s => document.querySelector(s);
+  const side = $('#side'), page = $('#page'), tabbar = $('#tabbar');
+  const { G11, UG, LIST, byId, PASS, DAY } = OL;
+  const EXG = G11 ? EX11 : EX, QBG = G11 ? QB11 : QB;
+  const GN = G11 ? 11 : 10;
+  const PARTS = [...new Set(UG.map(u => u.part))];
+  const ROMAN = ['', 'I', 'II', 'III'];
+  const P = () => OL.st.P;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const strip = s => String(s).replace(/<[^>]+>/g, '');
+  const motionOK = () => !document.documentElement.classList.contains('calm') && (document.documentElement.classList.contains('motion') || !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
+  const seeds = {};
+  let players = [];
+
+  const I = {
+    home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    topics: '<path d="M4 5h16M4 12h16M4 19h10"/>',
+    review: '<path d="M4 4h12a2 2 0 0 1 2 2v12H6a2 2 0 0 1-2-2z"/><path d="M8 20h12V8"/><path d="M8 9h6M8 13h4"/>',
+    progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
+  };
+  const icon = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+  const mdot = id => { const m = OL.mastery(id); return `<i class="md m${m}" title="${OL.MNAME()[m]}"></i>`; };
+  const L = {
+    home: () => __t('Home', 'මුල් පිටුව'), topics: () => __t('Topics', 'මාතෘකා'), review: () => __t('Review', 'පුනරීක්ෂණය'),
+    progress: () => __t('Progress', 'ප්‍රගතිය'), settings: () => __t('Settings', 'සැකසීම්')
+  };
+  const tnote = () => `<div class="tnote" role="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+    <span><b>${__t('Use this app with your teacher.', 'මෙම යෙදුම ඔබේ ගුරුවරයා සමඟ භාවිත කරන්න.')}</b> ${__t('It does not replace your teacher or the textbook; it is only for revising and strengthening what you learn in class. Ask your teacher when something is unclear.', 'එය ඔබේ ගුරුවරයා හෝ පෙළපොත වෙනුවට නොවේ; පන්තියේදී ඉගෙන ගන්නා දේ පුනරීක්ෂණය කිරීමට සහ ශක්තිමත් කිරීමට පමණි. යමක් පැහැදිලි නැති විට ඔබේ ගුරුවරයාගෙන් අසන්න.')}</span></div>`;
+
+  /* ---------------- header, side menu, tab bar ---------------- */
+  function header() {
+    $('#logoN').textContent = GN;
+    $('#brandT').textContent = __t(`Grade ${GN} Maths`, `${GN} ශ්‍රේණිය ගණිතය`);
+    $('#brandS').textContent = __t('GCE O/L · interactive lessons', 'අ.පො.ස. සා/පෙළ · සජීවී පාඩම්');
+    $('.brand').setAttribute('aria-label', L.home());
+    $('#setBtn').setAttribute('aria-label', L.settings());
+    const s = $('#search'); s.placeholder = __t('Search topics…', 'මාතෘකා සොයන්න…'); s.setAttribute('aria-label', __t('Search topics', 'මාතෘකා සොයන්න'));
+    document.querySelectorAll('.gsel button').forEach(b => { b.classList.toggle('on', b.dataset.g === String(GN)); b.setAttribute('aria-pressed', b.dataset.g === String(GN)); b.title = __t(`Grade ${b.dataset.g}`, `${b.dataset.g} ශ්‍රේණිය`); b.onclick = () => setGrade(b.dataset.g); });
+    document.querySelectorAll('.lsel button').forEach(b => { b.classList.toggle('on', b.dataset.l === LANG); b.setAttribute('aria-pressed', b.dataset.l === LANG); b.onclick = () => setLang(b.dataset.l); });
+    ring();
+  }
+  function ring() {
+    const n = LIST.filter(x => OL.isDone(x.id)).length;
+    $('#ringSlot').innerHTML = `<a href="#progress" class="ring-link" title="${L.progress()}"><span class="pring" style="--p:${(n / LIST.length) * 100}"></span><span><b>${n}</b>/${LIST.length}</span></a>`;
+  }
+  function setGrade(g) { if (g === String(GN)) return; OL.set('ol-grade', g); location.hash = '#home'; location.reload(); }
+  function setLang(l) { if (l === LANG) return; OL.set('ol-lang', l); location.reload(); }
+
+  const NAV = ['home', 'topics', 'review', 'progress'];
+  function navCur(r) { return byId[r] ? 'topics' : r === 'settings' ? 'settings' : NAV.includes(r) ? r : 'home'; }
+  function buildTabbar(r) {
+    const cur = navCur(r), due = OL.dueCards().length;
+    tabbar.innerHTML = NAV.map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}"${cur === k ? ' aria-current="page"' : ''}><span class="ic">${icon(k, 22)}</span>${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}</a>`).join('');
+  }
+  function buildSide(curId, filter = '') {
+    const f = filter.trim().toLowerCase(), cur = navCur(curId), due = OL.dueCards().length;
+    let h = `<div class="nav1">${[...NAV, 'settings'].filter(k => k !== 'topics').map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}">${icon(k, 19)}${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}</a>`).join('')}</div>`;
+    PARTS.forEach(part => {
+      let block = '';
+      UG.filter(u => u.part === part).forEach(u => {
+        const subs = u.subs.map((s, i) => ({ s, id: `u${u.n}-${i + 1}`, code: `${u.n}.${i + 1}` })).filter(x => !f || (u.t + ' ' + strip(x.s.t)).toLowerCase().includes(f));
+        if (!subs.length) return;
+        const isCur = curId && curId.startsWith(`u${u.n}-`), open = isCur || !!f;
+        const dn = u.subs.filter((s, i) => OL.isDone(`u${u.n}-${i + 1}`)).length;
+        block += `<div class="unit${open ? ' open' : ''}${isCur ? ' cur' : ''}"><button type="button" aria-expanded="${open}"><span class="num${dn === u.subs.length ? ' full' : ''}">${u.n}</span><span>${esc(u.t)}</span><span class="ucount">${dn}/${u.subs.length}</span>
+          <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <div class="subs">${subs.map(x => `<a href="#${x.id}" class="${x.id === curId ? 'cur' : ''}">${mdot(x.id)}<span>${x.code} ${esc(x.s.t)}</span></a>`).join('')}</div></div>`;
+      });
+      if (block) h += `<h4>${__t('PART', 'කොටස')} ${ROMAN[part]}</h4>` + block;
+    });
+    side.innerHTML = h;
+    side.querySelectorAll('.unit>button').forEach(b => b.addEventListener('click', () => { const el = b.parentElement; el.classList.toggle('open'); b.setAttribute('aria-expanded', el.classList.contains('open')); }));
+    const c = side.querySelector('.subs a.cur');
+    if (c) c.scrollIntoView({ block: 'nearest' });
+  }
+
+  /* ---------------- shared blocks ---------------- */
+  function weekStrip() {
+    const names = LANG === 'si' ? ['ඉ', 'ස', 'අ', 'බ', 'බ්‍ර', 'සි', 'සෙ'] : LANG === 'ta' ? ['ஞா', 'தி', 'செ', 'பு', 'வி', 'வெ', 'ச'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    const out = [], d = new Date(); d.setDate(d.getDate() - 6);
+    for (let k = 0; k < 7; k++, d.setDate(d.getDate() + 1)) {
+      const on = !!P().days[OL.dayKey(d)];
+      out.push(`<span><i class="${on ? 'on' : ''}${k === 6 ? ' today' : ''}">${on ? '✓' : ''}</i>${names[d.getDay()]}</span>`);
+    }
+    return `<div class="week" aria-label="${__t('Study days this week', 'මෙම සතියේ අධ්‍යයන දින')}">${out.join('')}</div>`;
+  }
+  function coachBlock(limit) { return OL.coach.tipsHTML(OL.coach.tips(limit)); }
+  function wireAI() { /* the coach runs on this device; nothing to connect */ }
+  function installBanner() {
+    if (!OL.pwa || !OL.pwa.canInstall() || OL.get('ol-install-hide', '') === '1') return '';
+    return `<div class="install" id="instBan"><span class="logo">${GN}</span><div><b>${__t('Install OL Maths', 'OL ගණිතය ස්ථාපනය කරන්න')}</b>${__t('Open it from your home screen and study without the internet.', 'මුල් තිරයෙන් විවෘත කර අන්තර්ජාලය නොමැතිව අධ්‍යයනය කරන්න.')}</div>
+      <button type="button" class="btn sm pri" id="instGo">${__t('Install', 'ස්ථාපනය')}</button><button type="button" class="ib" id="instX" aria-label="${__t('Hide', 'සඟවන්න')}" style="width:38px;height:38px">✕</button></div>`;
+  }
+  function wireInstall() {
+    const g = $('#instGo'), x = $('#instX');
+    if (g) g.onclick = () => OL.pwa.install().then(() => { if (!OL.pwa.canInstall() && $('#instBan')) $('#instBan').remove(); });
+    if (x) x.onclick = () => { OL.set('ol-install-hide', '1'); $('#instBan').remove(); };
+  }
+
+  /* ---------------- home ---------------- */
+  function home() {
+    const st = OL.stats(), p = P();
+    const goal = +OL.get('ol-goal', '1');
+    const h = new Date().getHours();
+    const greet = h < 12 ? __t('Good morning', 'සුභ උදෑසනක්') : h < 17 ? __t('Good afternoon', 'සුභ දහවලක්') : __t('Good evening', 'සුභ සන්ධ්‍යාවක්');
+    const lastOpen = Object.entries(p.viewed).sort((a, b) => b[1] - a[1]).map(e => byId[e[0]]).find(Boolean);
+    const cont = lastOpen && !OL.isDone(lastOpen.id) ? lastOpen : (LIST.find(x => !OL.isDone(x.id) && p.best[x.id] === undefined) || LIST.find(x => !OL.isDone(x.id)) || LIST[0]);
+    const uDone = cont.u.subs.filter((s, i) => OL.isDone(`u${cont.u.n}-${i + 1}`)).length;
+    let html = installBanner() + `<div class="hello"><div><h1>${greet}!</h1><p>${__t(`Grade ${GN} Mathematics · ${st.done} of ${LIST.length} sections complete`, `${GN} ශ්‍රේණිය ගණිතය · කොටස් ${LIST.length} න් ${st.done} ක් සම්පූර්ණයි`)}</p></div>${weekStrip()}</div>
+      <section class="hero"><div style="position:relative;z-index:1"><small>${p.best[cont.id] !== undefined || p.viewed[cont.id] ? __t('CONTINUE', 'දිගටම කරන්න') : __t('START HERE', 'මෙතැනින් අරඹන්න')} · ${__t('UNIT', 'පාඩම')} ${cont.u.n}</small>
+        <h2>${cont.code} ${esc(cont.s.t)}</h2><div class="row" style="gap:10px;font-size:13px;color:#CDE6EA">${mdot(cont.id)}<span>${OL.MNAME()[OL.mastery(cont.id)]}</span><span>·</span><span>${__t(`Unit ${uDone}/${cont.u.subs.length} done`, `පාඩම ${uDone}/${cont.u.subs.length} නිමයි`)}</span></div>
+        <div class="bar" style="margin-top:10px"><i style="width:${(uDone / cont.u.subs.length) * 100}%"></i></div></div>
+        <a class="btn amber" href="#${cont.id}">${p.best[cont.id] !== undefined || p.viewed[cont.id] ? __t('Continue', 'දිගටම කරන්න') : __t('Start', 'අරඹන්න')} →</a></section>
+      <section class="card mt"><div class="row sb"><div class="goal"><div class="gring" style="--p:${Math.min(100, (st.todaySecs / goal) * 100)}"><b>${Math.min(st.todaySecs, goal)}/${goal}</b></div>
+        <div><div class="h3">${__t('Today', 'අද')}</div><b>${st.todaySecs >= goal ? __t('Daily goal reached. Well done!', 'දෛනික ඉලක්කය සපුරා ඇත. ඉතා හොඳයි!') : __t(`Practise ${goal} section${goal > 1 ? 's' : ''} today`, `අද කොටස් ${goal} ක් පුහුණු වන්න`)}</b>
+        <div class="sub" style="margin:0">${st.streak ? __t(`${st.streak}-day study streak`, `අඛණ්ඩ අධ්‍යයන දින ${st.streak}`) : __t('A short session every day works better than one long one.', 'දිනපතා කෙටි අධ්‍යයනයක් එක් දිගු අධ්‍යයනයකට වඩා ඵලදායී ය.')}</div></div></div></div>
+        <div class="row sb" style="margin-top:16px"><div class="h3" style="margin:0">${__t('Suggested for you', 'ඔබට යෝජිත')}</div><a class="btn sm ghost" href="#progress/plan">${__t('My 3-day plan', 'මගේ දින 3 සැලැස්ම')} →</a></div>${coachBlock(3)}</section>
+      <div class="stats mt">
+        <div class="stat"><b>${Math.round((st.done / LIST.length) * 100)}%</b><small>${__t('course complete', 'පාඨමාලාව සම්පූර්ණයි')}</small></div>
+        <div class="stat"><b>${st.mcount[4]}</b><small>${__t('sections mastered', 'ප්‍රගුණ කළ කොටස්')}</small></div>
+        <div class="stat"><b>${st.tests ? st.avg.toFixed(1) : '–'}</b><small>${__t('average score', 'සාමාන්‍ය ලකුණ')}</small></div>
+        <div class="stat"><b>${OL.dueCards().length}</b><small>${__t('cards to review', 'පුනරීක්ෂණයට කාඩ්පත්')}</small></div></div>`;
+    PARTS.forEach(part => {
+      html += `<h2 class="parth">${__t('PART', 'කොටස')} ${ROMAN[part]}</h2><div class="ugrid">`;
+      UG.filter(u => u.part === part).forEach(u => {
+        const n = u.subs.filter((s, i) => OL.isDone(`u${u.n}-${i + 1}`)).length;
+        const firstOpen = u.subs.findIndex((s, i) => !OL.isDone(`u${u.n}-${i + 1}`));
+        html += `<a class="ucard" href="#u${u.n}-${firstOpen < 0 ? 1 : firstOpen + 1}"><span class="n">${__t('UNIT', 'පාඩම')} ${u.n}</span><span class="t">${esc(u.t)}</span>
+          <span class="dots">${u.subs.map((s, i) => mdot(`u${u.n}-${i + 1}`)).join('')}</span>
+          <span class="bar"><i style="width:${(n / u.subs.length) * 100}%"></i></span></a>`;
+      });
+      html += '</div>';
+    });
+    page.innerHTML = html + tnote();
+    document.title = __t(`Grade ${GN} Mathematics – OL Maths`, `${GN} ශ්‍රේණිය ගණිතය – OL ගණිතය`);
+    wireAI(); wireInstall();
+  }
+
+  /* ---------------- topics ---------------- */
+  function topics() {
+    page.innerHTML = `<h1 class="title">${__t('Topics', 'මාතෘකා')}</h1>
+      <div class="row sb" style="margin-bottom:12px"><div class="seg" role="group" aria-label="${__t('Grade', 'ශ්‍රේණිය')}">${['10', '11'].map(g => `<button type="button" data-g="${g}" class="${g === String(GN) ? 'on' : ''}">${__t(`Grade ${g}`, `${g} ශ්‍රේණිය`)}</button>`).join('')}</div>
+        <div class="legend" style="margin:0">${OL.MNAME().map((n, m) => `<span><i class="md m${m}"></i>${n}</span>`).join('')}</div></div>
+      <div class="tsearch"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input type="search" id="tq" placeholder="${__t('Search topics…', 'මාතෘකා සොයන්න…')}" aria-label="${__t('Search topics', 'මාතෘකා සොයන්න')}"></div><div id="tlist"></div>`;
+    page.querySelectorAll('[data-g]').forEach(b => b.onclick = () => setGrade(b.dataset.g));
+    const draw = f => {
+      f = f.trim().toLowerCase();
+      let h = '';
+      PARTS.forEach(part => {
+        let blk = '';
+        UG.filter(u => u.part === part).forEach(u => {
+          const subs = u.subs.map((s, i) => ({ s, id: `u${u.n}-${i + 1}`, code: `${u.n}.${i + 1}` })).filter(x => !f || (u.t + ' ' + strip(x.s.t)).toLowerCase().includes(f));
+          if (!subs.length) return;
+          const dn = u.subs.filter((s, i) => OL.isDone(`u${u.n}-${i + 1}`)).length;
+          blk += `<div class="tunit${f ? ' open' : ''}"><button type="button" aria-expanded="${!!f}"><span class="num${dn === u.subs.length ? ' full' : ''}">${u.n}</span><span style="flex:1"><b>${esc(u.t)}</b><small>${__t(`${dn} of ${u.subs.length} complete`, `${u.subs.length} න් ${dn} ක් සම්පූර්ණයි`)}</small></span>
+            <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+            <div class="tsubs">${subs.map(x => `<a href="#${x.id}">${mdot(x.id)}<span>${x.code} ${esc(x.s.t)}</span>${P().best[x.id] !== undefined ? `<span class="chip ${OL.isDone(x.id) ? 'ok' : 'mid'} sc">${P().best[x.id]}/10</span>` : ''}</a>`).join('')}</div></div>`;
+        });
+        if (blk) h += `<h2 class="parth">${__t('PART', 'කොටස')} ${ROMAN[part]}</h2>` + blk;
+      });
+      $('#tlist').innerHTML = h || `<div class="empty">${__t('No topics match your search.', 'ඔබේ සෙවුමට ගැළපෙන මාතෘකා නැත.')}</div>`;
+      $('#tlist').querySelectorAll('.tunit>button').forEach(b => b.onclick = () => { const el = b.parentElement; el.classList.toggle('open'); b.setAttribute('aria-expanded', el.classList.contains('open')); });
+    };
+    $('#tq').addEventListener('input', e => draw(e.target.value));
+    draw('');
+    document.title = `${L.topics()} – OL ${__t('Maths', 'ගණිතය')}`;
+  }
+
+  /* ---------------- player, written solutions, explanations ---------------- */
+  const playSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>';
+  const pauseSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+  const untag = x => String(x).replace(/<(?!\/?(b|i|sup|sub)\b)[^>]+>/g, '');
+  const mathHTML = m => (Array.isArray(m) ? m : [m]).map(t => Array.isArray(t) ? `<span class="fr"><span>${untag(t[1])}</span><span>${untag(t[2])}</span></span>` : untag(t)).join('');
+  function specP(spec) {
+    const d = VIZ[spec.viz], p = Object.assign({}, d.defaults || {}, spec.p || {});
+    (d.params || []).forEach(q => { if (p[q.key] === undefined) p[q.key] = q.value; });
+    (spec.sliders || []).forEach(q => { if (p[q.key] === undefined) p[q.key] = q.value; });
+    return p;
+  }
+  function figSVG(spec) {
+    if (!spec || !VIZ[spec.viz]) return '';
+    try {
+      const d = VIZ[spec.viz], p = specP(spec), t = spec.t !== undefined ? spec.t : d.caps(p).length - 1;
+      return `<svg viewBox="0 0 640 400" role="img" aria-label="${__t('Diagram', 'රූප සටහන')}">${d.draw(t, p)}</svg>`;
+    } catch (e) { console.error(e); return ''; }
+  }
+  function solSteps(spec) {
+    const d = VIZ[spec.viz], p = specP(spec), caps = d.caps(p);
+    if (spec.viz === 'steps') return p.lines.map((l, i) => ({ m: l.m, n: l.n || (i === 0 ? __t('Start from the question: write down the facts or the formula to use.', 'ප්‍රශ්නයෙන් ආරම්භ කරන්න: භාවිත කරන කරුණු හෝ සූත්‍රය ලියන්න.') : ''), hi: l.hi }));
+    return caps.map(c => ({ m: '', n: c }));
+  }
+  function solHTML(spec) {
+    const st = solSteps(spec);
+    return `<div class="solhead"><b>${__t('WRITTEN SOLUTION', 'ලිඛිත විසඳුම')}</b><button type="button" class="btn sm solall">${__t('Show all steps', 'සියලු පියවර පෙන්වන්න')}</button></div>
+      <ol class="sol">${st.map((x, i) => `<li data-i="${i}" class="${x.hi ? 'fin' : ''}"><span class="sn">${i + 1}</span><div>${x.m !== '' ? `<div class="sm math">${mathHTML(x.m)}</div>` : ''}${x.n ? `<div class="sx">${x.n}</div>` : ''}</div></li>`).join('')}</ol>`;
+  }
+  function wireSol(box, pl) {
+    let all = false;
+    const sync = i => box.querySelectorAll('.sol li').forEach((li, k) => { li.classList.toggle('cur', k === i); li.hidden = !all && k > i; });
+    box.querySelector('.solall').onclick = e => { all = !all; e.target.textContent = all ? __t('Hide later steps', 'ඉදිරි පියවර සඟවන්න') : __t('Show all steps', 'සියලු පියවර පෙන්වන්න'); sync(box._i || 0); };
+    box.querySelectorAll('.sol li').forEach(li => li.addEventListener('click', () => pl.go(+li.dataset.i)));
+    return i => { box._i = i; sync(i); };
+  }
+  const splitWhy = w => String(w || '').split(/(?<=[.;:])\s+(?=[A-Z0-9(√−඀-෿∠△□⇒=])/).map(x => x.trim()).filter(Boolean);
+  const whySteps = q => Array.isArray(q.why) ? q.why : splitWhy(q.why);
+  function whyHTML(q, ok, ansText) {
+    const st = whySteps(q);
+    return `<div class="why ${ok === undefined ? 'plain' : ok ? 'ok' : 'no'}">${ok === undefined ? '' : `<b>${ok ? __t('Correct!', 'නිවැරදියි!') : __t('Not quite.', 'එතරම් නිවැරදි නැත.')}</b> ${__t('Here is how to work it out:', 'විසඳන ආකාරය මෙසේ ය:')}`}
+      <div class="whybody">${q.fig ? `<div class="qfig">${figSVG(q.fig)}</div>` : ''}
+      <ol class="wsteps">${st.map(x => `<li>${esc(x)}</li>`).join('')}<li class="wans">${__t('Answer', 'පිළිතුර')}: <b class="math">${esc(ansText !== undefined ? ansText : q.o[q.a])}</b></li></ol></div></div>`;
+  }
+
+  function mountPlayer(host, spec, onEnd, onStep) {
+    host.innerHTML = `<div class="svgbox"></div>
+      <div class="cap" aria-live="polite"><span class="stepn">1/1</span><span class="ctext"></span></div>
+      <div class="ctrl">
+        <button class="ib b-restart" aria-label="${__t('Replay from the start', 'මුල සිට නැවත')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+        <button class="ib b-prev" aria-label="${__t('Previous step', 'පෙර පියවර')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="ib play b-play"><span class="pi"></span><span class="pt">${__t('Play', 'ධාවනය')}</span></button>
+        <button class="ib b-next" aria-label="${__t('Next step', 'ඊළඟ පියවර')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <div class="pdots"></div>
+        <select class="speed" aria-label="${__t('Animation speed', 'සජීවිකරණ වේගය')}"><option value="0.6">0.6×</option><option value="1">1×</option><option value="1.5">1.5×</option></select>
+      </div>
+      <div class="sliders" hidden></div>`;
+    const q = s => host.querySelector(s);
+    let dotsN = -1, ended = false, pl = null;
+    pl = new Player(q('.svgbox'), spec, (i, n, cap, playing) => {
+      q('.ctext').innerHTML = cap;
+      q('.stepn').textContent = `${i + 1}/${n + 1}`;
+      q('.pi').innerHTML = playing ? pauseSvg : playSvg;
+      q('.pt').textContent = playing ? __t('Pause', 'නවත්වන්න') : (i >= n ? __t('Replay', 'නැවත') : __t('Play', 'ධාවනය'));
+      q('.b-prev').disabled = i <= 0 && !playing;
+      q('.b-next').disabled = i >= n;
+      if (dotsN !== n) {
+        dotsN = n;
+        q('.pdots').innerHTML = Array.from({ length: n + 1 }, (_, k) => `<button type="button" aria-label="${__t('Go to step', 'පියවරට යන්න')} ${k + 1}"></button>`).join('');
+        q('.pdots').querySelectorAll('button').forEach((b, k) => b.addEventListener('click', () => pl && pl.go(k)));
+      }
+      q('.pdots').querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k <= i));
+      if (onStep) onStep(i, n);
+      if (i >= n && pl && pl.t >= n && !ended) { ended = true; if (onEnd) onEnd(); }
+    });
+    const sp = OL.get('ol-speed', '1');
+    q('.speed').value = sp; pl.speed = +sp;
+    q('.b-play').onclick = () => pl.toggle();
+    q('.b-next').onclick = () => pl.next();
+    q('.b-prev').onclick = () => pl.prev();
+    q('.b-restart').onclick = () => pl.restart();
+    q('.speed').onchange = e => { pl.speed = +e.target.value; OL.set('ol-speed', e.target.value); };
+    const sl = pl.sliders;
+    if (sl.length) {
+      const box = q('.sliders');
+      box.hidden = false;
+      box.innerHTML = sl.map(z => `<label>${esc(z.label)}: <output data-o="${z.key}">${pl.p[z.key]}</output>
+        <input type="range" min="${z.min}" max="${z.max}" step="${z.step}" value="${pl.p[z.key]}" data-k="${z.key}"></label>`).join('');
+      box.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => { box.querySelector(`[data-o="${inp.dataset.k}"]`).textContent = inp.value; pl.set(inp.dataset.k, +inp.value); }));
+    }
+    players.push(pl);
+    return pl;
+  }
+
+  /* ---------------- quiz cards (tests, review, mixed practice) ---------------- */
+  // items: [{ q, o, a, why, fig, tag?, key? }]
+  function quiz(box, items, opt) {
+    const ans = [];
+    let cur = 0, hints = 0;
+    const N = items.length;
+    function show() {
+      const q = items[cur];
+      box.innerHTML = `<div class="qtop"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${cur}"><i style="width:${(cur / N) * 100}%"></i></div><span class="qx">${ans.filter(a => a.ok).length} ✓</span></div>
+        <div class="qcard in"><div class="qn"><span>${q.tag ? `<span class="chip br">${esc(q.tag)}</span> ` : ''}${__t(`Question ${cur + 1} of ${N}`, `ප්‍රශ්න ${N} න් ${cur + 1}`)}</span>
+          ${whySteps(q).length > 1 ? `<button type="button" class="btn sm ghost" id="qHint">💡 ${__t('Hint', 'ඉඟිය')}</button>` : ''}</div>
+          <div class="qq">${esc(q.q)}</div>
+          <div class="opts">${q.o.map((o, k) => `<button type="button" class="opt" data-i="${k}"><span class="k">${'ABCD'[k]}</span><span class="math">${esc(o)}</span></button>`).join('')}</div>
+          <div id="qHintBox"></div><div id="qWhy"></div></div>`;
+      box.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => choose(+b.dataset.i)));
+      const hb = $('#qHint');
+      if (hb) hb.onclick = () => { hints++; hb.remove(); $('#qHintBox').innerHTML = `<div class="hint"><b>${__t('Hint', 'ඉඟිය')}:</b> ${esc(whySteps(q)[0])}</div>`; };
+    }
+    function choose(k) {
+      if (ans.length > cur) return;
+      const q = items[cur], ok = k === q.a;
+      ans.push({ k, ok });
+      box.querySelectorAll('.opt').forEach((x, j) => { x.disabled = true; if (j === q.a) x.classList.add('right'); else if (j === k) x.classList.add('wrong'); });
+      box.querySelector('.qx').textContent = ans.filter(a => a.ok).length + ' ✓';
+      box.querySelector('.qtop .bar i').style.width = ((cur + 1) / N) * 100 + '%';
+      if (opt.onAnswer) opt.onAnswer(q, ok);
+      const last = cur === N - 1;
+      $('#qHintBox').innerHTML = '';
+      $('#qWhy').innerHTML = `${whyHTML(q, ok)}<div class="qnext"><button type="button" class="btn pri" id="qNext">${last ? __t('See my score', 'මගේ ලකුණ බලන්න') : __t('Next question', 'ඊළඟ ප්‍රශ්නය')} →</button></div>`;
+      const nb = $('#qNext');
+      nb.onclick = () => { if (last) finish(); else { cur++; show(); if (box.getBoundingClientRect().top < 120) box.scrollIntoView({ block: 'start', behavior: motionOK() ? 'smooth' : 'auto' }); } };
+      nb.focus({ preventScroll: true });
+      $('#qWhy').scrollIntoView({ block: 'nearest', behavior: motionOK() ? 'smooth' : 'auto' });
+    }
+    function finish() {
+      const score = ans.filter(a => a.ok).length;
+      const res = opt.onFinish ? opt.onFinish(score, ans, hints) || {} : {};
+      const pct = (score / N) * 100, pass = score / N >= PASS / 10;
+      box.innerHTML = `<div class="qcard in"><div class="result"><div class="sring" style="--p:${pct};--c:${pass ? 'var(--green)' : score / N >= .4 ? 'var(--amber)' : 'var(--red)'}"><div><b>${score}</b><span>/ ${N}</span></div></div>
+        <div style="flex:1;min-width:220px"><div class="h3">${opt.title || __t('Result', 'ප්‍රතිඵලය')}</div><div class="qq" style="margin:4px 0 6px">${res.msg || ''}</div>${res.sub ? `<div class="sub">${res.sub}</div>` : ''}</div></div>
+        <div class="qnext" style="justify-content:flex-start">${res.buttons || ''}<button type="button" class="btn" id="qRev">${__t('Review answers', 'පිළිතුරු සමාලෝචනය')}</button></div>
+        <ol class="review" id="qReview" hidden>${items.map((q, k) => `<li class="${ans[k].ok ? 'ok' : 'no'}"><div>${q.tag ? `<span class="chip br">${esc(q.tag)}</span> ` : ''}${esc(q.q)}</div>
+          <div class="ra">${ans[k].ok ? '✓' : __t('✗ Your answer: ', '✗ ඔබේ පිළිතුර: ') + esc(q.o[ans[k].k]) + ' ·'} ${__t('Correct', 'නිවැරදි')}: <b class="math">${esc(q.o[q.a])}</b></div>${whyHTML(q)}</li>`).join('')}</ol></div>`;
+      $('#qRev').onclick = () => { const r = $('#qReview'); r.hidden = !r.hidden; };
+      if (res.wire) res.wire();
+      if (pass && motionOK()) confetti();
+      box.scrollIntoView({ block: 'start', behavior: motionOK() ? 'smooth' : 'auto' });
+    }
+    show();
+  }
+  function confetti() {
+    const c = document.createElement('div'); c.className = 'confetti'; c.setAttribute('aria-hidden', 'true');
+    const cols = ['#0F5E6B', '#F2A93B', '#1C9461', '#2F6FDE', '#C8432A', '#7A4FD8'];
+    c.innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 6]};animation-delay:${Math.random() * .5}s;animation-duration:${1.2 + Math.random() * .9}s"></i>`).join('');
+    document.body.appendChild(c); setTimeout(() => c.remove(), 2600);
+  }
+  // shuffle the options of a saved card so the position is not memorised
+  function shuffled(c) {
+    const ord = c.o.map((_, i) => i).sort(() => Math.random() - .5);
+    return { q: c.q, o: ord.map(i => c.o[i]), a: ord.indexOf(c.a), why: c.why, fig: c.fig, key: c.key, sid: c.id, tag: byId[c.id] ? byId[c.id].code : '' };
+  }
+
+  /* ---------------- lesson: Learn · Examples · Practice ---------------- */
+  const LVC = ['easy', 'easy', 'medium', 'medium', 'hard', 'hard', 'hard'];
+  let mainPlayer = null, exPlayer = null;
+  function lesson(item, tab) {
+    const { u, s, code } = item;
+    const idx = LIST.indexOf(item), prev = LIST[idx - 1], next = LIST[idx + 1];
+    const exs = EXG[item.id] ? EXG[item.id]() : [];
+    const p = P();
+    const TABS = [['learn', __t('Learn', 'ඉගෙනීම')], ['examples', __t('Examples', 'උදාහරණ')], ['practice', __t('Practice', 'පුහුණුව')]];
+    if (!TABS.some(t => t[0] === tab)) tab = 'learn';
+    const badge = () => { const b = p.best[item.id], m = OL.mastery(item.id); return `<span class="chip ${m >= 3 ? 'ok' : m === 2 ? 'mid' : ''}" id="lbadge">${mdot(item.id)} ${OL.MNAME()[m]}${b !== undefined ? ` · ${__t('best', 'හොඳම')} ${b}/10` : ''}</span>`; };
+    page.innerHTML = `<article>
+      <div class="crumb"><a href="#topics">${L.topics()}</a><span>›</span><a href="#u${u.n}-1">${__t('Unit', 'පාඩම')} ${u.n} · ${esc(u.t)}</a></div>
+      <div class="lhead"><h1><span>${code}</span> ${esc(s.t)}</h1>${badge()}</div>
+      <div class="ltabs"><div class="seg" role="tablist">${TABS.map(([k, t], i) => `<button type="button" role="tab" data-tab="${k}"><i>${i + 1}</i>${t}</button>`).join('')}</div></div>
+      <section class="panel" data-p="learn" hidden><div class="cols two"><div class="left"><div class="explain">${s.b.map(x => `<p>${x}</p>`).join('')}
+          <div class="key math"><b>${__t('KEY', 'මූලික කරුණ')}</b><span>${s.k}</span></div></div></div>
+        <div class="right"><section class="stage" id="mainStage" aria-label="${__t('Animation', 'සජීවිකරණය')}"></section></div></div>
+        <div class="flow"><button type="button" class="btn pri" data-goto="${exs.length ? 'examples' : 'practice'}">${exs.length ? __t('Next: worked examples', 'ඊළඟට: විසඳූ උදාහරණ') : __t('Next: practice', 'ඊළඟට: පුහුණුව')} →</button></div></section>
+      <section class="panel" data-p="examples" hidden>${exs.length ? `<div class="card">
+        <div class="row sb"><div><div class="h3">${__t('Worked examples · easy to hard', 'විසඳූ උදාහරණ · පහසු සිට අපහසු දක්වා')}</div><div class="sub" style="margin:0">${__t('Press play to watch each solution step by step.', 'එක් එක් විසඳුම පියවරෙන් පියවර බැලීමට ධාවනය ඔබන්න.')}</div></div><span class="chip br" id="exCount"></span></div>
+        <div class="extabs" role="tablist">${exs.map((e, k) => `<button type="button" role="tab" class="extab lv-${LVC[k]}" data-k="${k}"><b>${__t('Example', 'උදාහරණය')} ${k + 1}</b><span>${e.lv}</span></button>`).join('')}</div>
+        <div class="exq" id="exQ"></div>
+        <div class="exwrap"><section class="stage" id="exStage" aria-label="${__t('Worked example animation', 'විසඳූ උදාහරණ සජීවිකරණය')}"></section>
+        <section class="solbox" id="exSol" aria-label="${__t('Written solution', 'ලිඛිත විසඳුම')}"></section></div>
+        <div class="exnav"><button type="button" class="btn" id="exPrev">← ${__t('Easier', 'පහසු')}</button><button type="button" class="btn" id="exNext">${__t('Harder', 'අපහසු')} →</button></div></div>
+        <div class="flow"><button type="button" class="btn pri" data-goto="practice">${__t('Next: practice questions', 'ඊළඟට: පුහුණු ප්‍රශ්න')} →</button></div>` : ''}</section>
+      <section class="panel" data-p="practice" hidden><div class="row sb"><div><div class="h3">${__t('Test yourself · 10 questions', 'ඔබම පරීක්ෂා කරන්න · ප්‍රශ්න 10')}</div>
+          <div class="sub" style="margin:0">${__t('Every answer is explained step by step. Wrong answers are saved for review. Score 7 or more to complete this section.', 'සෑම පිළිතුරක්ම පියවරෙන් පියවර පැහැදිලි කෙරේ. වැරදි පිළිතුරු පුනරීක්ෂණයට සුරැකේ. මෙම කොටස සම්පූර්ණ කිරීමට ලකුණු 7 ක් හෝ වැඩියෙන් ලබා ගන්න.')}</div></div></div>
+        <div id="check"></div></section>
+      <div class="lnav">${prev ? `<a href="#${prev.id}"><small>← ${__t('Previous', 'පෙර')}</small>${prev.code} ${esc(prev.s.t)}</a>` : '<span></span>'}
+        ${next ? `<a class="nx" href="#${next.id}"><small>${__t('Next', 'ඊළඟ')} →</small>${next.code} ${esc(next.s.t)}</a>` : ''}</div>
+      ${tnote()}</article>`;
+    document.title = `${code} ${strip(s.t)} – ${__t(`Grade ${GN} Maths`, `${GN} ශ්‍රේණිය ගණිතය`)}`;
+    p.viewed[item.id] = Date.now(); OL.touch(); OL.save();
+
+    const opened = {};
+    const tabState = () => {
+      const exSeen = Object.keys(p.examples[item.id] || {}).length;
+      page.querySelectorAll('[data-tab]').forEach(b => {
+        b.classList.toggle('ok', (b.dataset.tab === 'examples' && exs.length && exSeen >= exs.length) || (b.dataset.tab === 'practice' && OL.isDone(item.id)));
+      });
+    };
+    function openTab(k, scroll) {
+      page.querySelectorAll('[data-tab]').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      page.querySelectorAll('.panel').forEach(pn => { pn.hidden = pn.dataset.p !== k; });
+      if (mainPlayer && k !== 'learn' && mainPlayer.playing) mainPlayer.toggle();
+      if (exPlayer && k !== 'examples' && exPlayer.playing) exPlayer.toggle();
+      history.replaceState(null, '', `#${item.id}${k === 'learn' ? '' : '/' + k}`);
+      if (!opened[k]) {
+        opened[k] = 1;
+        if (k === 'learn') mainPlayer = mountPlayer($('#mainStage'), s.v);
+        if (k === 'examples' && exs.length) examples();
+        if (k === 'practice') test(item);
+      }
+      tabState();
+      if (scroll) { const t = page.querySelector('.ltabs'); const y = t.getBoundingClientRect().top + window.scrollY - 70; if (window.scrollY > y) window.scrollTo({ top: y, behavior: motionOK() ? 'smooth' : 'auto' }); }
+    }
+    function examples() {
+      const seen = () => Object.keys(p.examples[item.id] || {}).length;
+      const showCount = () => { $('#exCount').textContent = `${seen()}/${exs.length} ${__t('watched', 'නැරඹුවා')}`; };
+      let cur = 0;
+      const openEx = k => {
+        cur = k;
+        if (exPlayer) { exPlayer.destroy(); players = players.filter(x => x !== exPlayer); }
+        page.querySelectorAll('.extab').forEach((b, j) => { b.classList.toggle('on', j === k); b.setAttribute('aria-selected', j === k); b.classList.toggle('seen', !!(p.examples[item.id] || {})[j]); });
+        $('#exQ').innerHTML = `<span class="lvtag lv-${LVC[k]}">${exs[k].lv}</span> ${esc(exs[k].q)}`;
+        $('#exSol').innerHTML = solHTML(exs[k].v);
+        let onStep = null;
+        exPlayer = mountPlayer($('#exStage'), exs[k].v, () => {
+          p.examples[item.id] = p.examples[item.id] || {}; p.examples[item.id][k] = 1; OL.touch(); OL.save();
+          showCount(); page.querySelectorAll('.extab')[k].classList.add('seen'); tabState();
+        }, (i, n) => onStep && onStep(i, n));
+        onStep = wireSol($('#exSol'), exPlayer); onStep(0);
+        $('#exPrev').disabled = k === 0; $('#exNext').disabled = k === exs.length - 1;
+      };
+      page.querySelectorAll('.extab').forEach(b => b.addEventListener('click', () => openEx(+b.dataset.k)));
+      $('#exPrev').onclick = () => cur > 0 && openEx(cur - 1);
+      $('#exNext').onclick = () => cur < exs.length - 1 && openEx(cur + 1);
+      showCount(); openEx(0);
+    }
+    function test(it) {
+      if (!seeds[it.id]) seeds[it.id] = Math.floor(Math.random() * 1e9);
+      const qs = makeQuestions(it.id, seeds[it.id], QBG);
+      quiz($('#check'), qs, {
+        title: __t('Test result', 'පරීක්ෂණ ප්‍රතිඵලය'),
+        onAnswer: (q, ok) => { OL.logAnswer(it.id, ok, 't'); if (!ok) OL.addCard(it.id, q); OL.save(); },
+        onFinish: (score, ans, hints) => {
+          const prevBest = OL.recordTest(it.id, score, hints);
+          ring(); buildSide(it.id, $('#search').value); buildTabbar(it.id);
+          $('#lbadge').outerHTML = badge(); tabState();
+          const wrong = ans.filter(a => !a.ok).length;
+          const msg = score === 10 ? __t('Perfect score!', 'පූර්ණ ලකුණු!') : score >= PASS ? __t('Well done. This section is complete.', 'ඉතා හොඳයි. මෙම කොටස සම්පූර්ණයි.') : score >= 4 ? __t('Good try. Watch the worked examples again, then try a new set.', 'හොඳ උත්සාහයක්. විසඳූ උදාහරණ නැවත බලා, නව ප්‍රශ්න කට්ටලයක් උත්සාහ කරන්න.') : __t('Go back over the explanation and the examples, then try again.', 'පැහැදිලි කිරීම සහ උදාහරණ නැවත බලා, නැවත උත්සාහ කරන්න.');
+          const sub = `${__t('Best score', 'හොඳම ලකුණ')}: <b>${P().best[it.id]}/10</b>${prevBest !== undefined && score > prevBest ? __t(' · new best!', ' · නව හොඳම!') : ''}${wrong ? ' · ' + __t(`${wrong} question${wrong > 1 ? 's' : ''} saved for review`, `ප්‍රශ්න ${wrong} ක් පුනරීක්ෂණයට සුරැකිණි`) : ''}`;
+          return {
+            msg, sub,
+            buttons: `<button type="button" class="btn pri" id="tNew">${__t('New questions', 'නව ප්‍රශ්න')}</button>${score < PASS && exs.length ? `<button type="button" class="btn" data-goto2="examples">${__t('Watch examples', 'උදාහරණ බලන්න')}</button>` : next ? `<a class="btn" href="#${next.id}">${__t('Next section', 'ඊළඟ කොටස')} →</a>` : ''}`,
+            wire: () => {
+              $('#tNew').onclick = () => { seeds[it.id] = Math.floor(Math.random() * 1e9); test(it); };
+              const g = page.querySelector('[data-goto2]'); if (g) g.onclick = () => openTab('examples', true);
+            }
+          };
+        }
+      });
+    }
+    page.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab, true)));
+    page.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => openTab(b.dataset.goto, true)));
+    openTab(tab, false);
+  }
+
+  /* ---------------- cue cards (key rules) ---------------- */
+  function cueSession(mode) {
+    mode = mode || 'auto';
+    const deck = OL.coach.cueDeck(mode.replace('unit-', 'unit:'), mode === 'all' ? 30 : 12);
+    const backTo = `<a href="#review">${L.review()}</a><span>›</span><span>${__t('Cue cards', 'ඉඟි කාඩ්පත්')}</span>`;
+    if (!deck.length) {
+      page.innerHTML = `<div class="crumb">${backTo}</div><h1 class="title">${__t('Cue cards', 'ඉඟි කාඩ්පත්')}</h1>
+        <div class="card empty">${__t('No cards to revise right now. Open a few sections first, or choose “All studied”.', 'දැනට පුනරීක්ෂණයට කාඩ්පත් නැත. පළමුව කොටස් කිහිපයක් විවෘත කරන්න, නැතහොත් “අධ්‍යයනය කළ සියල්ල” තෝරන්න.')}</div>`;
+      return;
+    }
+    let i = 0, flipped = false;
+    const tally = [0, 0, 0, 0];
+    const NAMES = () => [__t('Again', 'නැවත'), __t('Hard', 'අපහසු'), __t('Good', 'හොඳයි'), __t('Easy', 'පහසුයි')];
+    const nextGap = (id, r) => {
+      const c = OL.st.P.cue[id] || { step: 0 };
+      if (r === 0) return __t('10 min', 'මිනි. 10');
+      const step = r === 1 ? Math.max(1, c.step) : Math.min(OL.CUE_STEPS.length - 1, Math.max(r === 3 ? 3 : 2, c.step + (r === 3 ? 2 : 1)));
+      const d = OL.CUE_STEPS[step];
+      return __t(`${d} day${d > 1 ? 's' : ''}`, `දින ${d}`);
+    };
+    function show() {
+      const x = deck[i], m = OL.coach.model(x.id), first = String(x.s.b[0] || '');
+      flipped = false;
+      page.innerHTML = `<div class="crumb">${backTo}</div>
+        <div class="qtop" style="margin-top:8px"><div class="bar"><i style="width:${(i / deck.length) * 100}%"></i></div><span class="qx">${i + 1}/${deck.length}</span></div>
+        <div class="cue in" id="cue"><div class="cue-in">
+          <div class="cue-f"><div class="row sb"><span class="chip br">${x.code}</span><span class="chip">${__t('Mastery', 'ප්‍රගුණතාව')} ${Math.round(m.p * 100)}%</span></div>
+            <div class="cue-u">${__t('Unit', 'පාඩම')} ${x.u.n} · ${esc(x.u.t)}</div><h2>${esc(x.s.t)}</h2>
+            <p class="cue-p">${__t('What is the key rule or formula? Say it aloud or write it down, then turn the card.', 'මූලික රීතිය හෝ සූත්‍රය කුමක්ද? එය හඬ නගා කියන්න හෝ ලියන්න, පසුව කාඩ්පත හරවන්න.')}</p>
+            <button type="button" class="btn pri block" id="flip">${__t('Show answer', 'පිළිතුර පෙන්වන්න')}</button></div>
+          <div class="cue-b"><span class="chip br">${x.code} · ${esc(x.s.t)}</span>
+            <div class="key math" style="margin-top:12px"><b>${__t('KEY', 'මූලික කරුණ')}</b><span>${x.s.k}</span></div>
+            <p class="cue-p">${first}</p>
+            <a class="btn sm ghost" href="#${x.id}">${__t('Open the lesson', 'පාඩම විවෘත කරන්න')} →</a></div></div></div>
+        <div class="rate" id="rate" hidden><p class="sub" style="text-align:center">${__t('How well did you remember it?', 'ඔබට එය කොතරම් හොඳින් මතක තිබුණාද?')}</p>
+          <div class="rates">${NAMES().map((n, r) => `<button type="button" class="btn r${r}" data-r="${r}"><b>${n}</b><small>${nextGap(x.id, r)}</small></button>`).join('')}</div></div>`;
+      const flip = () => { if (flipped) return; flipped = true; $('#cue').classList.add('flipped'); $('#rate').hidden = false; $('#rate').scrollIntoView({ block: 'nearest', behavior: motionOK() ? 'smooth' : 'auto' }); };
+      $('#flip').onclick = flip;
+      $('#cue').addEventListener('click', e => { if (!e.target.closest('a,button')) flip(); });
+      page.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+        const r = +b.dataset.r; tally[r]++; OL.rateCue(x.id, r);
+        if (r === 0) deck.push(x);       // "Again" comes back later in this session
+        i++; if (i < deck.length) show(); else done();
+      });
+    }
+    function done() {
+      buildTabbar('review'); ring();
+      const good = tally[2] + tally[3], tot = tally.reduce((a, b) => a + b, 0);
+      page.innerHTML = `<div class="crumb">${backTo}</div><div class="card mt"><div class="result"><div class="sring" style="--p:${tot ? (good / tot) * 100 : 0};--c:var(--green)"><div><b>${good}</b><span>/ ${tot}</span></div></div>
+        <div style="flex:1;min-width:220px"><div class="h3">${__t('Cue cards done', 'ඉඟි කාඩ්පත් අවසන්')}</div>
+        <div class="qq" style="margin:4px 0 6px">${__t('Your ratings were saved to your progress. Cards you found hard come back sooner.', 'ඔබේ ශ්‍රේණිගත කිරීම් ප්‍රගතියට සුරැකිණි. අපහසු කාඩ්පත් ඉක්මනින් නැවත පැමිණේ.')}</div>
+        <div class="legend">${NAMES().map((n, r) => `<span><i class="md m${[2, 2, 3, 4][r]}"></i>${n} <b>${tally[r]}</b></span>`).join('')}</div></div></div>
+        <div class="qnext" style="justify-content:flex-start"><a class="btn pri" href="#progress">${__t('See my progress', 'මගේ ප්‍රගතිය බලන්න')}</a><a class="btn" href="#review">${__t('Done', 'අවසන්')}</a></div></div>`;
+    }
+    show();
+    document.title = `${__t('Cue cards', 'ඉඟි කාඩ්පත්')} – OL`;
+  }
+
+  /* ---------------- review deck and mixed practice ---------------- */
+  function review(sub, mode) {
+    if (sub === 'cue') return cueSession(mode);
+    const p = P(), dc = OL.dueCards(), all = p.cards;
+    const tried = LIST.filter(x => p.best[x.id] !== undefined);
+    if (sub === 'go' || sub === 'early') {
+      const pool = sub === 'go' && dc.length ? dc : all.slice().sort((a, b) => a.due - b.due);
+      if (!pool.length) { location.hash = '#review'; return; }
+      const items = pool.slice(0, 10).map(shuffled);
+      page.innerHTML = `<div class="crumb"><a href="#review">${L.review()}</a><span>›</span><span>${__t('Review session', 'පුනරීක්ෂණ සැසිය')}</span></div><h1 class="title">${__t('Review your mistakes', 'ඔබේ වැරදි පුනරීක්ෂණය')}</h1><div id="rq"></div>`;
+      let retired = 0;
+      quiz($('#rq'), items, {
+        title: __t('Review result', 'පුනරීක්ෂණ ප්‍රතිඵලය'),
+        onAnswer: (q, ok) => { if (q.sid) OL.logAnswer(q.sid, ok, 'r'); if (OL.answerCard(q.key, ok) === 'retired') retired++; OL.touch(); OL.save(); },
+        onFinish: score => {
+          buildTabbar('review'); buildSide('review', $('#search').value);
+          return {
+            msg: score === items.length ? __t('All correct. These cards move further apart.', 'සියල්ල නිවැරදියි. මෙම කාඩ්පත් තවත් දින කිහිපයකට පසු නැවත පැමිණේ.') : __t('Cards you missed come back tomorrow. Correct ones come back later.', 'වැරදුණු කාඩ්පත් හෙට නැවත පැමිණේ. නිවැරදි ඒවා පසුව පැමිණේ.'),
+            sub: retired ? __t(`${retired} card${retired > 1 ? 's' : ''} learnt and retired.`, `කාඩ්පත් ${retired} ක් ඉගෙන අවසන්.`) : '',
+            buttons: `<a class="btn pri" href="#review">${__t('Done', 'අවසන්')}</a>`
+          };
+        }
+      });
+      document.title = `${L.review()} – OL`;
+      return;
+    }
+    if (sub === 'mixed') {
+      const pool = (tried.length >= 2 ? tried : LIST.filter(x => p.viewed[x.id])).filter(x => QBG[x.id]);
+      if (!pool.length) { location.hash = '#review'; return; }
+      // weaker sections are picked more often
+      const w = pool.map(x => 11 - (p.best[x.id] === undefined ? 4 : p.best[x.id]));
+      const tot = w.reduce((a, b) => a + b, 0);
+      const pick = () => { let r = Math.random() * tot; for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i]; } return pool[pool.length - 1]; };
+      const items = [], used = new Set();
+      for (let tries = 0; items.length < 10 && tries < 200; tries++) {
+        const x = pick();
+        const qs = makeQuestions(x.id, Math.floor(Math.random() * 1e9), QBG);
+        const q = qs[Math.floor(Math.random() * qs.length)];
+        if (used.has(q.q)) continue; used.add(q.q);
+        items.push(Object.assign({}, q, { tag: x.code, sid: x.id }));
+      }
+      page.innerHTML = `<div class="crumb"><a href="#review">${L.review()}</a><span>›</span><span>${__t('Mixed practice', 'මිශ්‍ර පුහුණුව')}</span></div><h1 class="title">${__t('Mixed practice', 'මිශ්‍ර පුහුණුව')}</h1>
+        <p class="sub" style="margin-top:-6px">${__t('Questions from different sections, mixed like in the exam. First decide which method fits.', 'විභාගයේ මෙන් විවිධ කොටස්වලින් මිශ්‍ර කළ ප්‍රශ්න. පළමුව ගැළපෙන ක්‍රමය කුමක්දැයි තීරණය කරන්න.')}</p><div id="rq" style="margin-top:12px"></div>`;
+      quiz($('#rq'), items, {
+        title: __t('Mixed practice result', 'මිශ්‍ර පුහුණු ප්‍රතිඵලය'),
+        onAnswer: (q, ok) => { OL.logAnswer(q.sid, ok, 'm'); if (!ok) OL.addCard(q.sid, q); OL.touch(); OL.save(); },
+        onFinish: (score, ans) => {
+          p.mixed.push({ s: score, t: Date.now() }); if (p.mixed.length > 100) p.mixed.shift(); OL.save();
+          buildTabbar('review');
+          const weakTags = [...new Set(items.filter((q, k) => !ans[k].ok).map(q => q.sid))].map(id => byId[id]);
+          return {
+            msg: score >= PASS ? __t('Great mixing! You can choose the right method.', 'ඉතා හොඳයි! ඔබට නිවැරදි ක්‍රමය තෝරා ගත හැක.') : __t('Mixed questions are harder. Look at the sections below again.', 'මිශ්‍ර ප්‍රශ්න අපහසුයි. පහත කොටස් නැවත බලන්න.'),
+            sub: weakTags.length ? weakTags.map(x => `<a href="#${x.id}">${x.code} ${esc(x.s.t)}</a>`).join(' · ') : '',
+            buttons: `<a class="btn pri" href="#review/mixed" id="mxAgain">${__t('Another 10', 'තවත් 10 ක්')}</a><a class="btn" href="#review">${__t('Done', 'අවසන්')}</a>`,
+            wire: () => { $('#mxAgain').onclick = e => { e.preventDefault(); review('mixed'); window.scrollTo(0, 0); }; }
+          };
+        }
+      });
+      document.title = `${__t('Mixed practice', 'මිශ්‍ර පුහුණුව')} – OL`;
+      return;
+    }
+    const boxes = [1, 2, 3, 4, 5].map(b => all.filter(c => c.box === b).length);
+    const cue = OL.coach.cueDeck('auto'), studiedN = OL.coach.cueDeck('all').length, weakN = OL.coach.cueDeck('weak', 99).length;
+    const nextDue = all.length ? Math.min(...all.map(c => c.due)) : 0;
+    const inDays = nextDue ? Math.max(0, Math.ceil((nextDue - Date.now()) / DAY)) : 0;
+    page.innerHTML = `<h1 class="title">${__t('Review', 'පුනරීක්ෂණය')}</h1>
+      <div class="rhero">
+        <div class="rbox"><div class="h3">${__t('Cue cards · key rules', 'ඉඟි කාඩ්පත් · මූලික රීති')}</div><div class="big">${cue.length}</div><div class="sub" style="margin:0">${cue.length ? __t('cards chosen from your progress: due cards, your weakest sections and what you learnt recently', 'ඔබේ ප්‍රගතිය අනුව තෝරාගත් කාඩ්පත්: කල් පිරුණු ඒවා, දුර්වලම කොටස් සහ මෑතකදී ඉගෙන ගත් දේ') : __t('Open a few sections to get cue cards.', 'ඉඟි කාඩ්පත් ලබා ගැනීමට කොටස් කිහිපයක් විවෘත කරන්න.')}</div>
+          ${cue.length ? `<a class="btn pri" href="#review/cue">${__t('Start suggested cards', 'යෝජිත කාඩ්පත් අරඹන්න')} →</a>` : ''}
+          <div class="row" style="gap:8px">${weakN ? `<a class="btn sm" href="#review/cue/weak">${__t('Weak sections', 'දුර්වල කොටස්')} (${weakN})</a>` : ''}${studiedN ? `<a class="btn sm" href="#review/cue/all">${__t('All studied', 'අධ්‍යයනය කළ සියල්ල')} (${studiedN})</a>` : ''}
+            <select class="btn sm" id="cueUnit" aria-label="${__t('Cards for one unit', 'එක් පාඩමක කාඩ්පත්')}"><option value="">${__t('By unit…', 'පාඩම අනුව…')}</option>${UG.map(u => `<option value="${u.n}">${u.n} · ${esc(strip(u.t))}</option>`).join('')}</select></div></div>
+        <div class="rbox"><div class="h3">${__t('Saved mistakes', 'සුරැකි වැරදි')}</div><div class="big">${dc.length}</div><div class="sub" style="margin:0">${dc.length ? __t('cards are due today', 'කාඩ්පත් අද පුනරීක්ෂණය කළ යුතුයි') : all.length ? __t(`Nothing due now. Next cards in ${inDays} day${inDays === 1 ? '' : 's'}.`, `දැන් කිසිවක් නැත. ඊළඟ කාඩ්පත් දින ${inDays} කින්.`) : __t('Questions you get wrong in tests are saved here.', 'පරීක්ෂණවලදී ඔබ වැරදි කරන ප්‍රශ්න මෙහි සුරැකේ.')}</div>
+          ${dc.length ? `<a class="btn pri" href="#review/go">${__t(`Review ${Math.min(10, dc.length)} card${dc.length > 1 ? 's' : ''}`, `කාඩ්පත් ${Math.min(10, dc.length)} ක් පුනරීක්ෂණය`)} →</a>` : all.length ? `<a class="btn" href="#review/early">${__t('Practise them early', 'කලින් පුහුණු වන්න')}</a>` : ''}
+          ${all.length ? `<div class="boxes" aria-label="${__t('Cards in each box', 'එක් එක් පෙට්ටියේ කාඩ්පත්')}">${boxes.map((n, i) => `<span><b>${n}</b>${__t('Box', 'පෙට්ටිය')} ${i + 1}</span>`).join('')}</div>` : ''}</div>
+        <div class="rbox"><div class="h3">${__t('Mixed practice', 'මිශ්‍ර පුහුණුව')}</div><div class="big">10</div><div class="sub" style="margin:0">${__t('Questions from sections you have studied, mixed together. Mixing topics trains you to pick the right method, as in the exam.', 'ඔබ අධ්‍යයනය කළ කොටස්වලින් මිශ්‍ර කළ ප්‍රශ්න. මාතෘකා මිශ්‍ර කිරීමෙන් විභාගයේ මෙන් නිවැරදි ක්‍රමය තෝරා ගැනීමට පුහුණු වේ.')}</div>
+          ${tried.length >= 2 ? `<a class="btn pri" href="#review/mixed">${__t('Start mixed practice', 'මිශ්‍ර පුහුණුව අරඹන්න')} →</a>` : `<div class="chip">${__t('Take tests in 2 sections to unlock', 'අගුළු හැරීමට කොටස් 2 ක පරීක්ෂණ කරන්න')}</div>`}</div></div>
+      <section class="card mt"><div class="h3">${__t('How review works', 'පුනරීක්ෂණය ක්‍රියා කරන ආකාරය')}</div>
+        <p class="sub">${__t('Each wrong answer becomes a card in box 1. Answer it correctly and it moves to the next box, which comes back after a longer gap: 1, 3, 7, 16 and 35 days. Get it wrong and it goes back to box 1. Spacing practice out like this helps you remember for the exam.', 'සෑම වැරදි පිළිතුරක්ම 1 වන පෙට්ටියේ කාඩ්පතක් බවට පත් වේ. එය නිවැරදිව පිළිතුරු දුන් විට ඊළඟ පෙට්ටියට යන අතර, දින 1, 3, 7, 16 සහ 35 ලෙස වැඩි කාලයකට පසු නැවත පැමිණේ. වැරදුණොත් එය නැවත 1 වන පෙට්ටියට යයි. මෙලෙස කාලයෙන් කාලයට පුහුණු වීම විභාගය සඳහා මතක තබා ගැනීමට උපකාරී වේ.')}</p>
+        ${all.length ? `<ul class="plist">${all.slice().sort((a, b) => a.due - b.due).slice(0, 8).map(c => `<li><a href="#${c.id}"><span>${byId[c.id] ? byId[c.id].code : ''} · ${esc(c.q.length > 80 ? c.q.slice(0, 78) + '…' : c.q)}</span><span class="chip ${c.due <= Date.now() ? 'mid' : ''}">${__t('Box', 'පෙට්ටිය')} ${c.box}</span></a></li>`).join('')}</ul>` : ''}</section>`;
+    const cu = $('#cueUnit'); if (cu) cu.onchange = () => { if (cu.value) location.hash = '#review/cue/unit-' + cu.value; };
+    document.title = `${L.review()} – OL ${__t('Maths', 'ගණිතය')}`;
+  }
+
+  /* ---------------- progress ---------------- */
+  function progressPage(sub) {
+    const st = OL.stats(), p = P(), C = OL.coach;
+    const pct = Math.round((st.done / LIST.length) * 100);
+    const units = C.unitModel();
+    const MC = ['var(--line2)', 'var(--blue)', 'var(--amber)', 'var(--green)', '#D9A520'];
+    // 1. test scores over time with a moving average
+    const at = p.attempts.slice(-30);
+    const W = 600, H = 200, X0 = 34, Y0 = 12, ph = H - 30;
+    const xs = i => X0 + (at.length < 2 ? (W - X0) / 2 : i * (W - X0 - 10) / (at.length - 1)), ys = v => Y0 + ph - v / 10 * ph;
+    let sc = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${__t('Test scores over time', 'කාලයත් සමඟ පරීක්ෂණ ලකුණු')}">`;
+    for (let v = 0; v <= 10; v += 2) sc += `<line class="gl" x1="${X0}" x2="${W}" y1="${ys(v)}" y2="${ys(v)}"/><text x="${X0 - 8}" y="${ys(v) + 4}" font-size="11" text-anchor="end">${v}</text>`;
+    sc += `<line x1="${X0}" x2="${W}" y1="${ys(PASS)}" y2="${ys(PASS)}" stroke="var(--green)" stroke-dasharray="5 4"/><text x="${W}" y="${ys(PASS) - 5}" font-size="11" text-anchor="end" style="fill:var(--green)">${__t('pass 7', 'සමත් 7')}</text>`;
+    if (at.length) {
+      const avg = at.map((a, i) => { const w = at.slice(Math.max(0, i - 2), i + 1); return w.reduce((s, x) => s + x.s, 0) / w.length; });
+      sc += `<polyline points="${avg.map((v, i) => `${xs(i)},${ys(v)}`).join(' ')}" fill="none" stroke="var(--brand)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+      at.forEach((a, i) => { sc += `<circle cx="${xs(i)}" cy="${ys(a.s)}" r="5" fill="${a.s >= PASS ? 'var(--green)' : a.s >= 4 ? 'var(--amber)' : 'var(--red)'}" stroke="var(--paper)" stroke-width="2"><title>${byId[a.id] ? byId[a.id].code : ''}: ${a.s}/10 · ${new Date(a.t).toLocaleDateString()}</title></circle>`; });
+    }
+    sc += '</svg>';
+    // 2. sections complete, week by week (last 10 weeks)
+    const firstPass = Object.values(p.passDays).map(d => d && d[0]).filter(Boolean).map(d => +new Date(d + 'T12:00'));
+    const wk = [], now = Date.now();
+    for (let k = 9; k >= 0; k--) { const end = now - k * 7 * DAY; wk.push({ end, n: firstPass.filter(t => t <= end).length }); }
+    const maxN = Math.max(4, ...wk.map(w => w.n));
+    let gr = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${__t('Sections complete by week', 'සතිය අනුව සම්පූර්ණ කොටස්')}">`;
+    const bw = (W - X0) / wk.length;
+    for (let v = 0; v <= maxN; v += Math.ceil(maxN / 4)) gr += `<line class="gl" x1="${X0}" x2="${W}" y1="${Y0 + ph - v / maxN * ph}" y2="${Y0 + ph - v / maxN * ph}"/><text x="${X0 - 8}" y="${Y0 + ph - v / maxN * ph + 4}" font-size="11" text-anchor="end">${v}</text>`;
+    wk.forEach((w, i) => { const h = w.n / maxN * ph; gr += `<rect x="${X0 + i * bw + 6}" y="${Y0 + ph - h}" width="${bw - 12}" height="${Math.max(1, h)}" rx="6" fill="var(--brand)" opacity="${.45 + .55 * (i / (wk.length - 1))}"><title>${w.n}</title></rect>
+      <text x="${X0 + i * bw + bw / 2}" y="${H - 4}" font-size="10" text-anchor="middle">${i === wk.length - 1 ? __t('now', 'දැන්') : '−' + (wk.length - 1 - i) + __t('w', 'ස')}</text>`; });
+    gr += '</svg>';
+    // 3. study activity heat map (12 weeks)
+    const cells = []; const d0 = new Date(); d0.setDate(d0.getDate() - 83 - d0.getDay());
+    for (let k = 0; k < 84 + new Date().getDay() + 1; k++) { const d = new Date(d0); d.setDate(d0.getDate() + k); const n = p.days[OL.dayKey(d)] || 0; cells.push(`<i class="${n >= 8 ? 'h3' : n >= 3 ? 'h2' : n ? 'h1' : ''}" title="${d.toLocaleDateString()}: ${n}"></i>`); }
+    // 4. estimated mastery by unit
+    const ub = units.map(r => `<a class="urow" href="#u${r.u.n}-1"><span class="num${r.n && r.p >= .8 ? ' full' : ''}">${r.u.n}</span><span class="ut">${esc(r.u.t)}</span>
+      <span class="bar"><i style="width:${r.p * 100}%;background:${r.p >= .8 ? 'var(--green)' : r.p >= .5 ? 'var(--amber)' : r.n ? 'var(--red)' : 'var(--line2)'}"></i></span><span class="uc">${r.n ? Math.round(r.p * 100) + '%' : '–'}</span><span class="ua">${r.n}/${r.tot}</span></a>`).join('');
+    // 5. cue-card stats (last 30 days)
+    const cl = (p.cueLog || []).filter(c => c[0] > now - 30 * DAY), cg = cl.filter(c => c[2] >= 2).length;
+    const ins = C.insights(), IIC = { up: '↗', down: '↘', flat: '→', best: '★', weak: '!', fade: '↻' };
+    page.innerHTML = `<h1 class="title">${__t('My progress', 'මගේ ප්‍රගතිය')}</h1>
+      <section class="pgrid">
+        <div class="pcard big"><div class="dial" style="--p:${pct}"><div><b>${pct}%</b><small>${__t('complete', 'සම්පූර්ණයි')}</small></div></div>
+          <div><div class="pt">${__t(`${st.done} of ${LIST.length} sections complete`, `කොටස් ${LIST.length} න් ${st.done} ක් සම්පූර්ණයි`)}</div><div class="sub">${__t('A section is complete when you score 7/10 or better. It is mastered when you score 9 or 10 on two different days.', 'පරීක්ෂණයෙන් 7/10 හෝ වැඩියෙන් ලබා ගත් විට කොටස සම්පූර්ණ වේ. වෙනස් දින දෙකකදී 9 හෝ 10 ලබා ගත් විට එය ප්‍රගුණ වේ.')}</div></div></div>
+        <div class="pcard"><b>${st.tests}</b><small>${__t('tests taken', 'පරීක්ෂණ කළා')}</small></div>
+        <div class="pcard"><b>${st.tests ? st.avg.toFixed(1) : '–'}</b><small>${__t('average score / 10', 'සාමාන්‍ය ලකුණ / 10')}</small></div>
+        <div class="pcard"><b>${cl.length}</b><small>${__t('cue cards revised (30 days)', 'පුනරීක්ෂණය කළ ඉඟි කාඩ්පත් (දින 30)')}${cl.length ? ` · ${Math.round(cg / cl.length * 100)}% ${__t('remembered', 'මතක තිබුණි')}` : ''}</small></div>
+        <div class="pcard"><b>${st.streak}</b><small>${__t(`day streak · ${st.days} study day${st.days === 1 ? '' : 's'}`, `අඛණ්ඩ දින · අධ්‍යයන දින ${st.days}`)}</small></div></section>
+      ${ins.length ? `<section class="card mt"><div class="h3">${__t('What your progress shows', 'ඔබේ ප්‍රගතියෙන් පෙනෙන දේ')}</div><ul class="insights">${ins.map(([k, t]) => `<li><i>${IIC[k]}</i><span>${esc(t)}</span></li>`).join('')}</ul></section>` : ''}
+      <section class="card mt" id="plan"><div class="row sb"><div class="h3" style="margin:0">${__t('Your 3-day study plan', 'ඔබේ දින 3 අධ්‍යයන සැලැස්ම')}</div><span class="chip br">✦ ${__t('Smart coach', 'ස්මාර්ට් උපදේශකයා')}</span></div>${C.planHTML()}</section>
+      <div class="charts">
+        <section class="card chart"><div class="h3">${__t('Test scores over time', 'කාලයත් සමඟ පරීක්ෂණ ලකුණු')}</div>${at.length ? sc + `<div class="legend"><span><i class="md m3"></i>${__t('7 or more', '7 හෝ වැඩි')}</span><span><i class="md m2"></i>4–6</span><span><b style="color:var(--brand)">—</b> ${__t('average of last 3', 'අවසන් 3 හි සාමාන්‍යය')}</span></div>` : `<p class="sub">${__t('No tests yet. Finish a section’s 10-question test to see your scores here.', 'තවම පරීක්ෂණ නැත. ඔබේ ලකුණු මෙහි දැකීමට කොටසක ප්‍රශ්න 10 පරීක්ෂණය නිම කරන්න.')}</p>`}</section>
+        <section class="card chart"><div class="h3">${__t('Sections complete, week by week', 'සතියෙන් සතියට සම්පූර්ණ කොටස්')}</div>${gr}</section>
+        <section class="card"><div class="h3">${__t('Study days · last 12 weeks', 'අධ්‍යයන දින · පසුගිය සති 12')}</div><div class="heat" style="margin-top:10px">${cells.join('')}</div>
+          <div class="legend"><span><i class="md" style="border-radius:3px;background:var(--line);border:0"></i>${__t('none', 'නැත')}</span><span><i class="md" style="border-radius:3px;border:0;background:var(--green)"></i>${__t('a lot', 'බොහෝ')}</span></div></section>
+        <section class="card"><div class="h3">${__t('Mastery of all sections', 'සියලු කොටස්වල ප්‍රගුණතාව')}</div>
+          <div class="mbar">${st.mcount.map((n, m) => n ? `<i style="width:${(n / LIST.length) * 100}%;background:${MC[m]}" title="${OL.MNAME()[m]}: ${n}"></i>` : '').join('')}</div>
+          <div class="legend">${OL.MNAME().map((n, m) => `<span><i class="md m${m}"></i>${n} <b>${st.mcount[m]}</b></span>`).join('')}</div></section>
+      </div>
+      <section class="card mt"><div class="h3">${__t('Suggestions from your progress', 'ඔබේ ප්‍රගතිය අනුව යෝජනා')}</div>${coachBlock(6)}</section>
+      <section class="card mt"><div class="h3">${__t('Estimated mastery by unit', 'පාඩම අනුව ඇස්තමේන්තුගත ප්‍රගුණතාව')}</div>
+        <p class="sub">${__t('Estimated on this device from all your answers, including cue cards, and lowered slowly over time if you do not practise.', 'ඉඟි කාඩ්පත් ද ඇතුළුව ඔබේ සියලු පිළිතුරු අනුව මෙම උපාංගයේම ඇස්තමේන්තු කෙරේ; ඔබ පුහුණු නොවන්නේ නම් කාලයත් සමඟ සෙමින් අඩු වේ.')}</p>
+        <div class="urows">${ub}</div></section>`;
+    document.title = __t(`My progress – Grade ${GN} Maths`, `මගේ ප්‍රගතිය – ${GN} ශ්‍රේණිය ගණිතය`);
+    if (sub === 'plan') setTimeout(() => { const el = $('#plan'); if (el) el.scrollIntoView({ block: 'start' }); }, 30);
+  }
+
+  /* ---------------- settings ---------------- */
+  const ACCENTS = { teal: '#1F6F78', blue: '#2F5FA7', green: '#2E7D4F', purple: '#6A4CA8', rose: '#A8456A', brown: '#8A5A1E' };
+  function applyLook() {
+    const de = document.documentElement, th = OL.get('ol-theme', 'system');
+    const dark = th === 'dark' || (th === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    de.dataset.theme = th === 'sepia' ? 'sepia' : dark ? 'dark' : 'light';
+    de.dataset.accent = OL.get('ol-accent', 'teal');
+    de.dataset.size = OL.get('ol-size', 'm');
+    const m = document.querySelector('meta[name=theme-color]:not([media])') || document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'theme-color' }));
+    m.content = getComputedStyle(de).getPropertyValue(de.dataset.theme === 'light' ? '--brand' : '--bg').trim() || '#1F6F78';
+  }
+  function settings() {
+    const th = OL.get('ol-theme', 'system'), mo = OL.get('ol-motion', 'auto'), goal = OL.get('ol-goal', '1'), ac = OL.get('ol-accent', 'teal'), sz = OL.get('ol-size', 'm');
+    const seg = (name, cur, opts) => `<div class="seg" data-set="${name}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${v === cur ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    const canI = OL.pwa && OL.pwa.canInstall();
+    const THEMES = [['system', __t('Auto', 'ස්වයං'), 'linear-gradient(90deg,#FCFCFB 50%,#1A222D 50%)'], ['light', __t('Soft light', 'මෘදු ආලෝක'), '#FCFCFB'], ['sepia', __t('Eye comfort', 'ඇස් සුවය'), '#FBF6EC'], ['dark', __t('Dark', 'අඳුරු'), '#1A222D']];
+    page.innerHTML = `<h1 class="title">${__t('Settings', 'සැකසීම්')}</h1>
+      <section class="card set">
+        <div class="it"><span><b>${__t('Language', 'භාෂාව')}</b><small>English · සිංහල · தமிழ்</small></span>${seg('lang', LANG, [['en', 'English'], ['si', 'සිංහල'], ['ta', 'தமிழ்']])}</div>
+        <div class="it"><span><b>${__t('Grade', 'ශ්‍රේණිය')}</b><small>${__t('Progress is kept separately for each grade.', 'එක් එක් ශ්‍රේණියේ ප්‍රගතිය වෙන වෙනම සුරැකේ.')}</small></span>${seg('grade', String(GN), [['10', '10'], ['11', '11']])}</div>
+      </section>
+      <section class="card mt"><div class="h3">${__t('Appearance', 'පෙනුම')}</div>
+        <p class="sub">${__t('“Eye comfort” uses warm paper colours with less blue light, for long study sessions and evenings.', '“ඇස් සුවය” දිගු අධ්‍යයන කාලවලට සහ සවස් කාලයට, අඩු නිල් ආලෝකයක් සහිත උණුසුම් කඩදාසි වර්ණ භාවිත කරයි.')}</p>
+        <div class="tprev" data-set="theme" style="margin-top:10px">${THEMES.map(([v, t, bg]) => `<button type="button" data-v="${v}" class="${v === th ? 'on' : ''}"><span style="background:${bg};border:1px solid var(--line2)"></span>${t}</button>`).join('')}</div>
+        <div class="set">
+        <div class="it"><span><b>${__t('Colour', 'වර්ණය')}</b><small>${__t('Main colour for buttons and highlights.', 'බොත්තම් සහ ඉස්මතු කිරීම් සඳහා ප්‍රධාන වර්ණය.')}</small></span><div class="sw" data-set="accent">${Object.entries(ACCENTS).map(([k, c]) => `<button type="button" data-v="${k}" class="${k === ac ? 'on' : ''}" style="background:${c}" aria-label="${k}"></button>`).join('')}</div></div>
+        <div class="it"><span><b>${__t('Text size', 'අකුරු ප්‍රමාණය')}</b><small>${__t('Makes lessons, questions and buttons larger or smaller.', 'පාඩම්, ප්‍රශ්න සහ බොත්තම් විශාල හෝ කුඩා කරයි.')}</small></span>${seg('size', sz, [['s', 'A−'], ['m', 'A'], ['l', 'A+'], ['xl', 'A++']])}</div>
+        <div class="it"><span><b>${__t('Motion', 'චලනය')}</b><small>${__t('“Calm” turns off moving effects. Lesson animations then show each step at once.', '“සන්සුන්” මගින් චලන ප්‍රයෝග අක්‍රිය කරයි. එවිට පාඩම් සජීවිකරණවල සෑම පියවරක්ම එකවර පෙන්වයි.')}</small></span>${seg('motion', mo, [['auto', __t('Auto', 'ස්වයං')], ['full', __t('Full', 'සම්පූර්ණ')], ['calm', __t('Calm', 'සන්සුන්')]])}</div>
+        <div class="it"><span><b>${__t('Daily goal', 'දෛනික ඉලක්කය')}</b><small>${__t('Sections to practise each day.', 'දිනකට පුහුණු විය යුතු කොටස් ගණන.')}</small></span>${seg('goal', goal, [['1', '1'], ['2', '2'], ['3', '3']])}</div></div>
+      </section>
+      <section class="card set mt">
+        <div class="it"><span><b>${__t('Install the app', 'යෙදුම ස්ථාපනය කරන්න')}</b><small>${OL.pwa && OL.pwa.standalone() ? __t('Installed. It works without the internet.', 'ස්ථාපනය කර ඇත. අන්තර්ජාලය නොමැතිවද ක්‍රියා කරයි.') : __t('Add OL Maths to your home screen and use it offline (Android, iPhone, computer).', 'OL ගණිතය මුල් තිරයට එක් කර අන්තර්ජාලය නොමැතිව භාවිත කරන්න (Android, iPhone, පරිගණක).')}</small></span>${canI ? `<button type="button" class="btn pri sm" id="sInst">${__t('Install', 'ස්ථාපනය')}</button>` : ''}</div>
+        <div class="it"><span><b>${__t('Introduction', 'හැඳින්වීම')}</b><small>${__t('See the welcome screens again.', 'පිළිගැනීමේ තිර නැවත බලන්න.')}</small></span><button type="button" class="btn sm" id="sIntro">${__t('Show', 'පෙන්වන්න')}</button></div>
+        <div class="it"><span><b>${__t('Clear my progress', 'මගේ ප්‍රගතිය මකන්න')}</b><small>${__t(`Deletes Grade ${GN} scores, examples watched and review cards on this device. This cannot be undone.`, `මෙම උපාංගයේ ${GN} ශ්‍රේණියේ ලකුණු, නැරඹූ උදාහරණ සහ පුනරීක්ෂණ කාඩ්පත් මකා දමයි. මෙය ආපසු හැරවිය නොහැක.`)}</small></span><button type="button" class="btn sm danger" id="sReset">${__t('Clear', 'මකන්න')}</button></div>
+      </section>
+      <section class="card mt"><div class="h3">${__t('About', 'පිළිබඳව')}</div>
+        <p class="sub">${__t('OL Maths follows the Sri Lankan GCE O/L mathematics syllabus for Grades 10 and 11. Lessons, examples and questions are written for this app; they are not copied from the textbooks or past papers. Your progress is stored only on this device.', 'OL ගණිතය 10 සහ 11 ශ්‍රේණි සඳහා ශ්‍රී ලංකා අ.පො.ස. සාමාන්‍ය පෙළ ගණිත විෂය නිර්දේශය අනුගමනය කරයි. පාඩම්, උදාහරණ සහ ප්‍රශ්න මෙම යෙදුම සඳහා ලියා ඇත; ඒවා පෙළපොත්වලින් හෝ පසුගිය ප්‍රශ්න පත්‍රවලින් පිටපත් කර නැත. ඔබේ ප්‍රගතිය සුරැකෙන්නේ මෙම උපාංගයේ පමණි.')}</p>
+        <p class="sub">${__t('Tamil text without a translation yet is shown in English.', 'තවම පරිවර්තනය නොකළ දෙමළ පෙළ ඉංග්‍රීසියෙන් පෙන්වයි.')}</p></section>
+      ${tnote()}`;
+    page.querySelectorAll('[data-set]').forEach(sg => sg.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const k = sg.dataset.set, v = b.dataset.v;
+      if (k === 'lang') return setLang(v);
+      if (k === 'grade') return setGrade(v);
+      sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      if (k === 'theme') OL.set('ol-theme', v);
+      if (k === 'accent') OL.set('ol-accent', v);
+      if (k === 'size') OL.set('ol-size', v);
+      if (k === 'motion') { OL.set('ol-motion', v); const de = document.documentElement; de.classList.toggle('calm', v === 'calm'); de.classList.toggle('motion', v === 'full'); }
+      if (k === 'goal') OL.set('ol-goal', v);
+      applyLook();
+    }));
+    const si = $('#sInst'); if (si) si.onclick = () => OL.pwa.install().then(() => settings());
+    $('#sIntro').onclick = () => OL.onboard.show({ again: true });
+    const rb = $('#sReset');
+    rb.onclick = () => {
+      if (rb.dataset.sure) { OL.reset(); ring(); buildTabbar('settings'); rb.textContent = __t('Cleared', 'මකා දැමිණි'); rb.disabled = true; return; }
+      rb.dataset.sure = 1; rb.textContent = __t('Tap again to confirm', 'තහවුරු කිරීමට නැවත ඔබන්න');
+    };
+    document.title = `${L.settings()} – OL`;
+  }
+
+  /* ---------------- routing ---------------- */
+  function route() {
+    players.forEach(x => x.destroy()); players = []; mainPlayer = exPlayer = null;
+    const [id, sub] = location.hash.replace('#', '').split('/');
+    if (byId[id]) lesson(byId[id], sub);
+    else if (id === 'topics') topics();
+    else if (id === 'review') review(sub, location.hash.split('/')[2]);
+    else if (id === 'progress') progressPage(sub);
+    else if (id === 'settings') settings();
+    else home();
+    buildSide(id, $('#search').value); buildTabbar(id);
+    page.classList.remove('enter'); void page.offsetWidth; page.classList.add('enter');
+    if (!(id === 'progress' && sub)) window.scrollTo(0, 0);
+    ring();
+  }
+
+  $('#search').addEventListener('input', e => { const cur = location.hash.replace('#', '').split('/')[0]; buildSide(cur, e.target.value); });
+  document.addEventListener('keydown', e => {
+    if (!mainPlayer || /INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) return;
+    const learn = document.querySelector('.panel[data-p=learn]');
+    if (!learn || learn.hidden) return;
+    if (e.key === ' ') { e.preventDefault(); mainPlayer.toggle(); }
+    if (e.key === 'ArrowRight') mainPlayer.next();
+    if (e.key === 'ArrowLeft') mainPlayer.prev();
+  });
+  if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').addEventListener) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyLook);
+  applyLook();
+  window.addEventListener('hashchange', route);
+  if (OL.pwa) OL.pwa.onChange(() => { const b = $('#instBan'); if (b && !OL.pwa.canInstall()) b.remove(); });
+  header();
+  route();
+  if (OL.onboard.needed()) OL.onboard.show({ onDone: route });
+})();

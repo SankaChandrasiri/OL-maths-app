@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">OL Maths</string>
+    <string name="title_activity_main">OL Maths</string>
+    <string name="package_name">lk.olapp.maths</string>
+    <string name="custom_url_scheme">lk.olapp.maths</string>
+</resources>
