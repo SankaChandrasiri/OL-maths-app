@@ -46,6 +46,17 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 1.8: papers by year and topic, latest platform versions
+
+- **Papers are arranged in four tabs:**
+  - **Past papers:** O/L years 2025 back to 2010, with Paper I and Paper II for each year. The student writes the real paper (from school or doenets.lk) while the app keeps the time, then marks it question by question and picks each question's topic. Topics chosen once are filled in next time. Papers from 2010–2014 follow the older syllabus, so questions can be added or removed. The app does not include the official papers, which are the Department of Examinations' copyright.
+  - **Term tests:** by school year, grade and term. Each has an app test (the same paper every time for that year, grade and term) and a timed printed school test marked by topic.
+  - **Model:** six fixed sets each of Paper I and Paper II, with every question tagged by unit.
+  - **By topic:** results from all papers, weakest topic first, with "study more", "nearly there" and "strong" advice and links to the lesson and that unit's cue cards.
+- **Results feed progress:** after a paper, each Part A answer and Part B step in the current grade is logged for the study coach. Wrong answers go into the review deck. Cue cards for weak sections and topics become due now.
+- The result screen and the Progress page show marks by topic.
+- **Latest versions:** Capacitor 8.6 (Android SDK 36, minSdk 24, iOS 15, Xcode 26, Node 22+) and @capgo/capacitor-social-login 8.7. GitHub Actions are on their newest majors: checkout v7, setup-node v7 with Node 24, setup-java v6, upload-artifact v7, Pages v5/v6. The iOS build selects the latest stable Xcode.
+
 ## Version 1.7: email login and syncing between devices
 
 - **Continue with email:** students log in with an email and password, or create an account, and can reset a forgotten password. This needs only a free Firebase project; see the quick start in [docs/sign-in-setup.md](docs/sign-in-setup.md).
