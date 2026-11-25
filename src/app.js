@@ -885,7 +885,7 @@
   function startPrinted(o) {
     const H = hGet(), last = H.slice().reverse().find(h => h.pkey === o.pkey && h.tmap), rows = rowsFor(o.src, o.no);
     if (last) rows.forEach((r, i) => { if (last.tmap[i]) r.t = last.tmap[i]; });   // topics chosen last time
-    pSet(Object.assign({ kind: 'printed', start: Date.now(), paused: 0, pauseAt: 0, phase: 'printed', rows }, o));
+    pSet(Object.assign({ kind: 'printed', start: Date.now(), paused: 0, pauseAt: 0, phase: 'ready', rows }, o));   // the timer starts when the student is ready
   }
 
   function papersPage(sub) {
@@ -926,7 +926,7 @@
     }
     page.innerHTML = `<h1 class="title">${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')}</h1>
       <p class="sub">${__t('Write papers under exam conditions: a timer runs, answers are shown only at the end, and no calculator.', 'විභාග තත්ත්වයන් යටතේ ප්‍රශ්න පත්‍ර ලියන්න: කාල ගණකයක් ක්‍රියා කරයි, පිළිතුරු පෙන්වන්නේ අවසානයේ පමණි, ගණක යන්ත්‍ර නැත.', 'பரீட்சை நிலைமைகளின் கீழ் வினாத்தாள்களை எழுதுக: நேரக் கணிப்பான் ஓடும், விடைகள் இறுதியில் மாத்திரமே காட்டப்படும், கணிப்பான் இல்லை.')}</p>
-      ${s && s.phase !== 'done' ? `<section class="card mt resume"><div class="row sb" style="gap:10px;flex-wrap:wrap"><div><b>${esc(s.title)}</b><div class="sub" style="margin:2px 0 0">${['A', 'B', 'printed'].includes(s.phase) ? __t(`${fmtT(left(s))} left`, `${fmtT(left(s))} ඉතිරියි`, `${fmtT(left(s))} உள்ளது`) : __t('Ready to mark', 'ලකුණු දීමට සූදානම්', 'புள்ளியிடத் தயார்')}</div></div>
+      ${s && s.phase !== 'done' ? `<section class="card mt resume"><div class="row sb" style="gap:10px;flex-wrap:wrap"><div><b>${esc(s.title)}</b><div class="sub" style="margin:2px 0 0">${['A', 'B', 'printed'].includes(s.phase) ? __t(`${fmtT(left(s))} left`, `${fmtT(left(s))} ඉතිරියි`, `${fmtT(left(s))} உள்ளது`) : s.phase === 'ready' ? __t('Not started yet', 'තවම ආරම්භ කර නැත', 'இன்னும் தொடங்கவில்லை') : __t('Ready to mark', 'ලකුණු දීමට සූදානම්', 'புள்ளியிடத் தயார்')}</div></div>
         <div class="row" style="gap:8px"><a class="btn pri" href="#papers/go">${__t('Continue', 'දිගටම කරන්න', 'தொடர்க')}</a><button type="button" class="btn ghost" id="pDrop">${__t('Abandon', 'අත්හරින්න', 'கைவிடுக')}</button></div></div></section>` : ''}
       <div class="seg ptabs mt" data-swipe role="tablist">${TABS.map(([k, l]) => `<a role="tab" href="#papers/${k}" class="${k === tab ? 'on' : ''}" aria-selected="${k === tab}">${l}</a>`).join('')}</div>
       ${body}`;
@@ -937,6 +937,7 @@
     };
     page.querySelectorAll('[data-pp]').forEach(b => b.onclick = go(() => { const y = +b.dataset.pp, no = +b.dataset.no;
       startPrinted({ src: 'ol', y, no, pkey: `ol-${y}-${no}`, mins: no === 1 ? 120 : 190, title: __t(`O/L ${y} past paper – Paper ${no === 1 ? 'I' : 'II'}`, `${y} සා/පෙළ පසුගිය ප්‍රශ්න පත්‍රය – ${no === 1 ? 'I' : 'II'} පත්‍රය`, `${y} சா/த கடந்தகால வினாத்தாள் – பகுதி ${no === 1 ? 'I' : 'II'}`) }); }));
+    if (tab === 'ol' && OL.pdf) OL.pdf.keys().then(ks => ks.forEach(k => { const m = /^ol-(\d+)-(\d)$/.exec(k), b = m && page.querySelector(`[data-pp="${m[1]}"][data-no="${m[2]}"]`); if (b) { b.insertAdjacentHTML('afterbegin', '<span aria-hidden="true">📄</span> '); b.title = __t('The paper is on this device', 'ප්‍රශ්න පත්‍රය මෙම උපාංගයේ ඇත', 'வினாத்தாள் இச்சாதனத்தில் உள்ளது'); } }));
     page.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { OL.set('ol-ty', b.dataset.ty); papersPage('term'); });
     page.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => { OL.set('ol-tg', b.dataset.tg); papersPage('term'); });
     const tg = () => OL.get('ol-tg', String(GN)) === '11' ? '11' : '10', ty = () => +OL.get('ol-ty', String(OL.terms.today().getFullYear())) || OL.terms.today().getFullYear();
@@ -956,11 +957,50 @@
       ${['A', 'B', 'printed'].includes(s.phase) ? `<div class="pclock"><span id="ptBig">${fmtT(left(s))}</span><button type="button" class="btn sm ghost" id="pPause" title="${__t('Pausing is not allowed in the real exam', 'සැබෑ විභාගයේදී නැවැත්වීමට ඉඩ නැත', 'உண்மையான பரீட்சையில் இடைநிறுத்த அனுமதி இல்லை')}">${s.pauseAt ? __t('Resume', 'නැවත අරඹන්න', 'தொடர்க') : __t('Pause', 'නවත්වන්න')}</button></div>` : ''}</div>`;
     const wirePause = () => { const pb = $('#pPause'); if (pb) pb.onclick = () => { const x = pGet(); if (x.pauseAt) { x.paused += Date.now() - x.pauseAt; x.pauseAt = 0; } else x.pauseAt = Date.now(); pSet(x); paperRun(); }; };
 
+    /* the real paper: official download links, the student's own PDF kept on this device, and the marking scheme */
+    const OFFICIAL = 'https://e-thaksalawa.moe.gov.lk/lcms/course/section.php?id=14674', DOE = 'https://www.doenets.lk';
+    const pdfBox = (key, what) => `<div class="pdfrow" data-pdf="${key}"><span class="pdfname" data-pn="${key}"></span>
+      <button type="button" class="btn sm pri" data-pv="${key}" hidden>📄 ${what === 'ms' ? __t('Open the marking scheme', 'ලකුණු දීමේ පටිපාටිය විවෘත කරන්න', 'புள்ளியிடல் திட்டத்தைத் திறக்க') : __t('Open the paper', 'ප්‍රශ්න පත්‍රය විවෘත කරන්න', 'வினாத்தாளைத் திறக்க')}</button>
+      <button type="button" class="btn sm" data-pa="${key}">${what === 'ms' ? __t('Add the marking scheme PDF', 'ලකුණු දීමේ පටිපාටියේ PDF එක් කරන්න', 'புள்ளியிடல் திட்டத்தின் PDF ஐச் சேர்க்க') : __t('Add the paper PDF', 'ප්‍රශ්න පත්‍රයේ PDF එක් කරන්න', 'வினாத்தாளின் PDF ஐச் சேர்க்க')}</button>
+      <button type="button" class="btn sm ghost" data-pd="${key}" hidden>${__t('Remove', 'ඉවත් කරන්න', 'நீக்குக')}</button></div>`;
+    const wirePdf = () => page.querySelectorAll('[data-pdf]').forEach(async row => {
+      const key = row.dataset.pdf, show = async () => {
+        const rec = await OL.pdf.get(key);
+        row.querySelector('[data-pv]').hidden = !rec; row.querySelector('[data-pd]').hidden = !rec;
+        row.querySelector('[data-pa]').textContent = rec ? __t('Choose another file', 'වෙනත් ගොනුවක් තෝරන්න', 'வேறு கோப்பைத் தெரிவுசெய்க') : row.querySelector('[data-pa]').textContent;
+        row.querySelector('[data-pn]').textContent = rec ? `${rec.name} · ${Math.max(1, Math.round(rec.size / 1024))} KB · ${__t('kept on this device', 'මෙම උපාංගයේ තබා ඇත', 'இச்சாதனத்தில் வைக்கப்பட்டுள்ளது')}` : '';
+        return rec;
+      };
+      await show();
+      row.querySelector('[data-pv]').onclick = async () => { const rec = await OL.pdf.get(key); if (rec) OL.pdf.view(rec.blob, s.title); };
+      row.querySelector('[data-pd]').onclick = async () => { await OL.pdf.del(key); row.querySelector('[data-pa]').textContent = __t('Add the PDF', 'PDF එක් කරන්න', 'PDF ஐச் சேர்க்க'); show(); };
+      row.querySelector('[data-pa]').onclick = async () => {
+        const f = await OL.pdf.pick(); if (!f) return;
+        try { await OL.pdf.save(key, f); } catch (e) { toast(__t('This file could not be kept on this device.', 'මෙම ගොනුව මෙම උපාංගයේ තබා ගත නොහැකි විය.', 'இக்கோப்பை இச்சாதனத்தில் வைக்க முடியவில்லை.')); OL.pdf.view(f, s.title); return; }
+        await show(); if (!key.endsWith('-ms')) OL.pdf.view(f, s.title);
+      };
+    });
+    const pk = pkeyOf(s) || 'paper';
+    if (s.phase === 'ready') {
+      page.innerHTML = `<div class="crumb"><a href="#papers">${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')}</a></div>
+        <h1 class="title">${esc(s.title)}</h1>
+        <section class="card mt"><div class="h3">${__t('1. Get the real paper', '1. සැබෑ ප්‍රශ්න පත්‍රය ලබා ගන්න', '1. உண்மையான வினாத்தாளைப் பெறுக')}</div>
+          <p class="sub">${s.src === 'ol' ? __t('Download this year’s Mathematics paper (in your medium) and its marking scheme free from the Ministry of Education’s e-thaksalawa site or the Department of Examinations, then add the PDF here. It is kept only on this device and opens inside the app while the timer runs. A printed copy works too.', 'මෙම වර්ෂයේ ගණිතය ප්‍රශ්න පත්‍රය (ඔබේ මාධ්‍යයෙන්) සහ එහි ලකුණු දීමේ පටිපාටිය අධ්‍යාපන අමාත්‍යාංශයේ ඊ-තක්සලාව වෙබ් අඩවියෙන් හෝ විභාග දෙපාර්තමේන්තුවෙන් නොමිලේ බාගත කර, PDF ගොනුව මෙහි එක් කරන්න. එය මෙම උපාංගයේ පමණක් තබා ඇති අතර කාල ගණකය ක්‍රියාත්මක වන අතරතුර යෙදුම තුළ විවෘත වේ. මුද්‍රිත පිටපතක් ද භාවිත කළ හැකිය.', 'இந்த ஆண்டின் கணித வினாத்தாளையும் (உங்கள் மொழிமூலத்தில்) அதன் புள்ளியிடல் திட்டத்தையும் கல்வி அமைச்சின் இ-தக்சலாவ இணையத்தளத்திலிருந்து அல்லது பரீட்சைத் திணைக்களத்திலிருந்து இலவசமாகப் பதிவிறக்கி, PDF ஐ இங்கே சேர்க்குக. அது இச்சாதனத்தில் மாத்திரம் வைக்கப்பட்டு, நேரக் கணிப்பான் ஓடும்போது செயலிக்குள் திறக்கும். அச்சிட்ட பிரதியையும் பயன்படுத்தலாம்.') : __t('Use the term test from your school, or a provincial term paper from e-thaksalawa. Add its PDF here to open it inside the app, or use a printed copy.', 'ඔබේ පාසලේ වාර පරීක්ෂණය හෝ ඊ-තක්සලාවේ පළාත් වාර ප්‍රශ්න පත්‍රයක් භාවිත කරන්න. යෙදුම තුළ විවෘත කිරීමට එහි PDF මෙහි එක් කරන්න, නැතහොත් මුද්‍රිත පිටපතක් භාවිත කරන්න.', 'உங்கள் பாடசாலையின் தவணைப் பரீட்சையை அல்லது இ-தக்சலாவவில் உள்ள மாகாணத் தவணை வினாத்தாளைப் பயன்படுத்துக. செயலிக்குள் திறக்க அதன் PDF ஐ இங்கே சேர்க்குக, அல்லது அச்சிட்ட பிரதியைப் பயன்படுத்துக.')}</p>
+          <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" href="${OFFICIAL}" target="_blank" rel="noopener">e-thaksalawa ↗</a><a class="btn sm ghost" href="${DOE}" target="_blank" rel="noopener">doenets.lk ↗</a></div>
+          ${pdfBox(pk, 'paper')}${pdfBox(pk + '-ms', 'ms')}</section>
+        <section class="card mt"><div class="h3">${__t('2. Write it under exam conditions', '2. විභාග තත්ත්වයන් යටතේ ලියන්න', '2. பரீட்சை நிலைமைகளின் கீழ் எழுதுக')}</div>
+          <p class="sub">${__t(`You have ${s.mins >= 180 ? '3 hours 10 minutes' : '2 hours'}. No calculator. Write your answers on paper. The phone vibrates at 30, 10, 5 and 1 minutes left.`, `ඔබට ${s.mins >= 180 ? 'පැය 3 විනාඩි 10' : 'පැය 2'} ක් ඇත. ගණක යන්ත්‍ර නැත. පිළිතුරු කඩදාසියක ලියන්න. මිනිත්තු 30, 10, 5 සහ 1 ඉතිරි වූ විට දුරකථනය කම්පනය වේ.`, `உங்களுக்கு ${s.mins >= 180 ? '3 மணி 10 நிமிடம்' : '2 மணித்தியாலம்'} உள்ளது. கணிப்பான் இல்லை. விடைகளைத் தாளில் எழுதுக. 30, 10, 5, 1 நிமிடங்கள் இருக்கும்போது தொலைபேசி அதிரும்.`)}</p>
+          <button type="button" class="btn pri" id="pGo">⏱ ${__t('Start the timer', 'කාල ගණකය අරඹන්න', 'நேரக் கணிப்பானைத் தொடங்குக')}</button></section>`;
+      wirePdf();
+      $('#pGo').onclick = async () => { const x = pGet(); x.start = Date.now(); x.paused = 0; x.pauseAt = 0; x.phase = 'printed'; pSet(x); warned = {}; paperRun(); const rec = await OL.pdf.get(pk); if (rec) OL.pdf.view(rec.blob, s.title); };
+      return;
+    }
     if (s.phase === 'printed') {
       page.innerHTML = `<div class="crumb"><a href="#papers">${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')}</a></div>${bar}
         <section class="card mt bigclock"><p class="sub">${__t('Write the paper now. Keep your phone face down; it will vibrate at 30, 10, 5 and 1 minutes left.', 'දැන් ප්‍රශ්න පත්‍රය ලියන්න. දුරකථනය මුහුණත පහළට තබන්න; මිනිත්තු 30, 10, 5 සහ 1 ඉතිරි වූ විට එය කම්පනය වේ.', 'இப்போது வினாத்தாளை எழுதுக. தொலைபேசியைக் கவிழ்த்து வையுங்கள்; 30, 10, 5, 1 நிமிடங்கள் இருக்கும்போது அதிரும்.')}</p>
-          <button type="button" class="btn pri" id="pDone">${__t('I have finished', 'මම අවසන් කළා', 'நான் முடித்துவிட்டேன்')}</button></section>`;
-      wirePause();
+          ${pdfBox(pk, 'paper')}
+          <button type="button" class="btn pri mt" id="pDone">${__t('I have finished', 'මම අවසන් කළා', 'நான் முடித்துவிட்டேன்')}</button></section>`;
+      wirePause(); wirePdf();
       $('#pDone').onclick = () => { const x = pGet(); x.used = Math.round((x.mins * MIN - left(x)) / MIN); x.phase = 'enter'; pSet(x); paperRun(); };
       return;
     }
@@ -974,6 +1014,7 @@
       page.innerHTML = `<div class="crumb"><a href="#papers">${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')}</a></div>${bar}
         <section class="card mt"><div class="h3">${__t('Mark your paper question by question', 'ඔබේ ප්‍රශ්න පත්‍රය ප්‍රශ්නයෙන් ප්‍රශ්නයට ලකුණු කරන්න', 'உங்கள் வினாத்தாளை வினா வினாவாகப் புள்ளியிடுக')}</div>
           <p class="sub">${__t('Use the official marking scheme or ask your teacher. Choose the topic of each question so the app can find your weak topics. Leave the marks empty for a question you did not attempt.', 'නිල ලකුණු දීමේ පටිපාටිය භාවිත කරන්න, නැතහොත් ගුරුවරයාගෙන් අසන්න. ඔබේ දුර්වල මාතෘකා සොයා ගැනීමට එක් එක් ප්‍රශ්නයේ මාතෘකාව තෝරන්න. ඔබ උත්සාහ නොකළ ප්‍රශ්නයක ලකුණු හිස්ව තබන්න.', 'உத்தியோகபூர்வ புள்ளியிடல் திட்டத்தைப் பயன்படுத்துக அல்லது உங்கள் ஆசிரியரிடம் கேளுங்கள். உங்கள் பலவீனமான தலைப்புகளைக் கண்டறிய ஒவ்வொரு வினாவின் தலைப்பையும் தெரிவுசெய்க. முயற்சிக்காத வினாவின் புள்ளிகளை வெறுமையாக விடுக.')}${best5 ? ' ' + __t('Only your best five in each section count.', 'එක් එක් කොටසේ ඔබේ හොඳම පහ පමණක් ගණන් ගැනේ.', 'ஒவ்வொரு பிரிவிலும் உங்கள் சிறந்த ஐந்து மாத்திரமே கணக்கிடப்படும்.') : ''}</p>
+          ${pdfBox(pk + '-ms', 'ms')}
           <div class="tnums"><div><b id="eTot">0</b><span>${__t('Total so far', 'මෙතෙක් එකතුව', 'இதுவரை மொத்தம்')}</span></div></div>
           <div class="erows" id="eRows">${rowsHTML()}</div>
           <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn sm" data-add="2">+ ${__t('Short question (2 marks)', 'කෙටි ප්‍රශ්නයක් (ලකුණු 2)', 'குறு வினா (2 புள்ளிகள்)')}</button><button type="button" class="btn sm" data-add="10">+ ${__t('Structured question (10 marks)', 'ව්‍යුහගත ප්‍රශ්නයක් (ලකුණු 10)', 'அமைப்பு வினா (10 புள்ளிகள்)')}</button></div>
@@ -991,7 +1032,7 @@
         page.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { s.rows.splice(+b.dataset.ex, 1); keep(); $('#eRows').innerHTML = rowsHTML(); wire(); upd(); });
       };
       page.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const m = +b.dataset.add, p = m === 2 ? 'A' : 'B', n = s.rows.filter(r => r.n[0] === p).length + 1; s.rows.push({ n: p + n, max: m, t: '', got: '' }); keep(); $('#eRows').innerHTML = rowsHTML(); wire(); upd(); });
-      wire(); upd();
+      wire(); upd(); wirePdf();
       $('#mSave').onclick = () => {
         if (!s.rows.some(r => r.got !== '')) { $('#mErr').textContent = __t('Enter the marks for at least one question.', 'අවම වශයෙන් එක් ප්‍රශ්නයකට ලකුණු ඇතුළත් කරන්න.', 'குறைந்தது ஒரு வினாவிற்காவது புள்ளிகளை உள்ளிடுக.'); return; }
         const T = {}; s.rows.forEach(r => { if (r.t && r.got !== '') addT(T, r.t, +r.got, r.max); });

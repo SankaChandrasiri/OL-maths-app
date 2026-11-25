@@ -22,7 +22,7 @@
   --sh1:0 1px 2px rgba(31,39,51,.05),0 2px 8px rgba(31,39,51,.04);
   --sh2:0 2px 6px rgba(31,39,51,.06),0 12px 32px rgba(31,39,51,.08);
   --top:60px; --tabh:64px; --ease:cubic-bezier(.2,.8,.2,1);
-  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)); --safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));
   --stage:#FFFFFF; --z:1;
   color-scheme:light;
 }
@@ -447,12 +447,14 @@ input[type=range]{accent-color:var(--brand);width:100%;height:30px}
 .sheet ol{padding-left:20px;line-height:1.7}
 
 /* ---------- onboarding ---------- */
-.onb{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;padding:calc(14px + var(--safe-t)) 18px calc(18px + var(--safe-b))}
+.onb{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;padding:calc(14px + var(--safe-t)) 18px calc(18px + max(var(--safe-b),var(--kb,0px)));transition:padding-bottom .2s}
 .onb .otop{display:flex;justify-content:space-between;align-items:center;min-height:46px;max-width:560px;width:100%;margin:0 auto}
 .onb .odots{display:flex;gap:6px}
 .onb .odots i{width:8px;height:8px;border-radius:99px;background:var(--line2);transition:width .3s var(--ease),background .3s}
 .onb .odots i.on{width:26px;background:var(--brand)}
-.onb .obody{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:560px;width:100%;margin:0 auto;overflow-y:auto;padding:8px 2px}
+.onb .obody{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;max-width:560px;width:100%;margin:0 auto;overflow-y:auto;padding:8px 2px}
+/* centred when it fits, but never pushed above the top of the screen when it is taller (e.g. with the keyboard open) */
+.onb .obody>:first-child{margin-top:auto}.onb .obody>:last-child{margin-bottom:auto}
 .onb .oslide{animation:slideIn .4s var(--ease)}
 .onb .oslide.back{animation:slideBack .4s var(--ease)}
 .onb .art{width:min(300px,72vw);max-height:26vh;margin:0 auto 18px;display:block}
@@ -619,7 +621,7 @@ html[lang="si"] .tabbar a{font-size:10.5px}
 .av{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:99px;color:#fff;font-weight:800;font-size:15px;flex:none;vertical-align:middle}
 .av.big{width:64px;height:64px;font-size:24px}
 .av.plus{background:var(--brandL);color:var(--brandT);font-size:24px}
-.prof .obody{max-width:520px;width:100%;margin:0 auto;overflow-y:auto;padding:8px 2px 24px}
+.prof .obody{max-width:520px;width:100%;margin:0 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 2px 40px;flex:1;min-height:0;scroll-padding:24px 0}
 .prof .lhead{text-align:center;margin:18px 0 18px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .prof .lhead h1{margin:6px 0 0;font-size:24px}
 .logo.big{width:64px;height:64px;font-size:22px;border-radius:18px;color:#fff;font-weight:800}
@@ -814,3 +816,21 @@ html[data-theme=dark] .ptabs a.on{background:var(--brandL);color:var(--brandT)}
 .erow .em small{color:var(--muted)}
 @media (max-width:520px){.trow{grid-template-columns:1fr 70px 40px}}
 .sq .row.sb{gap:8px;align-items:flex-start}.sq .row .chip{white-space:normal;text-align:right;max-width:85%;line-height:1.35;height:auto}
+
+/* keep the field being typed in above the on-screen keyboard (1.9) */
+body.kb-open .tabbar{display:none}
+.main::after{content:'';display:block;height:var(--kb,0px)}
+body:has(#ptChip) .main::after{height:calc(64px + var(--kb,0px))}
+.pform input,.pform select,.ttform input,.ttform select,.erow select,.erow input,.eform input{font-size:16px}
+/* the real past paper, shown inside the app (1.9) */
+.pdfv{position:fixed;inset:0;z-index:150;background:#5b6366;display:flex;flex-direction:column;padding-top:var(--safe-t)}
+.pdfv .pv-top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--paper);border-bottom:1px solid var(--line)}
+.pdfv .pv-top b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.pdfv .pv-z{display:flex;align-items:center;gap:4px}.pdfv .pv-pg{font-size:12px;color:var(--muted);min-width:56px;text-align:center}
+.pdfv .pv-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 8px calc(90px + var(--safe-b));display:flex;flex-direction:column;align-items:center;gap:8px}
+.pdfv .pv-page{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);flex:none}
+.pdfv .pv-msg{color:#fff;text-align:center;margin-top:40px;padding:0 20px}
+body:has(.pdfv) .ptchip{z-index:160;bottom:calc(16px + var(--safe-b))}
+.pdfrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.pdfrow .pdfname{flex:1 1 100%;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.pdfrow [hidden]{display:none!important}

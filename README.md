@@ -46,6 +46,17 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 1.9: the real past papers inside the app, keyboard fixes
+
+- **Real O/L past papers in the app:** choosing a year opens a "get the paper" step.
+  - It links to the free Mathematics past papers and marking schemes on the Ministry of Education's e-thaksalawa site and on doenets.lk.
+  - The student adds the PDF they downloaded, and it opens inside the app (PDF.js, also on Android) while the timer runs.
+  - The marking scheme PDF opens on the marking screen.
+  - Files stay on that device only, so the app does not redistribute the Department of Examinations' papers. Years with a saved paper show 📄.
+  - The timer starts only when the student taps **Start the timer**.
+- **Student details screen:** the form is no longer pushed above the top of the screen when it is taller than the screen. The field being typed in stays above the on-screen keyboard (Android edge-to-edge and iOS), and inputs use 16 px text so iPhones do not zoom.
+- Safe areas use Capacitor 8's `--safe-area-inset-*` values, so the top bar clears the status bar on Android.
+
 ## Version 1.8: papers by year and topic, latest platform versions
 
 - **Papers are arranged in four tabs:**

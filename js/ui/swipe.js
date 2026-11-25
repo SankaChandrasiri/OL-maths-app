@@ -33,3 +33,35 @@ var OL = window.OL || {};
 
   OL.swipe = { attach };
 })();
+
+/* On-screen keyboard: on phones the keyboard can cover the page instead of shrinking it
+   (Android edge-to-edge, iOS). Measure it, pad the screen by its height and bring the
+   field being typed in to the middle of what is still visible. */
+(function () {
+  const vv = window.visualViewport, root = document.documentElement;
+  const isField = el => el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') && !['checkbox', 'radio', 'button', 'submit', 'range'].includes(el.type);
+  function measure() {
+    if (!vv) return;
+    // the part of the page the keyboard covers (0 when the page itself shrinks for the keyboard)
+    const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    const open = kb > 80;
+    root.style.setProperty('--kb', open ? kb + 'px' : '0px');
+    document.body.classList.toggle('kb-open', open);
+  }
+  /* scroll only the nearest scrolling box (never the fixed overlay itself) so the field sits in the middle of the visible area */
+  function reveal(el) {
+    const go = () => {
+      let box = el.parentElement;
+      while (box && box !== document.body) { const o = getComputedStyle(box).overflowY; if ((o === 'auto' || o === 'scroll') && box.scrollHeight > box.clientHeight) break; box = box.parentElement; }
+      const r = el.getBoundingClientRect(), visTop = 0, visBot = vv ? vv.height + vv.offsetTop : window.innerHeight;
+      if (r.top >= visTop + 8 && r.bottom <= visBot - 8) return;
+      const dy = r.top + r.height / 2 - (visTop + visBot) / 2;
+      if (box && box !== document.body) box.scrollBy({ top: dy, behavior: 'smooth' }); else window.scrollBy({ top: dy, behavior: 'smooth' });
+    };
+    setTimeout(go, 60); setTimeout(() => { measure(); go(); }, 400);
+  }
+  if (vv) { vv.addEventListener('resize', measure); vv.addEventListener('scroll', measure); }
+  window.addEventListener('resize', measure);
+  document.addEventListener('focusin', e => { if (isField(e.target)) reveal(e.target); });
+  document.addEventListener('focusout', () => setTimeout(measure, 120));
+})();
