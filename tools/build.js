@@ -23,6 +23,8 @@ for(const f of listFiles('src').filter(f=>!/(^|\/)(app|core)\.js$|(^|\/)(g11|ui)
   const out=f.replace(/^src/,'js'); fs.mkdirSync(path.dirname(out),{recursive:true}); fs.writeFileSync(out,src);
 }
 for(const f of ['src/app.js','src/core.js',...listFiles('src/g11'),...listFiles('src/ui')]){fs.mkdirSync(path.dirname(f.replace(/^src/,'js')),{recursive:true});const r=TAM.inject(fs.readFileSync(f,'utf8'),TA);taDone+=r.done;taTotal+=r.total;fs.writeFileSync(f.replace(/^src/,'js'),r.src);}
+// Science, notes, chat and 3D: written with [en, si, ta] text, copied as they are
+for(const f of listFiles('src/sci')){const o=f.replace(/^src/,'js');fs.mkdirSync(path.dirname(o),{recursive:true});fs.copyFileSync(f,o);}
 fs.writeFileSync('js/i18n.js',`/* Language switch: English, Sinhala or Tamil. Chosen language is kept on this device.
    Text without a Tamil translation falls back to English. */
 var LANG = (function () { try { var l = localStorage.getItem('ol-lang'); return l === 'si' || l === 'ta' ? l : 'en'; } catch (e) { return 'en'; } })();

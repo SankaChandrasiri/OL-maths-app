@@ -47,8 +47,10 @@
     lg.setAttribute('aria-label', __t('Change grade or student', 'ශ්‍රේණිය හෝ සිසුවා වෙනස් කරන්න', 'தரத்தை அல்லது மாணவரை மாற்றுக'));
     lg.onclick = e => { e.preventDefault(); e.stopPropagation(); logoMenu(); };
     lg.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); logoMenu(); } };
-    $('#brandT').textContent = 'EduLab OL Maths';
-    $('#brandS').textContent = __t(`Grade ${GN} · GCE O/L`, `${GN} ශ්‍රේණිය · අ.පො.ස. සා/පෙළ`, `தரம் ${GN} · க.பொ.த. சா/த`);
+    $('#brandT').textContent = 'EduLab OL';
+    const sci = OL.get('ol-subj', 'maths') === 'sci';
+    $('#brandS').textContent = (sci ? __t('Science', 'විද්‍යාව', 'விஞ்ஞானம்') : __t('Maths', 'ගණිතය', 'கணிதம்')) + ' · ' + __t(`Grade ${GN}`, `${GN} ශ්‍රේණිය`, `தரம் ${GN}`);
+    document.querySelectorAll('.ssel button').forEach(b => { const on = b.dataset.s === (sci ? 'sci' : 'maths'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = b.dataset.s === 'sci' ? __t('Science', 'විද්‍යාව', 'விஞ்ஞானம்') : __t('Maths', 'ගණිතය', 'கணிதம்'); b.onclick = () => setSubj(b.dataset.s); });
     $('.brand').setAttribute('aria-label', L.home());
     $('#setBtn').setAttribute('aria-label', L.settings());
     const s = $('#search'); s.placeholder = __t('Search topics…', 'මාතෘකා සොයන්න…', "தலைப்புகளைத் தேடுக…"); s.setAttribute('aria-label', __t('Search topics', 'මාතෘකා සොයන්න', "தலைப்புகளைத் தேடுக"));
@@ -1407,8 +1409,27 @@
   }
 
   /* ---------------- routing ---------------- */
+  const SUBJ = () => OL.get('ol-subj', 'maths') === 'sci' ? 'sci' : 'maths';
+  function setSubj(sj) {
+    OL.set('ol-subj', sj); header();
+    location.hash = sj === 'sci' ? '#sci' : '#home';
+  }
   function route() {
     players.forEach(x => x.destroy()); players = []; mainPlayer = exPlayer = null;
+    if (OL.sci) OL.sci.clean();
+    if (SUBJ() === 'sci' && (!location.hash || location.hash === '#home')) { location.replace('#sci'); return; }
+    if (OL.sci && OL.sci.owns(location.hash)) {
+      /* science, short notes, the study chat and 3D models live in js/sci/ */
+      const sj = location.hash.startsWith('#sci') ? 'sci' : SUBJ();
+      if (sj !== SUBJ()) { OL.set('ol-subj', sj); header(); }
+      OL.sci.route(page, location.hash);
+      if (sj === 'sci') { OL.sci.side(side, $('#search').value); OL.sci.tabbar(tabbar); }
+      else { const k = location.hash.replace('#', '').split('/')[0]; buildSide(k, $('#search').value); buildTabbar(k); }
+      page.classList.remove('enter', 'from-l', 'from-r'); void page.offsetWidth; page.classList.add('enter'); if (swipeDir) page.classList.add(swipeDir === 'left' ? 'from-r' : 'from-l'); swipeDir = '';
+      window.scrollTo(0, 0); ring();
+      return;
+    }
+    if (SUBJ() === 'sci') { OL.set('ol-subj', 'maths'); header(); }
     const [id, sub] = location.hash.replace('#', '').split('/');
     if (byId[id]) lesson(byId[id], sub);
     else if (id === 'topics') topics();
@@ -1425,7 +1446,7 @@
     ring();
   }
 
-  $('#search').addEventListener('input', e => { const cur = location.hash.replace('#', '').split('/')[0]; buildSide(cur, e.target.value); });
+  $('#search').addEventListener('input', e => { if (SUBJ() === 'sci') { OL.sci.side(side, e.target.value); return; } const cur = location.hash.replace('#', '').split('/')[0]; buildSide(cur, e.target.value); });
   document.addEventListener('keydown', e => {
     if (!mainPlayer || /INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) return;
     const learn = document.querySelector('.panel[data-p=learn]');
@@ -1447,6 +1468,12 @@
     if (seg) {
       const bs = [...seg.querySelectorAll('button')], k = bs.findIndex(b => b.classList.contains('on')) + (dir === 'left' ? 1 : -1);
       if (bs[k]) { page.classList.remove('nudge-l', 'nudge-r'); void page.offsetWidth; page.classList.add(dir === 'left' ? 'nudge-l' : 'nudge-r'); bs[k].click(); }
+      return;
+    }
+    if (SUBJ() === 'sci' && OL.sci.owns(location.hash)) {
+      const hh = location.hash.replace('#', ''); if (hh.split('/').length > 2) return;
+      const NS = OL.sci.NAVS, k = NS.indexOf(hh === 'sci/topics' || hh === 'sci/labs' ? hh : hh.split('/')[0]) + (dir === 'left' ? 1 : -1);
+      if (NS[k]) { swipeDir = dir; location.hash = '#' + NS[k]; }
       return;
     }
     if (location.hash.split('/').length > 1 && id !== 'progress') return;   // inside a session or test

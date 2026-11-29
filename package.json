@@ -11,16 +11,18 @@
     "serve": "python3 -m http.server 8000"
   },
   "dependencies": {
-    "@capacitor/android": "^8.0.0",
-    "@capacitor/core": "^8.0.0",
-    "@capacitor/ios": "^8.0.0",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
     "@capgo/capacitor-social-login": "^8.7.13"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.0.0",
+    "@capacitor/cli": "^8.6.3",
     "acorn": "^8.19.0",
     "acorn-walk": "^8.3.5",
-    "pdfjs-dist": "^6.5.438"
+    "esbuild": "^0.28.2",
+    "pdfjs-dist": "^6.5.438",
+    "three": "^0.187.0"
   },
   "engines": {
     "node": ">=22"
