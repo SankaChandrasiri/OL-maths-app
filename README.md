@@ -1,4 +1,4 @@
-# EduLab OL Maths – Grade 10 and 11 Mathematics (GCE O/L) interactive lessons
+# EduLab OL – Grade 10 and 11 Mathematics and Science (GCE O/L) interactive lessons
 
 > **For students:** this app does not replace your teacher or the textbook. It is only for revising and strengthening what you learn in class. Follow your school lessons and the government textbook, and ask your teacher when something is unclear.
 
@@ -45,6 +45,21 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Settings:** language, grade, theme, accent colour, text size, motion, daily goal, install, and clear progress (see version 1.4).
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
+
+## Version 2.0: Science, 3D models, practicals, short notes and an offline helper
+
+- **Science for Grades 10 and 11.** A **Maths / Science** switch in the top bar. Science follows the national syllabus chapter by chapter (Grade 10 chapters 1–20, Grade 11 chapters 1–15) in English, Sinhala and Tamil. All explanations, questions and diagrams are written for this app; the government textbooks were used only as the syllabus.
+  - Every section has key points, a key fact, an **animation the student steps through** (one idea at a time, with the current part highlighted and a caption), a quiz with explanations, and cue cards.
+  - Animations include motion graphs, forces, levers, pressure, waves, ray diagrams, circuits, magnetism, atoms and the periodic table, bonding, balancing equations, reaction rates, pH, electrochemistry, Punnett squares, photosynthesis and food chains. Many have sliders so the student can change a value and see what happens.
+- **Practicals in the app.** Each textbook activity has an interactive version:
+  - **step-by-step labs**: predict, then see the result and the reason;
+  - **simulated experiments**: change a control, record readings in a table and get a graph;
+  - **sorting tasks**: classify organisms, mixtures, reactions or pollutants.
+- **3D models** (three.js): an atom, plant and animal cells, DNA, molecules, a sodium chloride lattice and a solenoid. Maths volume and surface-area lessons have a new **3D** tab: turn the solid, change its sizes, watch it fill, see why a cone is one third of a cylinder, and unfold the net.
+- **Short note generator** for Maths and Science: choose chapters, only weak topics, or saved sections, and a style (brief, formulas, Q&A or full). Print or save as PDF, copy or share.
+- **Ask EduLab**: an offline helper that answers from the app's own lessons and works out common calculations (volumes, Ohm's law, speed, force, pressure, energy, heat, moles, equations). It does not use an online AI service.
+- Science progress (quiz scores, practicals done, cue cards) is saved for each student and syncs with the account like Maths progress.
+- The app is now called **EduLab OL**.
 
 ## Version 1.9: the real past papers inside the app, keyboard fixes
 

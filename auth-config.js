@@ -1,4 +1,4 @@
-/* Sign-in settings for EduLab OL Maths.
+/* Sign-in settings for EduLab OL.
    Leave a value empty to switch that option off; the app then works with on-device profiles only.
    These are public client IDs, not secrets. See docs/sign-in-setup.md for how to get them. */
 window.EDULAB_AUTH = {

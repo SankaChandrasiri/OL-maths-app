@@ -126,7 +126,7 @@ var OL = window.OL || {};
 
   function reset() { st.P = blank(); save(); }
   /* read the progress again after another device's work was merged in */
-  function reload() { st.P = load(); }
+  function reload() { st.P = load(); if (OL.sci && OL.sci.load) OL.sci.load(); }   // science record follows the same student
 
   Object.assign(OL, { G11, UG, LIST, byId, PASS, DAY, st, save, touch, dayKey, get, set, isDone, mastery, MNAME, recordTest, lastTest, addCard, answerCard, dueCards, stats, reset, reload, logAnswer, rateCue, cueDue, CUE_STEPS });
 })();

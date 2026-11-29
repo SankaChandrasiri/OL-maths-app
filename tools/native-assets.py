@@ -1,4 +1,4 @@
-"""Put the EduLab OL Maths icon and splash screen into the Android and iOS projects.
+"""Put the EduLab OL icon and splash screen into the Android and iOS projects.
 Run after `npx cap add android` / `npx cap add ios`: python3 tools/native-assets.py"""
 import os, glob
 from PIL import Image, ImageDraw

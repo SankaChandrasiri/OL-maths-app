@@ -47,7 +47,7 @@ var OL = window.OL || {};
   function login() {
     const el = layer('login'), users = list();
     el.setAttribute('aria-label', __t('Log in', 'පිවිසෙන්න', 'உள்நுழைக'));
-    el.innerHTML = `<div class="obody"><div class="lhead"><span class="logo big">EL</span><h1>EduLab OL Maths</h1>
+    el.innerHTML = `<div class="obody"><div class="lhead"><span class="logo big">EL</span><h1>EduLab OL</h1>
         <p class="sub">${__t('Who is studying today?', 'අද ඉගෙන ගන්නේ කවුද?', 'இன்று படிப்பவர் யார்?')}</p></div>
       <div class="abox" id="aBox"></div>
       <div class="ulist">${users.map(u => `<button type="button" class="ubtn" data-u="${u.id}">${avatar(u)}<span><b>${esc(u.name)}</b><small>${gradeName(u.grade)}${u.school ? ' · ' + esc(u.school) : ''}</small></span>${u.pin ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="PIN"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>` : ''}</button>`).join('')}

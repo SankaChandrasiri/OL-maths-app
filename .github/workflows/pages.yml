@@ -1,4 +1,4 @@
-# Publishes EduLab OL Maths as a website on GitHub Pages every time main changes.
+# Publishes EduLab OL as a website on GitHub Pages every time main changes.
 # One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions".
 name: Publish website
 

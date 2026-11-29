@@ -1,7 +1,7 @@
 {
-  "name": "EduLab OL Maths – Grade 10 and 11",
-  "short_name": "EduLab OL Maths",
-  "description": "GCE O/L Mathematics for Grades 10 and 11 in English and Sinhala: animated lessons, step-by-step worked examples, practice tests, review cards and a study coach.",
+  "name": "EduLab OL – Maths and Science, Grade 10 and 11",
+  "short_name": "EduLab OL",
+  "description": "GCE O/L Mathematics and Science for Grades 10 and 11 in English, Sinhala and Tamil: animated lessons, worked examples, interactive practicals, 3D models, practice tests, review cards, short notes and an offline study helper.",
   "id": "./",
   "start_url": "./index.html#home",
   "scope": "./",

@@ -90,7 +90,7 @@ var OL = window.OL || {};
   function ics(sessions, until, title) {
     const pad = n => String(n).padStart(2, '0'), stamp = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
     const BY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//EduLab OL Maths//Study timetable//EN', 'CALSCALE:GREGORIAN'];
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//EduLab OL//Study timetable//EN', 'CALSCALE:GREGORIAN'];
     sessions.forEach((s, i) => {
       const t = today(), first = addDays(t, (s.day - t.getDay() + 7) % 7), [h, m] = s.time.split(':').map(Number);
       const st = `${stamp(first)}T${pad(h)}${pad(m)}00`, end = new Date(first.getFullYear(), first.getMonth(), first.getDate(), h, m + s.mins);

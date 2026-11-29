@@ -86,7 +86,7 @@ var OL = window.OL || {};
   const docUrl = uid => `https://firestore.googleapis.com/v1/projects/${C().firebase.projectId}/databases/(default)/documents/students/${uid}`;
 
   /* what is backed up: the student's details and every saved progress record */
-  const KEYS = ['g10maths-v2', 'g11maths-v1', 'ol-tt', 'ol-papers'];
+  const KEYS = ['g10maths-v2', 'g11maths-v1', 'ol-tt', 'ol-papers', 'ol-sci'];
   const PROF = ['name', 'grade', 'examYear', 'school', 'cls', 'district', 'lang', 'color'];
 
   /* ---------- merge two copies of the same student's data, keeping everything from both ---------- */
@@ -117,6 +117,7 @@ var OL = window.OL || {};
     ['g10maths-v2', 'g11maths-v1'].forEach(k => { const m = mergeProgress(js(local[k]), js(cloud[k])); if (m) out[k] = JSON.stringify(m); });
     const pa = union(js(local['ol-papers']), js(cloud['ol-papers']), e => String(e.t)).sort((a, b) => a.t - b.t).slice(-60);
     if (pa.length) out['ol-papers'] = JSON.stringify(pa);
+    const sc = OL.sci && OL.sci.merge ? OL.sci.merge(js(local['ol-sci']), js(cloud['ol-sci'])) : (js(local['ol-sci']) || js(cloud['ol-sci'])); if (sc) out['ol-sci'] = JSON.stringify(sc);
     const tt = ttFromLocal ? (local['ol-tt'] || cloud['ol-tt']) : (cloud['ol-tt'] || local['ol-tt']); if (tt) out['ol-tt'] = tt;
     return out;
   }

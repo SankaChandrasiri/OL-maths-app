@@ -108,7 +108,7 @@
   function wireAI() { /* the coach runs on this device; nothing to connect */ }
   function installBanner() {
     if (!OL.pwa || !OL.pwa.canInstall() || OL.get('ol-install-hide', '') === '1') return '';
-    return `<div class="install" id="instBan"><span class="logo">${GN}</span><div><b>${__t('Install EduLab OL Maths', 'EduLab OL Maths ස්ථාපනය කරන්න', "EduLab OL Maths ஐ நிறுவுக")}</b>${__t('Open it from your home screen and study without the internet.', 'මුල් තිරයෙන් විවෘත කර අන්තර්ජාලය නොමැතිව අධ්‍යයනය කරන්න.', "முகப்புத் திரையிலிருந்து திறந்து இணையம் இல்லாமல் கற்க.")}</div>
+    return `<div class="install" id="instBan"><span class="logo">${GN}</span><div><b>${__t('Install EduLab OL', 'EduLab OL ස්ථාපනය කරන්න')}</b>${__t('Open it from your home screen and study without the internet.', 'මුල් තිරයෙන් විවෘත කර අන්තර්ජාලය නොමැතිව අධ්‍යයනය කරන්න.', "முகப்புத் திரையிலிருந்து திறந்து இணையம் இல்லாமல் கற்க.")}</div>
       <button type="button" class="btn sm pri" id="instGo">${__t('Install', 'ස්ථාපනය', "நிறுவுக")}</button><button type="button" class="ib" id="instX" aria-label="${__t('Hide', 'සඟවන්න', "மறைக்க")}" style="width:38px;height:38px">✕</button></div>`;
   }
   function wireInstall() {
@@ -155,7 +155,7 @@
     });
     page.innerHTML = html + tnote();
     wireTermStrip();
-    document.title = __t(`Grade ${GN} Mathematics – EduLab OL Maths`, `${GN} ශ්‍රේණිය ගණිතය – EduLab OL Maths`, `தரம் ${GN} கணிதம் – EduLab OL Maths`);
+    document.title = __t(`Grade ${GN} Mathematics – EduLab OL`, `${GN} ශ්‍රේණිය ගණිතය – EduLab OL`);
     wireAI(); wireInstall();
   }
 
@@ -353,7 +353,8 @@
     const idx = LIST.indexOf(item), prev = LIST[idx - 1], next = LIST[idx + 1];
     const exs = EXG[item.id] ? EXG[item.id]() : [];
     const p = P();
-    const TABS = [['learn', __t('Learn', 'ඉගෙනීම', "கற்றல்")], ['examples', __t('Examples', 'උදාහරණ', "உதாரணங்கள்")], ['practice', __t('Practice', 'පුහුණුව', "பயிற்சி")]];
+    const m3 = OL.sci && OL.sci.three ? OL.sci.three.mathsModel(GN, item.id) : null;   // interactive 3D solid for volume and surface-area lessons
+    const TABS = [['learn', __t('Learn', 'ඉගෙනීම', "கற்றல்")]].concat(m3 ? [['3d', '3D']] : []).concat([['examples', __t('Examples', 'උදාහරණ', "உதாரணங்கள்")], ['practice', __t('Practice', 'පුහුණුව', "பயிற்சி")]]);
     if (!TABS.some(t => t[0] === tab)) tab = 'learn';
     const badge = () => { const b = p.best[item.id], m = OL.mastery(item.id); return `<span class="chip ${m >= 3 ? 'ok' : m === 2 ? 'mid' : ''}" id="lbadge">${mdot(item.id)} ${OL.MNAME()[m]}${b !== undefined ? ` · ${__t('best', 'හොඳම', "உயர்ந்த")} ${b}/10` : ''}</span>`; };
     page.innerHTML = `<article>
@@ -365,6 +366,7 @@
           <a class="btn sm cuelink" href="#cards/one/${item.id}">${icon('cards', 17)}${__t('Practise this as a cue card', 'මෙය ඉඟි කාඩ්පතක් ලෙස පුහුණු වන්න', 'இதனை நினைவூட்டல் அட்டையாகப் பயிற்சி செய்க')}</a></div></div>
         <div class="right"><section class="stage" id="mainStage" aria-label="${__t('Animation', 'සජීවිකරණය', "அசைவூட்டம்")}"></section></div></div>
         <div class="flow"><button type="button" class="btn pri" data-goto="${exs.length ? 'examples' : 'practice'}">${exs.length ? __t('Next: worked examples', 'ඊළඟට: විසඳූ උදාහරණ', "அடுத்து: செய்து காட்டப்பட்ட உதாரணங்கள்") : __t('Next: practice', 'ඊළඟට: පුහුණුව', "அடுத்து: பயிற்சி")} →</button></div></section>
+      ${m3 ? `<section class="panel" data-p="3d" hidden><p class="sub">${__t('Drag to turn the solid. Change the sizes and watch the volume and surface area update.', 'ඝන වස්තුව කරකැවීමට අදින්න. ප්‍රමාණ වෙනස් කර පරිමාව සහ පෘෂ්ඨ වර්ගඵලය යාවත්කාලීන වන අයුරු බලන්න.', 'திண்மத்தைச் சுழற்ற இழுக்கவும். அளவுகளை மாற்றிக் கனவளவும் மேற்பரப்பும் மாறுவதைப் பாருங்கள்.')}</p><div id="m3d"></div></section>` : ''}
       <section class="panel" data-p="examples" hidden>${exs.length ? `<div class="card">
         <div class="row sb"><div><div class="h3">${__t('Worked examples · easy to hard', 'විසඳූ උදාහරණ · පහසු සිට අපහසු දක්වා', "செய்து காட்டப்பட்ட உதாரணங்கள் · இலகுவானதிலிருந்து கடினமானது வரை")}</div><div class="sub" style="margin:0">${__t('Press play to watch each solution step by step.', 'එක් එක් විසඳුම පියවරෙන් පියවර බැලීමට ධාවනය ඔබන්න.', "ஒவ்வொரு தீர்வையும் படிப்படியாகப் பார்க்க இயக்கு பொத்தானை அழுத்துக.")}</div></div><span class="chip br" id="exCount"></span></div>
         <div class="extabs" role="tablist">${exs.map((e, k) => `<button type="button" role="tab" class="extab lv-${LVC[k]}" data-k="${k}"><b>${__t('Example', 'උදාහරණය', "உதாரணம்")} ${k + 1}</b><span>${e.lv}</span></button>`).join('')}</div>
@@ -400,6 +402,7 @@
         if (k === 'learn') mainPlayer = mountPlayer($('#mainStage'), s.v);
         if (k === 'examples' && exs.length) examples();
         if (k === 'practice') test(item);
+        if (k === '3d' && m3) OL.sci.three.mount($('#m3d'), m3);
       }
       tabState();
       if (scroll) { const t = page.querySelector('.ltabs'); const y = t.getBoundingClientRect().top + window.scrollY - 70; if (window.scrollY > y) window.scrollTo({ top: y, behavior: motionOK() ? 'smooth' : 'auto' }); }
@@ -689,12 +692,12 @@
       $('#ttIcs').onclick = () => {
         const tt = ttGet(), ses = [];
         buildWeek(tt).forEach(({ d, ses: ss }) => ss.forEach(s => ses.push({ day: d, time: s.time, mins: tt.mins, what: s.k === 'learn' ? __t('Maths: learn a new section', 'ගණිතය: නව කොටසක් ඉගෙන ගන්න', 'கணிதம்: புதிய பகுதியைக் கற்க') : s.what })));
-        const blob = new Blob([TM().ics(ses, TM().examStart(ey), 'EduLab OL Maths')], { type: 'text/calendar' });
+        const blob = new Blob([TM().ics(ses, TM().examStart(ey), 'EduLab OL')], { type: 'text/calendar' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'EduLab-OL-Maths-timetable.ics'; document.body.appendChild(a); a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
       };
     }
-    document.title = `${L.plan()} – EduLab OL Maths`;
+    document.title = `${L.plan()} – EduLab OL`;
   }
 
   /* ---------------- logo menu: grade and student ---------------- */
@@ -948,7 +951,7 @@
       startPrinted({ src: 'term', y, g, term: t, no: 0, pkey: `pterm-${y}-${g}-${t}`, mins: 120, title: __t(`School ${termName(t)} test ${y} · Grade ${g}`, `පාසල් ${y} ${termName(t)} පරීක්ෂණය · ${g} ශ්‍රේණිය`, `பாடசாலை ${y} ${termName(t)} பரீட்சை · தரம் ${g}`) }); }));
     page.querySelectorAll('[data-ms]').forEach(b => b.onclick = go(() => buildPaper(b.dataset.ms, 0, { set: +b.dataset.set, g: String(GN) })));
     const dr = $('#pDrop'); if (dr) dr.onclick = () => { if (confirm(__t('Abandon this paper? It will not be saved.', 'මෙම ප්‍රශ්න පත්‍රය අත්හරින්නද? එය සුරැකෙන්නේ නැත.', 'இந்த வினாத்தாளைக் கைவிடவா? அது சேமிக்கப்படாது.'))) { pSet(null); paperTimer(); papersPage(tab); } };
-    document.title = `${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')} – EduLab OL Maths`;
+    document.title = `${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')} – EduLab OL`;
   }
 
   function paperRun() {
@@ -1183,7 +1186,7 @@
           return `<details${d ? ' open' : ''}><summary><span><b>${u.n}</b> ${esc(strip(u.t))}</span><span class="row" style="gap:6px">${d ? `<span class="chip mid">${d}</span>` : ''}<a class="btn sm" href="#cards/go/unit-${u.n}">${__t('Study unit', 'පාඩම අධ්‍යයනය', 'அலகைப் படிக்க')}</a></span></summary>
             <ul>${xs.map(x => { const [k, t] = state(x); return `<li><a href="#cards/one/${x.id}"><span class="code">${x.code}</span><span class="nm">${esc(x.s.t)}</span>${t ? `<span class="cst ${k}">${t}</span>` : ''}${mdot(x.id)}</a></li>`; }).join('')}</ul></details>`;
         }).join('')}</div></section>`;
-    document.title = `${__t('Cue cards', 'ඉඟි කාඩ්පත්', "நினைவூட்டல் அட்டைகள்")} – EduLab OL Maths`;
+    document.title = `${__t('Cue cards', 'ඉඟි කාඩ්පත්', "நினைவூட்டல் அட்டைகள்")} – EduLab OL`;
   }
 
   /* ---------------- review deck and mixed practice ---------------- */
@@ -1372,12 +1375,12 @@
         <div class="it"><span><b>${__t('Daily goal', 'දෛනික ඉලක්කය', "நாளாந்த இலக்கு")}</b><small>${__t('Sections to practise each day.', 'දිනකට පුහුණු විය යුතු කොටස් ගණන.', "நாள்தோறும் பயிற்சி செய்ய வேண்டிய பகுதிகள்.")}</small></span>${seg('goal', goal, [['1', '1'], ['2', '2'], ['3', '3']])}</div></div>
       </section>
       <section class="card set mt">
-        <div class="it"><span><b>${__t('Install the app', 'යෙදුම ස්ථාපනය කරන්න', "செயலியை நிறுவுக")}</b><small>${OL.pwa && OL.pwa.standalone() ? __t('Installed. It works without the internet.', 'ස්ථාපනය කර ඇත. අන්තර්ජාලය නොමැතිවද ක්‍රියා කරයි.', "நிறுவப்பட்டுள்ளது. இணையம் இல்லாமலும் இயங்கும்.") : __t('Add EduLab OL Maths to your home screen and use it offline (Android, iPhone, computer).', 'EduLab OL Maths මුල් තිරයට එක් කර අන්තර්ජාලය නොමැතිව භාවිත කරන්න (Android, iPhone, පරිගණක).', "EduLab OL Maths ஐ முகப்புத் திரையில் சேர்த்து இணையம் இல்லாமல் பயன்படுத்துக (Android, iPhone, கணினி).")}</small></span>${canI ? `<button type="button" class="btn pri sm" id="sInst">${__t('Install', 'ස්ථාපනය', "நிறுவுக")}</button>` : ''}</div>
+        <div class="it"><span><b>${__t('Install the app', 'යෙදුම ස්ථාපනය කරන්න', "செயலியை நிறுவுக")}</b><small>${OL.pwa && OL.pwa.standalone() ? __t('Installed. It works without the internet.', 'ස්ථාපනය කර ඇත. අන්තර්ජාලය නොමැතිවද ක්‍රියා කරයි.', "நிறுவப்பட்டுள்ளது. இணையம் இல்லாமலும் இயங்கும்.") : __t('Add EduLab OL to your home screen and use it offline (Android, iPhone, computer).', 'EduLab OL මුල් තිරයට එක් කර අන්තර්ජාලය නොමැතිව භාවිත කරන්න (Android, iPhone, පරිගණක).')}</small></span>${canI ? `<button type="button" class="btn pri sm" id="sInst">${__t('Install', 'ස්ථාපනය', "நிறுவுக")}</button>` : ''}</div>
         <div class="it"><span><b>${__t('Introduction', 'හැඳින්වීම', "அறிமுகம்")}</b><small>${__t('See the welcome screens again.', 'පිළිගැනීමේ තිර නැවත බලන්න.', "வரவேற்புத் திரைகளை மீண்டும் பார்க்க.")}</small></span><button type="button" class="btn sm" id="sIntro">${__t('Show', 'පෙන්වන්න', "காட்டுக")}</button></div>
         <div class="it"><span><b>${__t('Clear my progress', 'මගේ ප්‍රගතිය මකන්න', "எனது முன்னேற்றத்தை அழிக்க")}</b><small>${__t(`Deletes Grade ${GN} scores, examples watched and review cards on this device. This cannot be undone.`, `මෙම උපාංගයේ ${GN} ශ්‍රේණියේ ලකුණු, නැරඹූ උදාහරණ සහ පුනරීක්ෂණ කාඩ්පත් මකා දමයි. මෙය ආපසු හැරවිය නොහැක.`, `இச்சாதனத்திலுள்ள தரம் ${GN} புள்ளிகள், பார்த்த உதாரணங்கள், மீட்டல் அட்டைகள் ஆகியவற்றை அழிக்கும். இதனை மீளப்பெற முடியாது.`)}</small></span><button type="button" class="btn sm danger" id="sReset">${__t('Clear', 'මකන්න', "அழிக்க")}</button></div>
       </section>
       <section class="card mt"><div class="h3">${__t('About', 'පිළිබඳව', "பற்றி")}</div>
-        <p class="sub">${__t('EduLab OL Maths follows the Sri Lankan GCE O/L mathematics syllabus for Grades 10 and 11. Lessons, examples and questions are written for this app; they are not copied from the textbooks or past papers. Your progress is stored only on this device.', 'EduLab OL Maths 10 සහ 11 ශ්‍රේණි සඳහා ශ්‍රී ලංකා අ.පො.ස. සාමාන්‍ය පෙළ ගණිත විෂය නිර්දේශය අනුගමනය කරයි. පාඩම්, උදාහරණ සහ ප්‍රශ්න මෙම යෙදුම සඳහා ලියා ඇත; ඒවා පෙළපොත්වලින් හෝ පසුගිය ප්‍රශ්න පත්‍රවලින් පිටපත් කර නැත. ඔබේ ප්‍රගතිය සුරැකෙන්නේ මෙම උපාංගයේ පමණි.', "EduLab OL Maths தரம் 10, 11 இற்கான இலங்கை க.பொ.த. சாதாரண தரக் கணிதப் பாடத்திட்டத்தைப் பின்பற்றுகிறது. பாடங்கள், உதாரணங்கள், வினாக்கள் இச்செயலிக்காக எழுதப்பட்டவை; அவை பாடநூல்களிலிருந்தோ கடந்தகால வினாத்தாள்களிலிருந்தோ பிரதி செய்யப்படவில்லை. உங்கள் முன்னேற்றம் இச்சாதனத்தில் மாத்திரமே சேமிக்கப்படும்.")}</p>
+        <p class="sub">${__t('EduLab OL follows the Sri Lankan GCE O/L mathematics and science syllabuses for Grades 10 and 11. Lessons, examples, practicals and questions are written for this app; they are not copied from the textbooks or past papers. Your progress is stored only on this device.', 'EduLab OL 10 සහ 11 ශ්‍රේණි සඳහා ශ්‍රී ලංකා අ.පො.ස. සාමාන්‍ය පෙළ ගණිත සහ විද්‍යා විෂය නිර්දේශ අනුගමනය කරයි. පාඩම්, උදාහරණ, ප්‍රායෝගික සහ ප්‍රශ්න මෙම යෙදුම සඳහා ලියා ඇත; ඒවා පෙළපොත්වලින් හෝ පසුගිය ප්‍රශ්න පත්‍රවලින් පිටපත් කර නැත. ඔබේ ප්‍රගතිය සුරැකෙන්නේ මෙම උපාංගයේ පමණි.')}</p>
         <p class="sub">${__t('Tamil text without a translation yet is shown in English.', 'තවම පරිවර්තනය නොකළ දෙමළ පෙළ ඉංග්‍රීසියෙන් පෙන්වයි.', "இன்னும் மொழிபெயர்க்கப்படாத தமிழ் உரை ஆங்கிலத்தில் காட்டப்படும்.")}</p></section>
       ${tnote()}`;
     page.querySelectorAll('[data-set]').forEach(sg => sg.querySelectorAll('button').forEach(b => b.onclick = () => {

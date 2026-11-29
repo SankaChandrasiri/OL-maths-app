@@ -126,7 +126,7 @@
        L px py tx ty text           label with a leader line from the point (px,py)
        d path colour [seconds]      a dot that travels along the path (flows) */
   SCENES.draw = (svg, p, ctx) => {
-    const groups = [], items = p.items || [];
+    const groups = [], flat = a => a.flatMap(x => Array.isArray(x) && Array.isArray(x[0]) ? flat(x) : [x]), items = flat(p.items || []);   // AP helpers return nested lists
     const stroke = p.stroke || 'var(--ink)';
     items.forEach(it => {
       const [st, kind, ...a] = it;
