@@ -46,6 +46,23 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 2.1: worked examples step by step, phone-sized cue cards, a new layout
+
+Changes based on learning research (worked and faded examples, retrieval practice, spacing and interleaving) and on how popular study apps are laid out.
+
+- **Maths worked examples, one explained step at a time.** Each line of working is its own card with:
+  - what we do in this step;
+  - the line before, then the new line with the changed part highlighted;
+  - the kind of step (set up, substitute, calculate, rearrange, answer) and a "Why does this work?" note.
+  Long lines such as `A = B = C` are split into two steps. Easy examples are fully worked. Medium examples ask the student to think of the next step before showing it. Hard examples leave the last step for the student to try, then check. "See the whole solution" shows every step together. The step buttons stay in the same place above the bottom bar.
+- **Cue cards fit the phone screen.** The card fills the space between the header and the bottom bar, long text scrolls inside the card, and the rating buttons are always in view. Cards turn over in 3D, fly off when swiped, and the next card rises from the stack. Maths and Science use the same deck. Calm mode and reduced motion switch the movement off.
+- **The same five places in Maths and Science: Home · Learn · Practice · Ask · Progress.**
+  - **Home** shows "Today's plan": 1. Remember (cue cards and mistakes that are due), 2. Learn (the next lesson), 3. Mix it up.
+  - **Practice** gathers everything for revision: today's mixed practice, cue cards, saved mistakes, past papers, the study planner, short notes, and (in Science) practicals and 3D models.
+  - **Today's mixed practice** is a short daily set of questions from different sections you have studied, never the same section twice in a row, with weaker sections chosen more often. In Maths it also brings back mistakes that are due.
+  - Science now has its own **Progress** page.
+- The header fits small phones (360 px) without hiding the language buttons.
+
 ## Version 2.0: Science, 3D models, practicals, short notes and an offline helper
 
 - **Science for Grades 10 and 11.** A **Maths / Science** switch in the top bar. Science follows the national syllabus chapter by chapter (Grade 10 chapters 1–20, Grade 11 chapters 1–15) in English, Sinhala and Tamil. All explanations, questions and diagrams are written for this app; the government textbooks were used only as the syllabus.
