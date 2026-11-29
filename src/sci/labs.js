@@ -121,6 +121,7 @@
     const out = l.f ? new Function('v', 'return ' + l.f + ';') : () => 0;
     $('#rec').onclick = () => {
       const v = readings(); v.out = out(v);
+      l.cols.forEach(c => { if (c[3]) v[c[0]] = new Function('v', 'return ' + c[3] + ';')(v); });   // worked-out columns
       if (rows.some(r => l.cols.every(c => r[c[0]] === v[c[0]]))) return S.toast(__t('You already recorded this one. Change a control first.', 'මෙය දැනටමත් සටහන් කර ඇත. පළමුව පාලකයක් වෙනස් කරන්න.', 'இதை ஏற்கனவே பதிவுசெய்துள்ளீர்கள். முதலில் ஒரு கட்டுப்பாட்டை மாற்றவும்.'));
       rows.push(v);
       $('#rows').innerHTML = rows.map(r => `<tr>${l.cols.map(c => `<td>${S.anim.fmt(r[c[0]], c[2] == null ? 2 : c[2])}</td>`).join('')}</tr>`).join('');
