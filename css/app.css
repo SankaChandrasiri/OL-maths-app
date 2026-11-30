@@ -1087,3 +1087,64 @@ ol.tline b{display:block;color:var(--brand);font-size:13.5px}ol.tline span{font-
 .txtex .math,.txtex .stp-line,.txtex .stp-prev{font-family:inherit;white-space:normal;text-align:left;font-size:15.5px;line-height:1.5}
 .txtex .stp-line{font-weight:600}
 .t3-lab{white-space:normal;max-width:132px;line-height:1.25}
+
+/* ===== v3.1 motion system (research: Material 3 tokens, View Transitions, WCAG 2.2) ===== */
+:root{
+  --dur-1:120ms; --dur-2:200ms; --dur-3:300ms; --dur-4:450ms;
+  --ease-std:cubic-bezier(.2,0,0,1); --ease-dec:cubic-bezier(.05,.7,.1,1); --ease-acc:cubic-bezier(.3,0,.8,.15);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+}
+@supports (transition-timing-function:linear(0,1)){
+  :root{--spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1)}
+}
+/* Screen changes: persistent chrome stays put, only the page moves */
+.top{view-transition-name:topbar}
+.tabbar{view-transition-name:tabbar}
+.side{view-transition-name:sidenav}
+#page{view-transition-name:page}
+html.vt .page.enter,html.vt .page.enter.from-l,html.vt .page.enter.from-r{animation:none}
+::view-transition-group(page){animation-duration:var(--dur-3);animation-timing-function:var(--ease-std)}
+::view-transition-old(page){animation:vtOut var(--dur-2) var(--ease-acc) both}
+::view-transition-new(page){animation:vtIn var(--dur-3) var(--ease-dec) both}
+html.vt-fwd::view-transition-old(page){animation-name:vtOutL}
+html.vt-fwd::view-transition-new(page){animation-name:vtInR}
+html.vt-back::view-transition-old(page){animation-name:vtOutR}
+html.vt-back::view-transition-new(page){animation-name:vtInL}
+::view-transition-old(root),::view-transition-new(root){animation-duration:var(--dur-2)}
+@keyframes vtOut{to{opacity:0;transform:scale(.985)}}
+@keyframes vtIn{from{opacity:0;transform:translateY(10px)}}
+@keyframes vtOutL{to{opacity:0;transform:translateX(-28px)}}
+@keyframes vtInR{from{opacity:0;transform:translateX(36px)}}
+@keyframes vtOutR{to{opacity:0;transform:translateX(28px)}}
+@keyframes vtInL{from{opacity:0;transform:translateX(-36px)}}
+
+/* Micro-interactions: answers, buttons, progress */
+.btn:active,.opt:active:not(:disabled),.ib:active,.sjcard:active{transform:scale(.97)}
+.opt.right{animation:okPop var(--dur-4) var(--spring)}
+.opt.right .k{animation:okTick var(--dur-4) var(--spring)}
+@keyframes okPop{0%{transform:scale(1)}40%{transform:scale(1.025)}100%{transform:scale(1)}}
+@keyframes okTick{0%{transform:scale(.6)}100%{transform:scale(1)}}
+.fb{animation:fbIn var(--dur-3) var(--ease-dec)}
+@keyframes fbIn{from{opacity:0;transform:translateY(6px)}}
+@property --p{syntax:'<number>';inherits:false;initial-value:0}
+.pring{animation:ringIn .9s var(--ease-dec) both}
+@keyframes ringIn{from{--p:0}}
+.bar i{animation:barIn .8s var(--ease-dec) both}
+@keyframes barIn{from{width:0}}
+.sjcard,.rbox,.card{transition:transform var(--dur-2) var(--ease-std),box-shadow var(--dur-2) var(--ease-std)}
+@media (hover:hover){.sjcard:hover{transform:translateY(-2px);box-shadow:var(--sh2)}}
+.fx-pop{animation:fxPop var(--dur-4) var(--spring)}
+@keyframes fxPop{0%{transform:scale(.85)}100%{transform:scale(1)}}
+.fx-confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:200}
+
+/* WCAG 2.2: 2.4.11 focus not hidden by the sticky header / tab bar; 2.5.8 target size */
+html{scroll-padding-top:calc(var(--top) + var(--safe-t) + 8px);scroll-padding-bottom:calc(var(--tabh) + var(--safe-b) + 12px)}
+.tabbar a{min-height:48px}
+.btn.sm{min-height:44px}
+.seg button{min-height:44px}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:8px}
+
+@media (prefers-reduced-motion:reduce){
+  html:not(.motion) .pring,html:not(.motion) .bar i{animation:none}
+  html:not(.motion)::view-transition-group(*),html:not(.motion)::view-transition-old(*),html:not(.motion)::view-transition-new(*){animation:none!important}
+}

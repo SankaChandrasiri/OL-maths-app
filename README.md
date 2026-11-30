@@ -46,6 +46,15 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 3.1: more Science practice and smoother motion
+
+- **Science questions**: every one of the 140 Science sections now has at least 5 questions and 3 cue cards (700 questions, 420 cards), written originally from the Grade 10 and 11 syllabus. They live in `src/sci/extra10a.js`, `extra10b.js`, `extra11a.js` and `extra11b.js` and are merged into the sections with `S.more()`.
+- **Screen transitions**: moving between screens uses the View Transitions API. The header, side menu and tab bar stay still while the page slides forward or back. Older WebViews (iOS before 18) get the previous CSS slide instead.
+- **Motion tokens**: durations and easing curves follow Material 3 (standard, emphasized and spring), defined once as CSS custom properties.
+- **Micro-interactions**: a correct answer gives a small spring pop, feedback slides in, progress rings and bars fill when shown, and a short confetti burst marks a perfect quiz or a newly passed section. All motion respects the reduced-motion setting.
+- **Accessibility (WCAG 2.2)**: focused fields are no longer hidden under the sticky header or tab bar, small buttons and segmented controls are at least 44 px tall, and keyboard focus has a clear outline.
+- **Tooling**: `engines.node` is now `>=22.13` (needed by pdfjs-dist 6.5). All packages are at their latest stable versions: Capacitor 8.6.3, three 0.187, pdfjs-dist 6.5.438, esbuild 0.28.2; Android targets API 36.
+
 ## Version 3.0: four subjects, one way of studying
 
 - **Subjects hub.** The app now opens on "Your subjects": Maths, Science, History and English, each with its progress ring, lessons done, cards and mistakes to review, and where to continue. On first use the student ticks the subjects they study. The subject button in the header returns to the hub.

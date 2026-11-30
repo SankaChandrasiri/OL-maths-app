@@ -1,6 +1,6 @@
 {
   "name": "edulab-ol-maths",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "description": "EduLab OL – GCE O/L Mathematics and Science, Grades 10 and 11 (web, Android, iOS)",
   "scripts": {
@@ -25,6 +25,6 @@
     "three": "^0.187.0"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   }
 }

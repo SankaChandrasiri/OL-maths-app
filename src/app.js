@@ -451,6 +451,7 @@
         onAnswer: (q, ok) => { OL.logAnswer(it.id, ok, 't'); if (!ok) OL.addCard(it.id, q); OL.save(); },
         onFinish: (score, ans, hints) => {
           const prevBest = OL.recordTest(it.id, score, hints);
+          if (OL.fx && (score === 10 || (score >= PASS && (prevBest === undefined || prevBest < PASS)))) setTimeout(OL.fx.confetti, 250);
           ring(); buildSide(it.id, $('#search').value); buildTabbar(it.id);
           $('#lbadge').outerHTML = badge(); tabState();
           const wrong = ans.filter(a => !a.ok).length;
@@ -1513,7 +1514,14 @@
   });
   if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').addEventListener) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyLook);
   applyLook();
-  window.addEventListener('hashchange', route);
+  /* screen changes animate with a View Transition where supported (see ui/fx.js) */
+  let lastHash = location.hash;
+  window.addEventListener('hashchange', () => {
+    const was = lastHash; lastHash = location.hash;
+    const depth = h => h.replace('#', '').split('/').filter(Boolean).length;
+    const dir = swipeDir ? (swipeDir === 'left' ? 'fwd' : 'back') : depth(location.hash) > depth(was) ? 'fwd' : depth(location.hash) < depth(was) ? 'back' : '';
+    if (OL.fx && !document.querySelector('.onb')) OL.fx.swap(route, dir); else route();
+  });
   if (OL.pwa) OL.pwa.onChange(() => { const b = $('#instBan'); if (b && !OL.pwa.canInstall()) b.remove(); });
   /* swipe between screens: lesson tabs, planner tabs, or the bottom-bar screens */
   let swipeDir = '';

@@ -137,6 +137,7 @@
       if (timer) { clearInterval(timer); timer = null; }
       const right = picked.filter(x => x && x.ok).length, pc = Math.round(right / qs.length * 100);
       if (mode === 'lesson') S.quiz(opt.sec.id, pc); else if (mode !== 'mist') S.record(R(), pc, mode);
+      if (OL.fx && pc === 100 && qs.length >= 5) setTimeout(OL.fx.confetti, 250);
       if (mode === 'mix') { const P = S.P(); P.mix[R()] = new Date().toDateString(); S.save(); }
       if (paper) qs.forEach((q, i) => { const p = picked[i]; if (q.sid) S.answer(q.sid, !!(p && p.ok)); if (!(p && p.ok) && q.sid) S.addMistake(q.sid, q.raw); });
       const msg = mode === 'mist' ? __t('Mistakes you get right move to a later box. After 5 right answers they leave the list.', 'නිවැරදි කළ වැරදි පසු පෙට්ටියකට යයි. නිවැරදි පිළිතුරු 5 කට පසු ඒවා ලැයිස්තුවෙන් ඉවත් වේ.', 'சரியாக்கிய தவறுகள் அடுத்த பெட்டிக்குச் செல்லும். 5 சரியான விடைகளுக்குப் பின் பட்டியலிலிருந்து நீங்கும்.')

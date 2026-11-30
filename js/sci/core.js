@@ -44,6 +44,8 @@
     units.sort((a, b) => a.g - b.g || a.n - b.n);
     list.sort((a, b) => a.u.g - b.u.g || a.u.n - b.u.n || a.i - b.i);
   }
+  /* more({ sectionId: { q: [...], c: [...] } }) adds questions and cue cards to sections already added */
+  function more(o) { Object.entries(o).forEach(([id, x]) => { const s = byId[id]; if (!s) { console.warn('more: no section', id); return; } s.q = (s.q || []).concat(x.q || []); s.c = (s.c || []).concat(x.c || []); }); }
   const ofGrade = (g, sj) => units.filter(u => String(u.g) === String(g) && u.subj === (sj || cur()));
   const secsOf = (g, sj) => list.filter(s => String(s.u.g) === String(g) && s.u.subj === (sj || cur()));
 
@@ -130,7 +132,7 @@
   }
 
   OL.sci = Object.assign(OL.sci || {}, {
-    T, esc, AREAS, SUB, cur, units, byId, list, add, ofGrade, secsOf, dayKey,
+    T, esc, AREAS, SUB, cur, units, byId, list, add, more, ofGrade, secsOf, dayKey,
     load, save, view, answer, quiz, record, lab, mastery, cueDue, cueRate, cueGap, GAP, weak, merge, touch,
     addMistake, dueMistakes, allMistakes, answerMistake,
     P: () => P || load()
