@@ -55,7 +55,7 @@
         const v = s.split(' = ')[0].trim(), pl = prev.split(' = ')[0];
         if (pl.includes(v) && pl.length > v.length && /[+−\-×÷\d/]/.test(pl.replace(v, ''))) kind = 'solve';
       }
-      const [label, why] = KIND[kind]();
+      const [label, why] = l.lab ? [l.lab, l.why || ''] : KIND[kind]();   // text subjects name their own steps
       let n = l.n || '';
       if (!n) n = kind === 'setup' ? __t('Write down the rule or the facts you will use.', 'භාවිත කරන රීතිය හෝ කරුණු ලියා ගන්න.', 'பயன்படுத்தும் விதியை அல்லது தரவுகளை எழுதுக.')
         : kind === 'calc' ? __t('Simplify the line above.', 'ඉහළ පේළිය සුළු කරන්න.', 'மேலுள்ள வரியைச் சுருக்குக.')
@@ -108,7 +108,7 @@
         <div class="stp-h"><span class="stp-num">${__t('Step', 'පියවර', 'படி')} ${k + 1}/${n}</span><span class="stp-kind">${s.label}</span></div>
         <p class="stp-do">${s.n}</p>
         ${s.prev ? `<div class="stp-prev math">${opts.mathHTML(s.prev)}</div><div class="stp-arrow" aria-hidden="true">↓</div>` : ''}
-        <div class="stp-line math${s.hi ? ' fin' : ''}">${marked(s.m, s.prev, opts.mathHTML)}</div>
+        <div class="stp-line math${s.hi ? ' fin' : ''}">${(opts.noMark ? opts.mathHTML(s.m) : marked(s.m, s.prev, opts.mathHTML))}</div>
         ${s.why ? `<details class="stp-why"${k === 0 ? '' : ''}><summary>${__t('Why does this work?', 'මෙය ක්‍රියා කරන්නේ ඇයි?', 'இது ஏன் சரி?')}</summary><p>${s.why}</p></details>` : ''}
       </article>`;
     };

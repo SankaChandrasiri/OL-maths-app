@@ -46,6 +46,15 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 3.0: four subjects, one way of studying
+
+- **Subjects hub.** The app now opens on "Your subjects": Maths, Science, History and English, each with its progress ring, lessons done, cards and mistakes to review, and where to continue. On first use the student ticks the subjects they study. The subject button in the header returns to the hub.
+- **History (new).** Grades 10 and 11, following the national History syllabus: sources, ancient settlements, Anuradhapura and Polonnaruwa, ancient technology, the Kandyan kingdom, the Renaissance, the Western powers, the Industrial Revolution, British rule and reforms, nationalist movements, independence, world revolutions, the World Wars and the United Nations, and the world after 1945. Timelines, cue cards, questions and "how to write the answer" worked examples. All text is original.
+- **English (new).** Grades 10 and 11: tenses, passive voice, reported speech, conditionals, modals, prepositions and articles, relative clauses, question tags, gerunds and infinitives, linking words, comparison, agreement and punctuation, short notes, chart description, letters, paragraphs and essays, reading and summary. Explanations in Sinhala, Tamil or English; examples in English; step-by-step transformations.
+- **Every subject has the Maths options.** Today's plan, Learn, worked examples (stepper), quizzes, topic tests (10 fresh questions per chapter), saved mistakes in Leitner boxes, a cue-card library (suggested, weak, all, by chapter; Again / Hard / Good / Easy), daily mixed practice, timed model papers (20 or 40 questions) with answer review, short notes, the study planner, and a Progress page with a score chart, areas, study days and weak lessons.
+- **More questions.** Besides the written questions, each lesson's cue cards become multiple-choice questions, and every Science formula gives fresh calculation questions and worked examples with new numbers each time.
+- **3D.** New human body models for Science: heart (double circulation), lungs and breathing, digestive system, kidneys, nephron, eye, neuron, and a flower; linked to the lessons on digestion, respiration, excretion, circulation, coordination, lenses and reproduction. The maths solids moved out of the Science 3D gallery into Maths (Practice → 3D solids), with a new "filling a tank" model for Volume and time.
+
 ## Version 2.1: worked examples step by step, phone-sized cue cards, a new layout
 
 Changes based on learning research (worked and faded examples, retrieval practice, spacing and interleaving) and on how popular study apps are laid out.

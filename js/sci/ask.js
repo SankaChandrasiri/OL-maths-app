@@ -20,7 +20,7 @@
     IDX = [];
     S.list.forEach(s => {
       const txt = [T(s.t), T(s.u.t), ...(s.p || []).map(T), T(s.k), ...(s.w || []).map(w => T(w[0]) + ' ' + T(w[1] || '')), ...(s.c || []).map(c => T(c[0]) + ' ' + T(c[1]))].map(strip).join(' ');
-      IDX.push({ kind: 'sci', s, title: strip(T(s.t)), head: words(T(s.t) + ' ' + (s.w || []).map(w => T(w[0])).join(' ')), body: words(txt), href: `#sci/l/${s.id}`, g: s.u.g });
+      IDX.push({ kind: 'sci', s, title: strip(T(s.t)), head: words(T(s.t) + ' ' + (s.w || []).map(w => T(w[0])).join(' ')), body: words(txt), href: `#${s.u.subj}/l/${s.id}`, g: s.u.g });
     });
     (OL.UG || []).forEach(u => u.subs.forEach((s, i) => {
       const txt = [s.t, u.t, ...(s.b || []), s.k].map(strip).join(' ');
@@ -121,7 +121,7 @@
     const c = calc(q);
     if (c) return { html: `<p><b>${esc(c.title)}</b></p><ol class="csteps">${c.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${c.link ? `<a class="btn sm" href="${c.link}">${esc(c.link.startsWith('#3d') ? L('See it in 3D', '3D වලින් බලන්න', '3D இல் பார்') : L('Open the lesson', 'පාඩම විවෘත කරන්න', 'பாடத்தைத் திற'))}</a>` : ''}` };
     if (/quiz|test me|ප්‍රශ්න අහන්න|வினா கேள்/i.test(lq)) {
-      const hits = search(q.replace(/quiz( me)?( on)?|test me( on)?/i, ''), 3); const pool = (hits.length ? hits.map(h => h.d.s).filter(Boolean) : S.secsOf(window.GRADE || '10')).filter(s => s && (s.q || []).length);
+      const hits = search(q.replace(/quiz( me)?( on)?|test me( on)?/i, ''), 3); const pool = (hits.length ? hits.map(h => h.d.s).filter(Boolean) : S.secsOf(window.GRADE || '10', S.cur())).filter(s => s && (s.q || []).length);
       const s = pool[Math.floor(Math.random() * pool.length)]; if (!s) return null;
       const qq = s.q[Math.floor(Math.random() * s.q.length)];
       return { quiz: { s, qq }, html: `<p><b>${esc(T(s.t))}</b></p><p>${T(qq.q)}</p><div class="opts">${qq.o.map((o, i) => `<button type="button" class="opt" data-qa="${i}" data-ok="${i === (qq.a || 0) ? 1 : 0}">${T(o)}</button>`).join('')}</div>` };
@@ -137,7 +137,7 @@
       const best = pts.map((p, i) => ({ p, i, sc: words(p).filter(w => words(q).includes(w)).length })).sort((a, b) => b.sc - a.sc || a.i - b.i);
       const show = (why || how ? best.slice(0, 3) : best.slice(0, 2).concat(pts.length > 2 ? [] : [])).sort((a, b) => a.i - b.i).map(x => x.p);
       body = `<p><b>${esc(T(s.t))}</b> <small class="sub">${esc(T(s.u.t))}</small></p><ul>${show.map(p => `<li>${p}</li>`).join('')}</ul>${s.k ? `<div class="kbox"><b>${esc(L('Remember', 'මතක තබා ගන්න', 'நினைவில் கொள்க'))}</b><div>${T(s.k)}</div></div>` : ''}
-        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><a class="btn sm pri" href="#sci/l/${s.id}">${esc(L('Open the lesson and animation', 'පාඩම සහ සජීවිකරණය විවෘත කරන්න', 'பாடத்தையும் அசைவூட்டத்தையும் திற'))}</a>${s.m3 ? `<a class="btn sm" href="#sci/l/${s.id}/3d">3D</a>` : ''}${(s.lab || []).length ? `<a class="btn sm" href="#sci/l/${s.id}/lab">${esc(L('Practical', 'ප්‍රායෝගිකය', 'செய்முறை'))}</a>` : ''}</div>`;
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><a class="btn sm pri" href="#${s.u.subj}/l/${s.id}">${esc(L('Open the lesson and animation', 'පාඩම සහ සජීවිකරණය විවෘත කරන්න', 'பாடத்தையும் அசைவூட்டத்தையும் திற'))}</a>${s.m3 ? `<a class="btn sm" href="#sci/l/${s.id}/3d">3D</a>` : ''}${(s.lab || []).length ? `<a class="btn sm" href="#sci/l/${s.id}/lab">${esc(L('Practical', 'ප්‍රායෝගිකය', 'செய்முறை'))}</a>` : ''}</div>`;
     } else {
       const m = top.m;
       body = `<p><b>${esc(strip(m.t))}</b> <small class="sub">${esc(L('Maths', 'ගණිතය', 'கணிதம்'))} · ${esc(strip(top.u.t))}</small></p><ul>${(m.b || []).slice(0, 3).map(p => `<li>${esc(strip(p))}</li>`).join('')}</ul>${m.k ? `<div class="kbox"><b>${esc(L('Rule', 'නීතිය', 'விதி'))}</b><div>${m.k}</div></div>` : ''}<a class="btn sm pri" href="${top.href}">${esc(L('Open the lesson', 'පාඩම විවෘත කරන්න', 'பாடத்தைத் திற'))}</a>${OL.sci.three.mathsModel(String(top.g), top.id) ? ` <a class="btn sm" href="#3d/${OL.sci.three.mathsModel(String(top.g), top.id)}">3D</a>` : ''}`;
@@ -149,7 +149,7 @@
   function page(pg, arg) {
     const ctx = arg && S.byId[arg] ? S.byId[arg] : null;
     pg.innerHTML = `<h1 class="title">${esc(L('Ask EduLab', 'EduLab ගෙන් අසන්න', 'EduLab இடம் கேள்'))}</h1>
-      <p class="sub">${esc(L('This study helper runs on your phone, even offline. It answers from the app’s Maths and Science lessons and works out calculations step by step. It is not a general AI, and it can be wrong: check with your textbook and teacher.', 'මෙම අධ්‍යයන සහායකය අන්තර්ජාලය නොමැතිව වුවද ඔබේ දුරකථනයේ ක්‍රියා කරයි. එය යෙදුමේ ගණිත සහ විද්‍යා පාඩම්වලින් පිළිතුරු දෙන අතර ගණනය කිරීම් පියවරෙන් පියවර කරයි. එය සාමාන්‍ය කෘත්‍රිම බුද්ධියක් නොවන අතර වැරදි විය හැකිය: ඔබේ පෙළපොත සහ ගුරුවරයා සමඟ පරීක්ෂා කරන්න.', 'இந்தக் கற்றல் உதவியாளர் இணையம் இன்றியும் உங்கள் தொலைபேசியில் இயங்கும். இது செயலியின் கணித, விஞ்ஞானப் பாடங்களிலிருந்து விடையளித்து, கணிப்புகளைப் படிப்படியாகச் செய்யும். இது பொதுவான செயற்கை நுண்ணறிவு அல்ல; தவறலாம்: உங்கள் பாடநூல், ஆசிரியருடன் சரிபார்க்கவும்.'))}</p>
+      <p class="sub">${esc(L('This study helper runs on your phone, even offline. It answers from the app’s Maths, Science, History and English lessons and works out calculations step by step. It is not a general AI, and it can be wrong: check with your textbook and teacher.', 'මෙම අධ්‍යයන සහායකය අන්තර්ජාලය නොමැතිව වුවද ඔබේ දුරකථනයේ ක්‍රියා කරයි. එය යෙදුමේ ගණිත, විද්‍යා, ඉතිහාස සහ ඉංග්‍රීසි පාඩම්වලින් පිළිතුරු දෙන අතර ගණනය කිරීම් පියවරෙන් පියවර කරයි. එය සාමාන්‍ය කෘත්‍රිම බුද්ධියක් නොවන අතර වැරදි විය හැකිය: ඔබේ පෙළපොත සහ ගුරුවරයා සමඟ පරීක්ෂා කරන්න.', 'இந்தக் கற்றல் உதவியாளர் இணையம் இன்றியும் உங்கள் தொலைபேசியில் இயங்கும். இது செயலியின் கணித, விஞ்ஞான, வரலாறு, ஆங்கிலப் பாடங்களிலிருந்து விடையளித்து, கணிப்புகளைப் படிப்படியாகச் செய்யும். இது பொதுவான செயற்கை நுண்ணறிவு அல்ல; தவறலாம்: உங்கள் பாடநூல், ஆசிரியருடன் சரிபார்க்கவும்.'))}</p>
       <div class="chat" id="chat" aria-live="polite"></div>
       <div class="chips" id="chips"></div>
       <form class="cform" id="cform"><input id="cin" autocomplete="off" placeholder="${esc(L('Ask a question or type a calculation…', 'ප්‍රශ්නයක් අසන්න හෝ ගණනයක් ටයිප් කරන්න…', 'கேள்வி கேளுங்கள் அல்லது கணிப்பைத் தட்டச்சு செய்யுங்கள்…'))}" aria-label="${esc(L('Your question', 'ඔබේ ප්‍රශ්නය', 'உங்கள் கேள்வி'))}"><button class="btn pri" type="submit">${esc(L('Ask', 'අසන්න', 'கேள்'))}</button></form>`;

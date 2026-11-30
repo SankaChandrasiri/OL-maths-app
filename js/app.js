@@ -27,6 +27,8 @@
     cards: '<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3"/><path d="M7 12h5M7 16h3"/>',
     ask: '<path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/>',
     notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/>',
+    subjects: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    '3d': '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
   };
   const icon = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
@@ -34,6 +36,7 @@
   const L = {
     home: () => __t('Home', 'මුල් පිටුව', "முகப்பு"), topics: () => __t('Learn', 'ඉගෙනීම', 'கற்க'), review: () => __t('Practice', 'පුහුණුව', 'பயிற்சி'),
     ask: () => __t('Ask', 'අසන්න', 'கேள்'), notes: () => __t('Short notes', 'කෙටි සටහන්', 'சுருக்கக் குறிப்புகள்'),
+    subjects: () => __t('All subjects', 'සියලු විෂයයන්', 'எல்லாப் பாடங்களும்'), '3d': () => __t('3D solids', '3D ඝන වස්තු', '3D திண்மங்கள்'),
     progress: () => __t('Progress', 'ප්‍රගතිය', "முன்னேற்றம்"), settings: () => __t('Settings', 'සැකසීම්', "அமைப்புகள்"),
     cards: () => __t('Cards', 'කාඩ්පත්', 'அட்டைகள்'),
     plan: () => __t('Study planner', 'අධ්‍යයන සැලසුම', 'கற்றல் திட்டமிடல்'),
@@ -51,9 +54,10 @@
     lg.onclick = e => { e.preventDefault(); e.stopPropagation(); logoMenu(); };
     lg.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); logoMenu(); } };
     $('#brandT').textContent = 'EduLab OL';
-    const sci = OL.get('ol-subj', 'maths') === 'sci';
-    $('#brandS').textContent = (sci ? __t('Science', 'විද්‍යාව', 'விஞ்ஞானம்') : __t('Maths', 'ගණිතය', 'கணிதம்')) + ' · ' + __t(`Grade ${GN}`, `${GN} ශ්‍රේණිය`, `தரம் ${GN}`);
-    document.querySelectorAll('.ssel button').forEach(b => { const on = b.dataset.s === (sci ? 'sci' : 'maths'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = b.dataset.s === 'sci' ? __t('Science', 'විද්‍යාව', 'விஞ்ஞானம்') : __t('Maths', 'ගණිතය', 'கணிதம்'); b.onclick = () => setSubj(b.dataset.s); });
+    const sj = SUBJ(), si = OL.sci && sj !== 'maths' ? OL.sci.SUB[sj] : null, sname = si ? OL.sci.T(si.t) : __t('Maths', 'ගණිතය', 'கணிதம்');
+    $('#brandS').textContent = sname + ' · ' + __t(`Grade ${GN}`, `${GN} ශ්‍රේණිය`, `தரம் ${GN}`);
+    $('#sbIc').textContent = si ? si.ic : '📐'; $('#sbT').textContent = sname;
+    const sb = $('#subjBtn'); sb.style.setProperty('--sc', si ? si.col : '#0F5E6B'); sb.setAttribute('aria-label', __t('Change subject', 'විෂය වෙනස් කරන්න', 'பாடத்தை மாற்றுக') + ': ' + sname); sb.classList.toggle('cur', location.hash === '#subjects');
     $('.brand').setAttribute('aria-label', L.home());
     $('#setBtn').setAttribute('aria-label', L.settings());
     const s = $('#search'); s.placeholder = __t('Search topics…', 'මාතෘකා සොයන්න…', "தலைப்புகளைத் தேடுக…"); s.setAttribute('aria-label', __t('Search topics', 'මාතෘකා සොයන්න', "தலைப்புகளைத் தேடுக"));
@@ -77,7 +81,7 @@
   }
   function buildSide(curId, filter = '') {
     const f = filter.trim().toLowerCase(), cur = navCur(curId), due = OL.dueCards().length;
-    let h = `<div class="nav1">${[...NAV, 'cards', 'papers', 'plan', 'notes', 'settings'].filter(k => k !== 'topics').map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}">${icon(k, 19)}${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}${k === 'cards' && cueDueN() ? `<span class="cnt">${cueDueN()}</span>` : ''}</a>`).join('')}</div>`;
+    let h = `<div class="nav1">${['subjects', ...NAV, 'cards', 'papers', '3d', 'plan', 'notes', 'settings'].filter(k => k !== 'topics').map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}">${icon(k, 19)}${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}${k === 'cards' && cueDueN() ? `<span class="cnt">${cueDueN()}</span>` : ''}</a>`).join('')}</div>`;
     PARTS.forEach(part => {
       let block = '';
       UG.filter(u => u.part === part).forEach(u => {
@@ -1290,6 +1294,7 @@
         <a href="#papers">${icon('papers', 22)}<span><b>${L.papers()}</b><small>${__t('Past papers and timed tests', 'පසුගිය ප්‍රශ්න පත්‍ර සහ කාලය සහිත පරීක්ෂණ', 'கடந்த வினாத்தாள்களும் நேர வரம்புத் தேர்வுகளும்')}</small></span></a>
         <a href="#cards">${icon('cards', 22)}<span><b>${__t('Cue cards', 'ඉඟි කාඩ්පත්', "நினைவூட்டல் அட்டைகள்")}</b><small>${__t('Every key rule, by unit', 'සියලු මූලික රීති, පාඩම අනුව', 'அனைத்து முக்கிய விதிகளும், அலகு வாரியாக')}</small></span></a>
         <a href="#notes">${icon('notes', 22)}<span><b>${L.notes()}</b><small>${__t('Make revision notes to print', 'මුද්‍රණය සඳහා පුනරීක්ෂණ සටහන් සාදන්න', 'அச்சிட மீள்பார்வைக் குறிப்புகள்')}</small></span></a>
+        <a href="#3d">${icon('3d', 22)}<span><b>${L['3d']()}</b><small>${__t('Turn solids and watch them fill', 'ඝන වස්තු කරකවා පිරෙන අයුරු බලන්න', 'திண்மங்களைச் சுழற்றி நிரம்புவதைப் பாருங்கள்')}</small></span></a>
         <a href="#plan">${icon('plan', 22)}<span><b>${L.plan()}</b><small>${__t('Timetable and exam countdown', 'කාලසටහන සහ විභාග ගණන් කිරීම', 'நேர அட்டவணையும் தேர்வு எண்ணிக்கையும்')}</small></span></a>
       </div>
       <div class="rhero">
@@ -1449,28 +1454,38 @@
   }
 
   /* ---------------- routing ---------------- */
-  const SUBJ = () => OL.get('ol-subj', 'maths') === 'sci' ? 'sci' : 'maths';
-  function setSubj(sj) {
-    OL.set('ol-subj', sj); header();
-    location.hash = sj === 'sci' ? '#sci' : '#home';
-  }
+  /* the subject on screen: maths, or one of the subjects in js/sci (science, history, English) */
+  const SUBJ = () => { const v = OL.get('ol-subj', 'maths'); return v !== 'maths' && OL.sci && OL.sci.SUB[v] ? v : 'maths'; };
+  const subjOf = h => { const k = h.replace('#', '').split('/')[0]; return OL.sci && OL.sci.SUB[k] ? k : null; };
+  const settle = () => { page.classList.remove('enter', 'from-l', 'from-r'); void page.offsetWidth; page.classList.add('enter'); if (swipeDir) page.classList.add(swipeDir === 'left' ? 'from-r' : 'from-l'); swipeDir = ''; window.scrollTo(0, 0); ring(); };
+  const mathsInfo = () => { const n = LIST.filter(x => OL.isDone(x.id)).length; let cont = ''; try { const p = P(), lo = Object.entries(p.viewed).sort((a, b) => b[1] - a[1]).map(e => byId[e[0]]).find(Boolean); if (lo) cont = `${lo.code} ${String(lo.s.t)}`.replace(/<[^>]+>/g, ''); } catch (e) { /* ignore */ } return { done: n, total: LIST.length, due: OL.dueCards().length + cueDueN(), cont }; };
   function route() {
     players.forEach(x => x.destroy()); players = []; mainPlayer = exPlayer = null;
     if (OL.sci) OL.sci.clean();
-    if (SUBJ() === 'sci' && (!location.hash || location.hash === '#home')) { location.replace('#sci'); return; }
+    if (!location.hash || location.hash === '#') { location.replace('#subjects'); return; }
+    if (location.hash === '#subjects' && OL.sci) {
+      OL.sci.hub(page, mathsInfo()); header();
+      if (SUBJ() === 'maths') { buildSide('subjects', $('#search').value); buildTabbar('subjects'); } else { OL.sci.side(side, ''); OL.sci.tabbar(tabbar); }
+      document.querySelectorAll('#tabbar a').forEach(a => a.classList.remove('cur'));
+      settle(); return;
+    }
+    const hs = subjOf(location.hash);
+    if (hs && hs !== SUBJ()) OL.set('ol-subj', hs);
     if (OL.sci && OL.sci.owns(location.hash)) {
-      /* science, short notes, the study chat and 3D models live in js/sci/ */
-      const sj = location.hash.startsWith('#sci') ? 'sci' : SUBJ();
-      if (sj !== SUBJ()) { OL.set('ol-subj', sj); header(); }
-      OL.sci.route(page, location.hash);
-      if (sj === 'sci') { OL.sci.side(side, $('#search').value); OL.sci.tabbar(tabbar); }
+      /* science, history, English, short notes, the study chat and 3D models live in js/sci/ */
+      const sj = SUBJ();
+      OL.sci.route(page, location.hash); header();
+      if (sj !== 'maths') { OL.sci.side(side, $('#search').value); OL.sci.tabbar(tabbar); }
       else { const k = location.hash.replace('#', '').split('/')[0]; buildSide(k, $('#search').value); buildTabbar(k); }
       page.classList.remove('enter', 'from-l', 'from-r'); void page.offsetWidth; page.classList.add('enter'); if (swipeDir) page.classList.add(swipeDir === 'left' ? 'from-r' : 'from-l'); swipeDir = '';
       window.scrollTo(0, 0); ring();
       return;
     }
-    if (SUBJ() === 'sci') { OL.set('ol-subj', 'maths'); header(); }
     const [id, sub] = location.hash.replace('#', '').split('/');
+    /* the planner and settings belong to every subject; any other address here is maths */
+    const shared = id === 'plan' || id === 'settings';
+    if (!shared && SUBJ() !== 'maths') OL.set('ol-subj', 'maths');
+    header();
     if (byId[id]) lesson(byId[id], sub);
     else if (id === 'topics') topics();
     else if (id === 'cards') cardsPage(sub, location.hash.split('/')[2]);
@@ -1480,13 +1495,14 @@
     else if (id === 'progress') progressPage(sub);
     else if (id === 'settings') settings();
     else home();
-    buildSide(id, $('#search').value); buildTabbar(id);
+    if (shared && SUBJ() !== 'maths') { OL.sci.side(side, $('#search').value); OL.sci.tabbar(tabbar); }
+    else { buildSide(id, $('#search').value); buildTabbar(id); }
     page.classList.remove('enter', 'from-l', 'from-r'); void page.offsetWidth; page.classList.add('enter'); if (swipeDir) page.classList.add(swipeDir === 'left' ? 'from-r' : 'from-l'); swipeDir = '';
     if (!(id === 'progress' && sub)) window.scrollTo(0, 0);
     ring();
   }
 
-  $('#search').addEventListener('input', e => { if (SUBJ() === 'sci') { OL.sci.side(side, e.target.value); return; } const cur = location.hash.replace('#', '').split('/')[0]; buildSide(cur, e.target.value); });
+  $('#search').addEventListener('input', e => { if (SUBJ() !== 'maths') { OL.sci.side(side, e.target.value); return; } const cur = location.hash.replace('#', '').split('/')[0]; buildSide(cur, e.target.value); });
   document.addEventListener('keydown', e => {
     if (!mainPlayer || /INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) return;
     const learn = document.querySelector('.panel[data-p=learn]');
@@ -1510,10 +1526,11 @@
       if (bs[k]) { page.classList.remove('nudge-l', 'nudge-r'); void page.offsetWidth; page.classList.add(dir === 'left' ? 'nudge-l' : 'nudge-r'); bs[k].click(); }
       return;
     }
-    if (SUBJ() === 'sci' && OL.sci.owns(location.hash)) {
-      const hh = location.hash.replace('#', ''); if (hh.split('/').length > 2) return;
-      const NS = OL.sci.NAVS, k = NS.indexOf(hh === 'sci/topics' || hh === 'sci/labs' ? hh : hh.split('/')[0]) + (dir === 'left' ? 1 : -1);
-      if (NS[k]) { swipeDir = dir; location.hash = '#' + NS[k]; }
+    if (location.hash === '#subjects') return;
+    if (SUBJ() !== 'maths' && OL.sci.owns(location.hash)) {
+      const hh = location.hash; if (hh.split('/').length > 2) return;
+      const NS = OL.sci.navList(), k = NS.indexOf(hh) + (dir === 'left' ? 1 : -1);
+      if (NS.indexOf(hh) >= 0 && NS[k]) { swipeDir = dir; location.hash = NS[k]; }
       return;
     }
     if (location.hash.split('/').length > 1 && id !== 'progress') return;   // inside a session or test

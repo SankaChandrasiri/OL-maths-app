@@ -50,6 +50,10 @@
     c.clear(); c.sphere(v.r, true);
     return { V: [`V = ⅔πr³`, 2 / 3 * PI * v.r ** 3], A: ['TSA = 3πr²', 3 * PI * v.r * v.r] };
   }, { fill: true }));
+  M.tank = solid(tri('Filling a tank (volume and time)', 'ටැංකියක් පිරවීම (පරිමාව සහ කාලය)', 'தொட்டியை நிரப்புதல் (கனவளவும் நேரமும்)'), c => c.param([['a', 'l', 1, 6, 4], ['b', 'w', 1, 6, 3], ['h', 'h', 1, 6, 2], ['q', tri('flow (units³/min)', 'ගලනය (ඒකක³/මිනි)', 'பாய்ச்சல் (அலகு³/நிமி)'), 1, 8, 4]], v => {
+    c.clear(); c.box(v.a, v.h, v.b); const V = v.a * v.b * v.h;
+    return { V: [`V = ${v.a} × ${v.b} × ${v.h}`, V], A: [T(tri(`time to fill = V ÷ rate = ${V} ÷ ${v.q} (minutes)`, `පිරවීමට කාලය = V ÷ ශීඝ්‍රතාව = ${V} ÷ ${v.q} (මිනිත්තු)`, `நிரப்பும் நேரம் = V ÷ வீதம் = ${V} ÷ ${v.q} (நிமிடம்)`)), V / v.q] };
+  }, { fill: true }));
   M.composite = solid(tri('Cylinder with a cone on top', 'කේතුවක් සහිත සිලින්ඩරය', 'கூம்பு கொண்ட உருளை'), c => c.param([['r', 'r', 0.5, 3, 1.5], ['h', tri('cylinder h', 'සිලින්ඩර h', 'உருளை h'), 1, 6, 4], ['k', tri('cone h', 'කේතු h', 'கூம்பு h'), 1, 4, 2]], v => {
     c.clear(); c.cyl(v.r, v.h); c.cone(v.r, v.k, v.h);
     return { V: [`V = πr²h + ⅓πr²h₂`, PI * v.r * v.r * v.h + PI * v.r * v.r * v.k / 3], A: ['A = πr² + 2πrh + πrl', PI * v.r * v.r + 2 * PI * v.r * v.h + PI * v.r * Math.sqrt(v.r * v.r + v.k * v.k)] };
@@ -108,8 +112,133 @@
     return { info: T(tri('Inside the coil the field is strong and uniform', 'දඟරය තුළ ක්ෂේත්‍රය ප්‍රබල හා ඒකාකාරයි', 'சுருளினுள் புலம் வலிமையானதும் சீரானதும்')) };
   });
 
+
+  /* ---------- human body systems (Grade 10 ch 8, Grade 11 ch 6) ---------- */
+  M.heart = sci(tri('Human heart', 'මිනිස් හදවත', 'மனித இதயம்'), c => {
+    const RA = c.blob(1.0, 0x5c6bc0, [-1.05, 1.0, 0], 1, 0.9, 0.9), RV = c.blob(1.25, 0x3949ab, [-0.75, -0.75, 0.15], 1, 1.15, 0.9);
+    const LA = c.blob(1.0, 0xe57373, [1.05, 1.05, -0.2], 1, 0.9, 0.9), LV = c.blob(1.35, 0xd32f2f, [0.75, -0.85, 0], 1, 1.25, 0.95);
+    [RA, RV, LA, LV].forEach((m, j) => c.pulse(m, j % 2 ? 0.07 : 0.05, 6.5));
+    c.rod([0, -0.2, 0.6], [0, -2.6, 0.2], '#f5f5f5', 0.08);
+    c.tube([[0.4, 0.6, 0.2], [0.5, 2.6, 0.2], [-0.3, 3.4, 0], [-1.2, 3.0, 0], [-1.6, 2.2, -0.3]], 0.38, 0xc62828);
+    c.tube([[-0.4, 0.2, 0.6], [-0.2, 2.2, 0.8], [0.7, 2.7, 0.9], [1.9, 2.5, 0.7]], 0.32, 0x1e88e5);
+    c.tube([[-1.4, 4.2, 0], [-1.4, 2.6, 0], [-1.2, 1.4, 0]], 0.3, 0x283593); c.tube([[-1.3, -3.2, 0], [-1.3, -1.4, 0], [-1.2, 0.5, 0]], 0.3, 0x283593);
+    c.tube([[2.9, 1.6, -0.3], [1.9, 1.4, -0.3], [1.3, 1.2, -0.2]], 0.22, 0xef5350);
+    c.mover([[-1.4, 4.0, 0], [-1.2, 1.0, 0.3], [-0.8, -0.8, 0.6], [-0.3, 2.2, 0.9], [1.9, 2.5, 0.7]], '#1565C0', 0.12, 0.18, 4);
+    c.mover([[2.9, 1.6, -0.1], [1.1, 1.0, 0.3], [0.8, -1.0, 0.6], [0.5, 2.6, 0.5], [-0.3, 3.4, 0.3], [-1.6, 2.2, 0]], '#E53935', 0.12, 0.18, 4);
+    c.label([-2.6, 1.6, 0.8], tri('right atrium', 'දකුණු කර්ණිකාව', 'வலது சோணையறை')); c.label([-2.2, -1.8, 1.1], tri('right ventricle', 'දකුණු කෝෂිකාව', 'வலது இதயவறை'));
+    c.label([2.6, 0.6, 0.6], tri('left atrium', 'වම් කර්ණිකාව', 'இடது சோணையறை')); c.label([1.6, -2.4, 1.2], tri('left ventricle (thickest wall)', 'වම් කෝෂිකාව (ඝනම බිත්තිය)', 'இடது இதயவறை (தடித்த சுவர்)'));
+    c.label([0.2, 3.9, 0], tri('aorta: to the body', 'මහා ධමනිය: දේහයට', 'பெருநாடி: உடலுக்கு')); c.label([2.4, 2.9, 0.8], tri('pulmonary artery: to the lungs', 'පුප්ඵුසීය ධමනිය: පෙණහලුවලට', 'நுரையீரல் நாடி: நுரையீரலுக்கு'));
+    c.label([-2.2, 4.4, 0], tri('vena cava', 'මහා ශිරාව', 'பெருநாளம்')); c.label([3.2, 1.4, -0.3], tri('pulmonary vein', 'පුප්ඵුසීය ශිරාව', 'நுரையீரல் நாளம்'));
+    return { info: T(tri('Blue: blood low in oxygen (right side). Red: blood rich in oxygen (left side). Blood passes the heart twice in one round: double circulation.', 'නිල්: ඔක්සිජන් අඩු රුධිරය (දකුණු පැත්ත). රතු: ඔක්සිජන් බහුල රුධිරය (වම් පැත්ත). එක් වටයකදී රුධිරය හදවත හරහා දෙවරක් යයි: ද්විත්ව සංසරණය.', 'நீலம்: ஒட்சிசன் குறைந்த குருதி (வலப்புறம்). சிவப்பு: ஒட்சிசன் நிறைந்த குருதி (இடப்புறம்). ஒரு சுற்றில் குருதி இதயத்தை இருமுறை கடக்கிறது: இரட்டைச் சுற்றோட்டம்.')) };
+  });
+  M.lungs = sci(tri('Lungs and breathing', 'පෙණහලු සහ ආශ්වාසය', 'நுரையீரலும் சுவாசித்தலும்'), c => {
+    const L = c.blob(1.6, 0xf48fb1, [-1.7, -0.3, 0], 0.85, 1.35, 0.8, 0.45), R = c.blob(1.6, 0xf48fb1, [1.7, -0.3, 0], 0.9, 1.35, 0.8, 0.45);
+    c.tube([[0, 4.2, 0], [0, 2.0, 0]], 0.28, 0xb0bec5);
+    for (let k = 0; k < 6; k++) c.rod([-0.32, 3.8 - k * 0.32, 0], [0.32, 3.8 - k * 0.32, 0], '#eceff1', 0.06);
+    [-1, 1].forEach(sg => {
+      c.tube([[0, 2.0, 0], [sg * 0.9, 1.4, 0], [sg * 1.5, 0.8, 0]], 0.18, 0x90a4ae);
+      [[0.4, 0.3], [-0.2, -0.6], [0.5, -1.2], [-0.4, -1.7]].forEach(([dx, dy], j) => {
+        const e = [sg * (1.6 + dx + 0.6), dy - 0.2, (j % 2 ? 0.3 : -0.3)];
+        c.tube([[sg * 1.5, 0.8, 0], [sg * (1.5 + dx * 0.5), (0.8 + dy) / 2, 0], e], 0.07, 0x78909c);
+        for (let a = 0; a < 5; a++) c.ball('#EC407A', 0.13, [e[0] + Math.cos(a * 1.3) * 0.2, e[1] + Math.sin(a * 1.3) * 0.2, e[2] + 0.1]);
+      });
+    });
+    const D = c.blob(3.4, 0xa1887f, [0, -2.8, 0], 1.1, 0.25, 0.75, 0.6);
+    const y0 = D.position.y; anims.push(t => { const b = Math.sin(t * 1.6); const k = 1 + 0.07 * b; L.scale.set(0.85 * k, 1.35 * k, 0.8 * k); R.scale.set(0.9 * k, 1.35 * k, 0.8 * k); D.position.y = y0 - 0.35 * b; });
+    c.mover([[0, 4.6, 0], [0, 2.0, 0], [-1.5, 0.8, 0], [-2.2, -0.4, 0.3]], '#29B6F6', 0.1, 0.25, 3);
+    c.label([0, 3.2, 0.3], tri('trachea (windpipe), with rings of cartilage', 'ශ්වාසනාලය, කාටිලේජ වළලු සමඟ', 'வாதனாளி, கசியிழைய வளையங்களுடன்')); c.label([1.0, 1.5, 0.2], tri('bronchus', 'ශ්වසනිකාව', 'சுவாசப்பை')); c.label([-2.6, 0.0, 0.3], tri('bronchioles', 'ශ්වාසනිකා', 'சுவாசச் சிறுகுழாய்கள்'));
+    c.label([2.6, -1.7, 0.4], tri('alveoli: gas exchange', 'වායු ගෝණිකා: වායු හුවමාරුව', 'சிற்றறைகள்: வாயுப் பரிமாற்றம்')); c.label([0, -2.8, 0.9], tri('diaphragm', 'මහාප්‍රාචීරය', 'பிரிமென்றகடு'));
+    return { info: T(tri('Breathing in: the diaphragm moves down and the ribs move up and out, the chest gets bigger and air flows in. Breathing out is the reverse.', 'ආශ්වාසය: මහා ප්‍රාචීරය පහළට ද ඉළ ඇට ඉහළට සහ පිටතට ද යයි; පපුව විශාල වී වාතය ඇතුළට ගලයි. ප්‍රශ්වාසය ප්‍රතිවිරුද්ධයි.', 'உட்சுவாசம்: பிரிமென்றகடு கீழிறங்கி விலா எலும்புகள் மேலும் வெளியும் நகர, மார்பு பெரிதாகி வளி உள்ளே வருகிறது. வெளிச்சுவாசம் இதன் மறுதலை.')) };
+  });
+  M.digestive = sci(tri('Digestive system', 'ආහාර ජීර්ණ පද්ධතිය', 'சமிபாட்டுத் தொகுதி'), c => {
+    const path = [[0, 5.2, 0], [0, 3.0, 0], [0.2, 1.6, 0]];
+    c.tube(path, 0.2, 0xef9a9a);
+    const st = c.blob(1.0, 0xe57373, [0.9, 1.0, 0], 1.5, 0.9, 0.8, 0.8); st.rotation.z = -0.4;
+    const liv = c.blob(1.2, 0x8d4b3b, [-1.3, 1.5, 0.2], 1.6, 0.75, 0.8, 0.85); liv.rotation.z = 0.3;
+    c.blob(0.35, 0x66bb6a, [-1.0, 0.8, 0.8], 1, 1.3, 1, 0.9);
+    c.blob(0.5, 0xffcc80, [0.6, 0.15, -0.4], 2.2, 0.5, 0.6, 0.9);
+    const si = []; for (let k = 0; k <= 40; k++) { const a = k * 0.62, r = 0.6 + 0.5 * ((k % 8) / 8); si.push([Math.cos(a) * r, -0.9 - k * 0.055, Math.sin(a) * r * 0.7 + 0.3]); }
+    c.tube([[1.9, 0.7, 0], [1.6, 0.0, 0.2], ...si], 0.16, 0xf8bbd0);
+    const li = [[-0.6, -3.2, 0.3], [-1.9, -3.0, 0], [-2.1, -1.5, 0], [-2.0, 0.1, 0], [-0.5, 0.0, -0.4], [1.8, 0.0, -0.4], [2.1, -1.6, 0], [1.7, -3.3, 0], [0.4, -3.8, 0], [0.2, -4.6, 0]];
+    c.tube(li, 0.3, 0xbcaaa4, 0.85);
+    c.mover([...path, [1.4, 1.1, 0.4], [1.9, 0.7, 0], [1.6, 0.0, 0.2], ...si.filter((p, j) => j % 4 === 0), ...li], '#FFB300', 0.15, 0.04, 2);
+    c.label([0, 3.6, 0.3], tri('oesophagus: peristalsis', 'ආහාර මාර්ගය: ක්‍රමාකුංචනය', 'களம்: குடற்சுற்றசைவு')); c.label([1.6, 1.4, 0.6], tri('stomach: acid and pepsin (protein)', 'ආමාශය: අම්ලය සහ පෙප්සින් (ප්‍රෝටීන)', 'இரைப்பை: அமிலமும் பெப்சினும் (புரதம்)'));
+    c.label([-1.8, 2.1, 0.6], tri('liver: makes bile', 'අක්මාව: පිත නිපදවයි', 'ஈரல்: பித்தம் சுரக்கிறது')); c.label([-1.0, 0.8, 1.1], tri('gall bladder', 'පිත්තාශය', 'பித்தப்பை'));
+    c.label([1.3, 0.15, -0.6], tri('pancreas: enzymes', 'අග්න්‍යාශය: එන්සයිම', 'சதையி: நொதியங்கள்')); c.label([0.3, -1.9, 1.0], tri('small intestine: digestion ends, food absorbed by villi', 'කුඩා අන්ත්‍රය: ජීර්ණය අවසන්, අංකුර මගින් අවශෝෂණය', 'சிறுகுடல்: சமிபாடு முடிந்து சடைமுளைகளால் அகத்துறிஞ்சல்'));
+    c.label([-2.3, -1.5, 0.3], tri('large intestine: water absorbed', 'මහා අන්ත්‍රය: ජලය අවශෝෂණය', 'பெருங்குடல்: நீர் அகத்துறிஞ்சப்படுகிறது'));
+    return { info: T(tri('Follow the yellow food: mouth → oesophagus → stomach → small intestine → large intestine → rectum.', 'කහ ආහාරය අනුගමනය කරන්න: මුඛය → ආහාර මාර්ගය → ආමාශය → කුඩා අන්ත්‍රය → මහා අන්ත්‍රය → ගුද මාර්ගය.', 'மஞ்சள் உணவைப் பின்தொடர்க: வாய் → களம் → இரைப்பை → சிறுகுடல் → பெருங்குடல் → நேர்குடல்.')) };
+  });
+  M.urinary = sci(tri('Kidneys and urinary system', 'වකුගඩු සහ මූත්‍ර පද්ධතිය', 'சிறுநீரகங்களும் சிறுநீர்த் தொகுதியும்'), c => {
+    [-1, 1].forEach(sg => {
+      const k = c.blob(0.9, 0x8e3b46, [sg * 1.7, 1.6, 0], 0.75, 1.3, 0.6, 0.95); k.rotation.z = sg * 0.2;
+      c.tube([[sg * 1.4, 1.0, 0.2], [sg * 1.1, -0.5, 0.3], [sg * 0.5, -2.2, 0.3]], 0.09, 0xfdd835);
+      c.tube([[sg * 0.25, 3.8, -0.4], [sg * 0.3, 1.8, -0.4], [sg * 1.2, 1.7, -0.2]], 0.12, 0xd32f2f);
+      c.tube([[sg * 1.2, 1.4, -0.1], [sg * 0.5, 1.4, -0.6], [sg * 0.55, -1.0, -0.6]], 0.12, 0x3949ab);
+      c.mover([[sg * 1.4, 1.0, 0.2], [sg * 1.1, -0.5, 0.3], [sg * 0.5, -2.2, 0.3]], '#FBC02D', 0.07, 0.3, 3);
+    });
+    c.rod([0.25, 4.2, -0.4], [0.25, -1.2, -0.4], '#d32f2f', 0.16); c.rod([-0.25, 4.2, -0.6], [-0.25, -1.2, -0.6], '#3949ab', 0.17);
+    const b = c.blob(0.8, 0xfff176, [0, -2.7, 0.3], 1.1, 0.85, 0.9, 0.7); c.pulse(b, 0.06, 1.2); c.tube([[0, -3.4, 0.3], [0, -4.4, 0.3]], 0.09, 0xfdd835);
+    c.label([-1.9, 2.8, 0], tri('kidney: filters the blood', 'වකුගඩුව: රුධිරය පෙරයි', 'சிறுநீரகம்: குருதியை வடிக்கிறது')); c.label([0.4, 3.6, -0.3], tri('renal artery (in)', 'වෘක්ක ධමනිය (ඇතුළට)', 'சிறுநீரக நாடி (உள்ளே)'));
+    c.label([-0.7, 0.6, -0.6], tri('renal vein (out)', 'වෘක්ක ශිරාව (පිටතට)', 'சிறுநீரக நாளம் (வெளியே)')); c.label([1.1, -0.6, 0.4], tri('ureter', 'මුත්‍රවාහිනිය', 'சிறுநீர்க்கான்'));
+    c.label([0.9, -2.7, 0.6], tri('urinary bladder', 'මුත්‍රාශය', 'சிறுநீர்ப்பை')); c.label([0, -4.3, 0.4], tri('urethra', 'මුත්‍ර මාර්ගය', 'சிறுநீர்வழி'));
+    return { info: T(tri('Each kidney has about a million nephrons. Open the nephron model to see how urine is made.', 'සෑම වකුගඩුවකම වෘක්කාණු මිලියනයක් පමණ ඇත. මුත්‍රා සෑදෙන ආකාරය බැලීමට වෘක්කාණු ආකෘතිය විවෘත කරන්න.', 'ஒவ்வொரு சிறுநீரகத்திலும் சுமார் ஒரு மில்லியன் சிறுநீரகத்திகள் உள்ளன. சிறுநீர் உருவாவதைக் காண சிறுநீரகத்தி மாதிரியைத் திறக்கவும்.')) };
+  });
+  M.nephron = sci(tri('Nephron', 'වෘක්කාණුව', 'சிறுநீரகத்தி'), c => {
+    const cap = c.blob(0.9, 0xffcdd2, [-2.6, 2.2, 0], 1, 1, 1, 0.35);
+    for (let k = 0; k < 26; k++) { const a = k * 0.9, r = 0.45; c.ball('#C62828', 0.12, [-2.6 + Math.cos(a) * r * Math.sin(k), 2.2 + Math.sin(a) * r, Math.cos(k * 1.7) * r]); }
+    c.tube([[-4.2, 2.6, 0], [-3.2, 2.4, 0], [-2.6, 2.2, 0]], 0.1, 0xc62828); c.tube([[-2.6, 2.2, 0], [-3.0, 3.2, 0], [-4.0, 3.6, 0]], 0.08, 0xd84315);
+    const pct = [[-1.8, 2.0, 0], [-1.2, 2.6, 0.3], [-0.6, 1.9, -0.3], [0, 2.6, 0.3], [0.5, 2.0, -0.2], [0.9, 1.2, 0]];
+    const loop = [[0.9, 1.2, 0], [0.9, -2.6, 0], [1.3, -3.2, 0], [1.7, -2.6, 0], [1.7, 1.0, 0]];
+    const dct = [[1.7, 1.0, 0], [2.2, 1.7, 0.3], [2.7, 1.1, -0.3], [3.1, 1.7, 0.2], [3.5, 1.4, 0]];
+    c.tube(pct, 0.16, 0xffb74d); c.tube(loop, 0.13, 0x4fc3f7); c.tube(dct, 0.15, 0xaed581); c.tube([[3.5, 3.4, 0], [3.5, 1.4, 0], [3.5, -3.8, 0]], 0.22, 0xfff176);
+    c.mover([[-2.6, 2.2, 0], ...pct, ...loop.slice(1), ...dct.slice(1), [3.5, -3.8, 0]], '#F9A825', 0.1, 0.07, 3);
+    c.label([-2.6, 3.3, 0.3], tri("glomerulus in Bowman's capsule: filtration", 'බෝමන් ප්‍රාවරයේ ගුච්ඡිකාව: පෙරීම', 'பௌமனின் உறையில் கலன் கோளம்: வடித்தல்'));
+    c.label([0, 2.8, 0.4], tri('proximal tubule: useful substances reabsorbed', 'ආසන්න නාලිකාව: ප්‍රයෝජනවත් ද්‍රව්‍ය ප්‍රති අවශෝෂණය', 'அண்மை சிறுகுழாய்: பயனுள்ளவை மீள அகத்துறிஞ்சல்'));
+    c.label([1.3, -3.4, 0.3], tri('loop of Henle: water saved', 'හෙන්ලේ පුඩුව: ජලය රැක ගනී', 'ஹென்லியின் தடம்: நீர் சேமிப்பு')); c.label([2.8, 2.0, 0.4], tri('distal tubule', 'දූරස්ථ නාලිකාව', 'சேய்மை சிறுகுழாய்'));
+    c.label([3.6, -3.2, 0.3], tri('collecting duct: urine', 'එකතු කරන නාලය: මුත්‍රා', 'சேகரிப்புக் கான்: சிறுநீர்'));
+    return { info: T(tri('Filtration → selective reabsorption → secretion. What is left in the collecting duct is urine.', 'පෙරීම → වරණීය ප්‍රති අවශෝෂණය → ස්‍රාවය. එකතු කරන නාලයේ ඉතිරි වන්නේ මුත්‍රා ය.', 'வடித்தல் → தேர்ந்து மீள அகத்துறிஞ்சல் → சுரத்தல். சேகரிப்புக் கானில் எஞ்சுவது சிறுநீர்.')) };
+  });
+  M.eye = sci(tri('Human eye', 'මිනිස් ඇස', 'மனிதக் கண்'), c => {
+    c.blob(2.2, 0xfafafa, [0, 0, 0], 1, 1, 1, 0.25);
+    const ret = add(new TH.Mesh(new TH.SphereGeometry(2.05, 40, 24, 0, 2 * PI, 0, PI * 0.62), new TH.MeshStandardMaterial({ color: 0xe57373, side: TH.DoubleSide, transparent: true, opacity: 0.5 }))); ret.rotation.z = PI / 2;
+    c.blob(1.0, 0xb3e5fc, [-1.85, 0, 0], 0.45, 1, 1, 0.45);
+    const lens = c.blob(0.85, 0xfff9c4, [-1.2, 0, 0], 0.42, 1, 1, 0.8);
+    const iris = add(new TH.Mesh(new TH.TorusGeometry(0.75, 0.28, 12, 40), new TH.MeshStandardMaterial({ color: 0x6d4c41 }))); iris.rotation.y = PI / 2; iris.position.x = -1.55;
+    c.tube([[2.0, 0, 0], [3.0, 0.2, 0], [4.0, 0.6, 0]], 0.3, 0xffe082); c.ball('#FFCA28', 0.2, [2.12, 0, 0]);
+    [-0.6, 0, 0.6].forEach(y => c.line([[-6, y * 2.2, 0], [-1.25, y, 0], [2.05, 0, 0]], '#FFA000'));
+    anims.push(t => { const k = 0.42 + 0.12 * (0.5 + 0.5 * Math.sin(t * 0.8)); lens.scale.x = k; });
+    c.label([-2.3, 1.0, 0], tri('cornea', 'ස්වච්ඡ පටලය', 'விழிவெண்படலம்')); c.label([-1.6, 1.2, 0.2], tri('iris and pupil', 'තාරාමණ්ඩලය සහ කනීනිකාව', 'கதிராளியும் கண்மணியும்'));
+    c.label([-1.2, -0.95, 0.2], tri('lens: changes shape to focus', 'කාචය: නාභිගත කිරීමට හැඩය වෙනස් කරයි', 'வில்லை: குவிக்க வடிவம் மாற்றுகிறது')); c.label([1.6, 1.4, 0.3], tri('retina: image forms here', 'දෘෂ්ටි විතානය: ප්‍රතිබිම්බය මෙහි සෑදේ', 'விழித்திரை: விம்பம் இங்கு தோன்றுகிறது'));
+    c.label([2.12, 0, 0.3], tri('yellow spot', 'පීත බින්දුව', 'மஞ்சட்புள்ளி')); c.label([3.6, 0.5, 0.2], tri('optic nerve: to the brain', 'දෘෂ්ටි ස්නායුව: මොළයට', 'பார்வை நரம்பு: மூளைக்கு'));
+    return { info: T(tri('Light is bent by the cornea and lens and focused on the retina. The image is upside down; the brain turns it the right way up.', 'ස්වච්ඡ පටලය හා කාචය මගින් ආලෝකය වර්තනය කර දෘෂ්ටි විතානය මත නාභිගත කරයි. ප්‍රතිබිම්බය උඩු යටිකුරු ය; මොළය එය නිවැරදි කරයි.', 'விழிவெண்படலமும் வில்லையும் ஒளியை முறித்து விழித்திரையில் குவிக்கின்றன. விம்பம் தலைகீழானது; மூளை அதைச் சரியாக்குகிறது.')) };
+  });
+  M.neuron = sci(tri('Neuron (nerve cell)', 'නියුරෝනය (ස්නායු සෛලය)', 'நியூரன் (நரம்புக் கலம்)'), c => {
+    c.blob(0.9, 0xce93d8, [-4, 0, 0], 1, 0.9, 0.9, 0.85); c.ball('#6A1B9A', 0.35, [-4, 0, 0.3]);
+    for (let k = 0; k < 7; k++) { const a = PI * 0.45 + k * PI * 1.1 / 6, e = [-4 + Math.cos(a) * 2.2, Math.sin(a) * 2.2, (k % 2 ? 0.4 : -0.4)]; c.tube([[-4 + Math.cos(a) * 0.8, Math.sin(a) * 0.8, 0], [-4 + Math.cos(a) * 1.5, Math.sin(a) * 1.5, 0], e], 0.07, 0xba68c8); c.tube([e, [e[0] + Math.cos(a + 0.5) * 0.6, e[1] + Math.sin(a + 0.5) * 0.6, e[2]]], 0.04, 0xba68c8); c.tube([e, [e[0] + Math.cos(a - 0.5) * 0.6, e[1] + Math.sin(a - 0.5) * 0.6, e[2]]], 0.04, 0xba68c8); }
+    c.tube([[-3.1, 0, 0], [4.2, 0, 0]], 0.1, 0xab47bc);
+    for (let k = 0; k < 6; k++) { const m = add(new TH.Mesh(new TH.CylinderGeometry(0.28, 0.28, 0.95, 20), new TH.MeshStandardMaterial({ color: 0xfff8e1, roughness: 0.4 }))); m.rotation.z = PI / 2; m.position.x = -2.4 + k * 1.15; }
+    for (let k = 0; k < 4; k++) { const a = -0.6 + k * 0.4, e = [5.2, Math.sin(a) * 1.2, Math.cos(k) * 0.3]; c.tube([[4.2, 0, 0], e], 0.05, 0xab47bc); c.ball('#8E24AA', 0.16, e); }
+    c.mover([[-3.1, 0, 0], [4.2, 0, 0], [5.2, 0, 0]], '#FFEB3B', 0.16, 0.35, 2);
+    c.label([-4, 1.1, 0], tri('cell body with nucleus', 'න්‍යෂ්ටිය සහිත සෛල දේහය', 'கருவுடன் கலவுடல்')); c.label([-5.6, 1.4, 0], tri('dendrites: receive signals', 'ද්‍රැමාකෘතික: සංඥා ලබා ගනී', 'கிளைமுளைகள்: சைகைகளைப் பெறுகின்றன'));
+    c.label([0, 0.5, 0], tri('axon with myelin sheath', 'මයලින් කොපුව සහිත අක්ෂය', 'மயலின் உறையுடன் நரம்புமுளை')); c.label([5.2, 1.0, 0], tri('axon endings: pass the signal on', 'අක්ෂ අග්‍ර: සංඥාව ඉදිරියට යවයි', 'நரம்புமுளை முனைகள்: சைகையைக் கடத்துகின்றன'));
+    return { info: T(tri('The yellow pulse is a nerve impulse. It travels one way: dendrites → cell body → axon → the next neuron or a muscle.', 'කහ ස්පන්දනය ස්නායු ආවේගයකි. එය එක් දිශාවකට යයි: ද්‍රැමාකෘතික → සෛල දේහය → අක්ෂය → ඊළඟ නියුරෝනය හෝ පේශියක්.', 'மஞ்சள் துடிப்பு ஒரு நரம்புக் கணத்தாக்கம். அது ஒரே திசையில் செல்கிறது: கிளைமுளைகள் → கலவுடல் → நரம்புமுளை → அடுத்த நியூரன் அல்லது தசை.')) };
+  });
+  M.flower = sci(tri('Parts of a flower', 'පුෂ්පයක කොටස්', 'பூவின் பகுதிகள்'), c => {
+    c.rod([0, -4, 0], [0, 0, 0], '#558B2F', 0.15); c.blob(0.6, 0x7cb342, [0, 0.1, 0], 1, 0.5, 1, 0.95);
+    for (let k = 0; k < 5; k++) { const a = k / 5 * 2 * PI; const p = c.blob(0.9, 0xf06292, [Math.cos(a) * 1.3, 0.6, Math.sin(a) * 1.3], 1.4, 0.18, 0.75, 0.7); p.rotation.y = -a; p.rotation.z = 0.35; }
+    for (let k = 0; k < 5; k++) { const a = (k + 0.5) / 5 * 2 * PI; const p = c.blob(0.6, 0x689f38, [Math.cos(a) * 0.9, 0.2, Math.sin(a) * 0.9], 1.3, 0.15, 0.6, 0.9); p.rotation.y = -a; p.rotation.z = 0.6; }
+    c.blob(0.4, 0x9ccc65, [0, 0.7, 0], 1, 1.1, 1, 0.95); c.rod([0, 1.1, 0], [0, 2.4, 0], '#AED581', 0.08); c.ball('#C5E1A5', 0.22, [0, 2.5, 0]);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * 2 * PI, e = [Math.cos(a) * 0.65, 1.9, Math.sin(a) * 0.65]; c.rod([Math.cos(a) * 0.3, 0.6, Math.sin(a) * 0.3], e, '#FFF59D', 0.04); c.blob(0.14, 0xffb300, e, 1, 1.6, 1, 1); }
+    for (let k = 0; k < 3; k++) c.ball('#2E7D32', 0.12, [0.12 * Math.cos(k * 2), 0.65, 0.12 * Math.sin(k * 2)]);
+    c.mover([[2.5, 3.5, 0.6], [1.0, 3.0, 0.2], [0, 2.6, 0]], '#FFD54F', 0.06, 0.2, 4);
+    c.label([0, 2.8, 0], tri('stigma: catches pollen', 'කලංකය: පරාග ලබා ගනී', 'சூலகமுடி: மகரந்தத்தைப் பிடிக்கிறது')); c.label([0.3, 1.7, 0.2], tri('style', 'කීලය', 'சூலகத்தண்டு'));
+    c.label([0, 0.7, 0.6], tri('ovary with ovules', 'ඩිම්බ සහිත ඩිම්බකෝෂය', 'சூல்வித்துகளுடன் சூலகம்')); c.label([0.65, 2.1, 0.6], tri('anther (makes pollen) on a filament', 'සූත්‍රිකාව මත පරාගකෝෂය (පරාග සාදයි)', 'இழையில் மகரந்தக்கூடு (மகரந்தம் உருவாக்கும்)'));
+    c.label([1.8, 0.8, 0.8], tri('petal', 'පෙත්ත', 'அல்லி')); c.label([1.0, -0.2, -1.0], tri('sepal', 'බාහිර දලය', 'புல்லி'));
+    return { info: T(tri('Pollination: pollen moves from an anther to a stigma. Fertilisation: the ovule becomes a seed and the ovary becomes a fruit.', 'පරාගණය: පරාග පරාගකෝෂයේ සිට කලංකයට යයි. සංසේචනය: ඩිම්බය බීජයක් ද ඩිම්බකෝෂය ඵලයක් ද වේ.', 'மகரந்தச் சேர்க்கை: மகரந்தம் மகரந்தக்கூட்டிலிருந்து சூலகமுடிக்குச் செல்கிறது. கருக்கட்டல்: சூல்வித்து வித்தாகவும் சூலகம் பழமாகவும் மாறுகிறது.')) };
+  });
+
   /* which 3D model a maths section opens */
-  const MATHS = { '10:u29-1': 'cylinder', '10:u29-2': 'prism', '10:u29-3': 'cylinder', '10:u29-4': 'prism', '11:u4-1': 'pyramid', '11:u4-2': 'cone', '11:u4-3': 'sphere', '11:u5-1': 'pyramid', '11:u5-2': 'cone', '11:u5-3': 'sphere', '11:u5-4': 'composite' };
+  const MATHS = { '10:u29-1': 'cylinder', '10:u29-2': 'prism', '10:u29-3': 'cylinder', '10:u29-4': 'prism', '11:u4-1': 'pyramid', '11:u4-2': 'cone', '11:u4-3': 'sphere', '11:u5-1': 'pyramid', '11:u5-2': 'cone', '11:u5-3': 'sphere', '11:u5-4': 'composite', '10:u22-4': 'tank' };
   const mathsModel = (g, id) => MATHS[`${g}:${id}`] || null;
 
   /* ---------- the viewer ---------- */
@@ -148,6 +277,11 @@
       ring(R, tilt) { const m = add(new TH.Mesh(new TH.TorusGeometry(R, 0.015, 8, 96), new TH.MeshBasicMaterial({ color: 0x90a4ae }))); m.rotation.x = PI / 2 + tilt * 0.3; m.rotation.y = tilt; },
       orbiter(c, r, R, tilt, a0, sp) { const m = ctx.ball(c, r, [R, 0, 0]); anims.push(t => { const a = a0 + t * sp; const p = new TH.Vector3(R * Math.cos(a), R * Math.sin(a), 0); p.applyEuler(new TH.Euler(PI / 2 + tilt * 0.3, tilt, 0)); m.position.copy(p); }); },
       rndBall(R) { let p; do { p = [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1]; } while (Math.hypot(...p) > 1); return p.map(v => v * R); },
+      /* soft organ shape, tube along a curve, a dot travelling along a curve, a beating part */
+      blob(r, c, p, sx = 1, sy = 1, sz = 1, op = 0.85) { const m = add(new TH.Mesh(new TH.SphereGeometry(r, 32, 20), new TH.MeshStandardMaterial({ color: c, transparent: op < 1, opacity: op, roughness: 0.55, depthWrite: op >= 0.6 }))); m.position.set(...p); m.scale.set(sx, sy, sz); return m; },
+      tube(pts, r, c, op = 1) { const cv = new TH.CatmullRomCurve3(pts.map(p => new TH.Vector3(...p))); const m = add(new TH.Mesh(new TH.TubeGeometry(cv, Math.max(24, pts.length * 12), r, 12, false), new TH.MeshStandardMaterial({ color: c, roughness: 0.5, transparent: op < 1, opacity: op }))); m._cv = cv; return m; },
+      mover(pts, c, r = 0.12, sp = 0.15, n = 1) { const cv = new TH.CatmullRomCurve3(pts.map(p => new TH.Vector3(...p))); for (let j = 0; j < n; j++) { const m = ctx.ball(c, r, [0, 0, 0]); anims.push(t => { m.position.copy(cv.getPointAt(((t * sp + j / n) % 1 + 1) % 1)); }); } },
+      pulse(m, amp = 0.08, sp = 6) { const s0 = m.scale.clone(); anims.push(t => { const k = 1 + amp * Math.max(0, Math.sin(t * sp)); m.scale.set(s0.x * k, s0.y * k, s0.z * k); }); },
       label(p, txt) { const el = document.createElement('span'); el.className = 't3-lab'; el.textContent = T(txt); labelsEl.appendChild(el); labels.push({ p: new TH.Vector3(...p), el }); },
       cell(plant) {
         const blob = (r, c, p, sx = 1, sy = 1, sz = 1, op = 0.35) => { const m = add(new TH.Mesh(new TH.SphereGeometry(r, 32, 20), new TH.MeshStandardMaterial({ color: c, transparent: true, opacity: op, roughness: 0.6 }))); m.position.set(...p); m.scale.set(sx, sy, sz); return m; };
@@ -258,10 +392,14 @@
       mount(document.getElementById('t3'), key);
       return;
     }
-    const grp = k => Object.keys(M).filter(x => M[x].kind === k).map(x => `<a class="m3card" href="#3d/${x}"><span>${x === 'atom' ? '⚛️' : x.includes('cell') ? '🧫' : x === 'dna' ? '🧬' : x === 'molecule' || x === 'nacl' ? '🧪' : x === 'solenoid' ? '🧲' : '🔷'}</span><b>${esc(T(M[x].t))}</b></a>`).join('');
+    const ICO = { atom: '⚛️', dna: '🧬', molecule: '🧪', nacl: '🧪', solenoid: '🧲', heart: '❤️', lungs: '🫁', digestive: '🍽️', urinary: '🫘', nephron: '🫘', eye: '👁️', neuron: '🧠', flower: '🌸' };
+    const grp = (k, f) => Object.keys(M).filter(x => M[x].kind === k && (!f || f(x))).map(x => `<a class="m3card" href="#3d/${x}"><span>${ICO[x] || (x.includes('cell') ? '🧫' : '🔷')}</span><b>${esc(T(M[x].t))}</b></a>`).join('');
+    const BODY = ['heart', 'lungs', 'digestive', 'urinary', 'nephron', 'eye', 'neuron'];
+    const maths = OL.get ? OL.get('ol-subj', 'maths') === 'maths' : false;
     page.innerHTML = `<h1 class="title">${esc(__t('3D models', '3D ආකෘති', '3D மாதிரிகள்'))}</h1><p class="sub">${esc(__t('Turn them, change their size and watch them fill. Seeing a solid from every side makes volume and surface area much easier.', 'ඒවා කරකවා, ප්‍රමාණය වෙනස් කර, පිරෙන අයුරු බලන්න. ඝන වස්තුවක් සෑම පැත්තකින්ම දැකීමෙන් පරිමාව සහ පෘෂ්ඨ වර්ගඵලය වඩා පහසු වේ.', 'அவற்றைச் சுழற்றி, அளவை மாற்றி, நிரம்புவதைப் பாருங்கள். திண்மத்தை எல்லாப் பக்கங்களிலிருந்தும் பார்ப்பது கனவளவையும் மேற்பரப்பையும் எளிதாக்கும்.'))}</p>
-      <section class="card mt"><div class="h3">${esc(__t('Maths: solids and volume', 'ගණිතය: ඝන වස්තු සහ පරිමාව', 'கணிதம்: திண்மங்களும் கனவளவும்'))}</div><div class="m3grid">${grp('maths')}</div></section>
-      <section class="card mt"><div class="h3">${esc(__t('Science', 'විද්‍යාව', 'விஞ்ஞானம்'))}</div><div class="m3grid">${grp('sci')}</div></section>`;
+      ${maths ? `<section class="card mt"><div class="h3">${esc(__t('Solids, surface area and volume', 'ඝන වස්තු, පෘෂ්ඨ වර්ගඵලය සහ පරිමාව', 'திண்மங்கள், மேற்பரப்பளவு, கனவளவு'))}</div><div class="m3grid">${grp('maths')}</div></section>`
+        : `<section class="card mt"><div class="h3">${esc(__t('Human body systems', 'මිනිස් දේහ පද්ධති', 'மனித உடல் தொகுதிகள்'))}</div><div class="m3grid">${grp('sci', x => BODY.includes(x))}</div></section>
+      <section class="card mt"><div class="h3">${esc(__t('Cells, atoms and molecules', 'සෛල, පරමාණු සහ අණු', 'கலங்கள், அணுக்கள், மூலக்கூறுகள்'))}</div><div class="m3grid">${grp('sci', x => !BODY.includes(x))}</div></section>`}`;
     document.title = `${__t('3D models', '3D ආකෘති', '3D மாதிரிகள்')} – EduLab OL`;
   }
 
