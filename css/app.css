@@ -1155,3 +1155,26 @@ html{scroll-padding-top:calc(var(--top) + var(--safe-t) + 8px);scroll-padding-bo
 .t3-labbtn[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
 .t3-labels .t3-lab{pointer-events:auto;cursor:pointer;transition:opacity var(--dur-2) var(--ease-std)}
 .t3-labels .t3-lab.off,.t3-stage.nolab .t3-lab{opacity:0!important;pointer-events:none}
+
+/* Answer guides for real past papers (answers and working written for the app) */
+.pa-link{margin-left:auto}
+details.pa{border-top:1px solid var(--line);padding:2px 0}
+details.pa:first-of-type{border-top:0}
+details.pa>summary{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none}
+details.pa>summary::-webkit-details-marker{display:none}
+details.pa>summary b{flex:0 0 34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--soft);color:var(--brand);font-size:14px}
+details.pa>summary span{flex:1;min-width:0;font-size:14px}
+details.pa>summary small{color:var(--muted);font-weight:700}
+details.pa>summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform var(--dur-2) var(--ease-std);margin-right:4px}
+details.pa[open]>summary::after{transform:rotate(-135deg)}
+details.pa[open]>.pa-d{display:none}
+.pans{margin:0 0 10px;padding:12px;border-radius:12px;background:var(--soft);animation:fbIn var(--dur-3) var(--ease-dec)}
+details.pa>div,details.pa>ul{margin-left:44px}
+.pa-d{font-size:13px;color:var(--muted);margin-bottom:6px}
+.pa-a{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:6px 0 8px}
+.pa-a span{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--good,#2E9E5B)}
+.pa-a b{font-size:16px;overflow-wrap:anywhere}
+.pa-w{margin:0 0 8px;padding:0 0 0 12px;list-style:none;border-left:3px solid var(--line2);font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+.pa-w li{margin:3px 0;overflow-wrap:anywhere}
+.pa-m{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--muted);padding-bottom:6px}
+.pa-m span:first-child{font-weight:700}

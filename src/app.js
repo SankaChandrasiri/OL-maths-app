@@ -865,7 +865,12 @@
   }
 
   /* rows to fill in for a printed paper: [label, marks] */
-  function rowsFor(src, no) {
+  /* answer guides for real past papers (js/sci/past*.js): answers and working written for the app */
+  const pastOf = (y, no) => OL.past && OL.past[y] && OL.past[y][no] ? OL.past[y][no] : null;
+  const TT = a => Array.isArray(a) ? (LANG === 'si' ? a[1] : LANG === 'ta' ? (a[2] || a[0]) : a[0]) : (a || '');
+  function rowsFor(src, no, y) {
+    const G = src === 'ol' && pastOf(y, no);
+    if (G) return G.items.map(it => ({ n: it.n, max: it.max, t: it.t, got: '' }));
     const R = (p, n, m) => Array.from({ length: n }, (_, i) => ({ n: p + (i + 1), max: m, t: '', got: '' }));
     if (src === 'ol') return no === 1 ? [...R('A', 25, 2), ...R('B', 5, 10)] : [...R('A', 6, 10), ...R('B', 6, 10)];
     return [...R('A', 20, 2), ...R('B', 6, 10)];
@@ -874,13 +879,42 @@
   const bestPaper = (H, key) => { const hs = H.filter(h => h.pkey === key); return hs.length ? hs.reduce((a, b) => b.pc > a.pc ? b : a) : null; };
   const chipRes = h => h ? `<span class="band b${h.band}" title="${h.score}/${h.max}">${h.band}</span>` : '';
   function startPrinted(o) {
-    const H = hGet(), last = H.slice().reverse().find(h => h.pkey === o.pkey && h.tmap), rows = rowsFor(o.src, o.no);
+    const H = hGet(), last = H.slice().reverse().find(h => h.pkey === o.pkey && h.tmap), rows = rowsFor(o.src, o.no, o.y);
     if (last) rows.forEach((r, i) => { if (last.tmap[i]) r.t = last.tmap[i]; });   // topics chosen last time
     pSet(Object.assign({ kind: 'printed', start: Date.now(), paused: 0, pauseAt: 0, phase: 'ready', rows }, o));   // the timer starts when the student is ready
   }
 
+  /* one question of an answer guide: what it tests, the answer, the working, marks and how many got it right */
+  function ansHTML(it) {
+    const g = it.t ? it.t.split(':') : null, U = g && unitsOf(g[0]).find(u => String(u.n) === g[1]);
+    return `<div class="pa-d">${esc(TT(it.d))}</div>
+      <div class="pa-a"><span>${__t('Answer', 'පිළිතුර', 'விடை')}</span><b>${esc(TT(it.a))}</b></div>
+      ${it.w.length ? `<ul class="pa-w">${it.w.map(l => `<li>${esc(TT(l))}</li>`).join('')}</ul>` : ''}
+      <div class="pa-m"><span>${it.max} ${it.max === 1 ? __t('mark', 'ලකුණ', 'புள்ளி') : __t('marks', 'ලකුණු', 'புள்ளிகள்')}</span>${it.pc ? `<span>${__t(`About ${it.pc}% got it right in 2010`, `2010 දී ${it.pc}% ක් පමණ නිවැරදි කළා`, `2010 இல் சுமார் ${it.pc}% சரியாகச் செய்தனர்`)}</span>` : ''}${U ? `<span>${__t('Topic', 'මාතෘකාව', 'தலைப்பு')}: ${esc(gLabel(g[0]))} · ${U.n}. ${esc(strip(U.t))}</span>` : ''}</div>`;
+  }
+  function answersPage(y, no) {
+    const G = pastOf(y, no), P = OL.past && OL.past[y];
+    if (!G) { location.replace('#papers/ol'); return; }
+    const roman = no === 1 ? 'I' : 'II';
+    page.innerHTML = `<div class="crumb"><a href="#papers/ol">${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')}</a></div>
+      <h1 class="title">${__t(`O/L ${y} Paper ${roman}: answers`, `${y} සා/පෙළ ${roman} පත්‍රය: පිළිතුරු`, `${y} சா/த பகுதி ${roman}: விடைகள்`)}</h1>
+      <p class="sub">${__t('Worked answers written for this app. Try each question on your own copy of the paper first, then open its answer.', 'මෙම යෙදුම සඳහා ලියූ විසඳුම්. පළමුව ඔබේ ප්‍රශ්න පත්‍ර පිටපතෙන් ප්‍රශ්නය උත්සාහ කර, පසුව පිළිතුර විවෘත කරන්න.', 'இச்செயலிக்காக எழுதப்பட்ட தீர்வுகள். முதலில் உங்கள் வினாத்தாள் பிரதியில் முயன்று, பின் விடையைத் திறக்க.')}${P && P.note ? ' ' + esc(TT(P.note)) : ''}</p>
+      <div class="seg ptabs mt" role="tablist">${[1, 2].map(k => `<a role="tab" href="#papers/ans/${y}-${k}" class="${k === no ? 'on' : ''}" aria-selected="${k === no}">${k === 1 ? __t('Paper I', 'I පත්‍රය', 'பகுதி I') : __t('Paper II', 'II පත්‍රය', 'பகுதி II')}</a>`).join('')}</div>
+      <div class="row mt" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="paAll">${__t('Show all answers', 'සියලු පිළිතුරු පෙන්වන්න', 'எல்லா விடைகளையும் காட்டு')}</button><button type="button" class="btn sm pri" id="paWrite">⏱ ${__t('Write this paper', 'මෙම ප්‍රශ්න පත්‍රය ලියන්න', 'இவ்வினாத்தாளை எழுதுக')}</button></div>
+      ${['A', 'B'].map(p => { const its = G.items.filter(it => it.n[0] === p); return its.length ? `<section class="card mt"><div class="h3">${p === 'A' ? __t('Part A', 'A කොටස', 'பகுதி A') : __t('Part B', 'B කොටස', 'பகுதி B')}${G.best5 ? ` <small class="sub">· ${__t('answer any 5', 'ඕනෑම 5 කට', 'ஏதாவது 5')}</small>` : ''}</div>
+        ${its.map(it => `<details class="pa"><summary><b>${esc(it.n.slice(1))}</b><span>${esc(TT(it.d))}</span><small>${it.max}</small></summary>${ansHTML(it)}</details>`).join('')}</section>` : ''; }).join('')}`;
+    $('#paAll').onclick = () => { const ds = page.querySelectorAll('details.pa'), open = [...ds].some(d => !d.open); ds.forEach(d => d.open = open); };
+    $('#paWrite').onclick = () => {
+      const cur = pGet();
+      if (cur && cur.phase !== 'done' && !confirm(__t('Abandon the paper in progress and start a new one?', 'දැනට ලියමින් පවතින ප්‍රශ්න පත්‍රය අත්හැර නව එකක් අරඹන්නද?', 'நடைபெறும் வினாத்தாளைக் கைவிட்டு புதியதைத் தொடங்கவா?'))) return;
+      startPrinted({ src: 'ol', y: +y, no, pkey: `ol-${y}-${no}`, mins: G.mins, title: __t(`O/L ${y} past paper – Paper ${roman}`, `${y} සා/පෙළ පසුගිය ප්‍රශ්න පත්‍රය – ${roman} පත්‍රය`, `${y} சா/த கடந்தகால வினாத்தாள் – பகுதி ${roman}`) });
+      warned = {}; location.hash = '#papers/go';
+    };
+  }
+
   function papersPage(sub) {
     if (sub === 'go') return paperRun();
+    if (sub === 'ans') { const m = /^(\d{4})-(\d)$/.exec(location.hash.split('/')[2] || ''); return m ? answersPage(m[1], +m[2]) : (location.hash = '#papers/ol'); }
     const tab = ['ol', 'term', 'model', 'report'].includes(sub) ? sub : 'ol';
     const s = pGet(), H = hGet(), K = KINDS(), today = OL.terms.today(), Y = today.getFullYear();
     const TABS = [['ol', __t('Past papers', 'පසුගිය පත්‍ර', 'கடந்தகாலம்')], ['term', __t('Term tests', 'වාර පරීක්ෂණ', 'தவணை')], ['model', __t('Model', 'ආදර්ශ', 'மாதிரி')], ['report', __t('By topic', 'මාතෘකා', 'தலைப்புகள்')]];
@@ -889,7 +923,7 @@
       const years = []; for (let y = Y - 1; y >= 2010; y--) years.push(y);
       body = `<p class="sub">${__t('Get the real paper for a year from your school or the Department of Examinations (doenets.lk). The app times you while you write it, then you mark each question with the marking scheme and choose its topic. Your topic results update your progress and cue cards.', 'වර්ෂයක සැබෑ ප්‍රශ්න පත්‍රය ඔබේ පාසලෙන් හෝ විභාග දෙපාර්තමේන්තුවෙන් (doenets.lk) ලබා ගන්න. ඔබ එය ලියන අතරතුර යෙදුම කාලය ගණන් කරයි; පසුව ලකුණු දීමේ පටිපාටිය අනුව එක් එක් ප්‍රශ්නය ලකුණු කර එහි මාතෘකාව තෝරන්න. මාතෘකා ප්‍රතිඵල ඔබේ ප්‍රගතිය සහ සංකේත කාඩ් යාවත්කාලීන කරයි.', 'ஒரு ஆண்டின் உண்மையான வினாத்தாளை உங்கள் பாடசாலையிலிருந்து அல்லது பரீட்சைத் திணைக்களத்திலிருந்து (doenets.lk) பெறுக. நீங்கள் எழுதும்போது செயலி நேரத்தைக் கணிக்கும்; பின்னர் புள்ளியிடல் திட்டத்தின்படி ஒவ்வொரு வினாவையும் புள்ளியிட்டு அதன் தலைப்பைத் தெரிவுசெய்க. தலைப்பு முடிவுகள் உங்கள் முன்னேற்றத்தையும் குறிப்பு அட்டைகளையும் புதுப்பிக்கும்.')} <a href="https://www.doenets.lk" target="_blank" rel="noopener">doenets.lk ↗</a></p>
         <div class="yrs">${years.map(y => { const b1 = bestPaper(H, `ol-${y}-1`), b2 = bestPaper(H, `ol-${y}-2`); return `<div class="yr${y < 2015 ? ' old' : ''}"><div class="yh"><b>${y}</b>${y < 2015 ? `<small>${__t('older syllabus', 'පැරණි විෂය නිර්දේශය', 'பழைய பாடத்திட்டம்')}</small>` : ''}</div>
-          <button type="button" class="btn sm" data-pp="${y}" data-no="1">${__t('Paper I', 'I පත්‍රය', 'பகுதி I')} ${chipRes(b1)}</button><button type="button" class="btn sm" data-pp="${y}" data-no="2">${__t('Paper II', 'II පත්‍රය', 'பகுதி II')} ${chipRes(b2)}</button></div>`; }).join('')}</div>
+          <button type="button" class="btn sm" data-pp="${y}" data-no="1">${__t('Paper I', 'I පත්‍රය', 'பகுதி I')} ${chipRes(b1)}</button><button type="button" class="btn sm" data-pp="${y}" data-no="2">${__t('Paper II', 'II පත්‍රය', 'பகுதி II')} ${chipRes(b2)}</button>${pastOf(y, 1) ? `<a class="btn sm ghost pa-link" href="#papers/ans/${y}-1">✓ ${__t('Answers', 'පිළිතුරු', 'விடைகள்')}</a>` : ''}</div>`; }).join('')}</div>
         <p class="pnote">${__t('Paper I: 2 hours. Paper II: 3 hours 10 minutes. Papers from 2010 to 2014 follow the older syllabus and layout: add or remove questions on the marking screen to match your paper. The app does not include the question papers themselves; they belong to the Department of Examinations.', 'I පත්‍රය: පැය 2. II පත්‍රය: පැය 3 විනාඩි 10. 2010 සිට 2014 දක්වා ප්‍රශ්න පත්‍ර පැරණි විෂය නිර්දේශය සහ ආකෘතිය අනුගමනය කරයි: ඔබේ ප්‍රශ්න පත්‍රයට ගැළපෙන සේ ලකුණු තිරයේ ප්‍රශ්න එකතු කරන්න හෝ ඉවත් කරන්න. යෙදුමේ ප්‍රශ්න පත්‍ර ඇතුළත් නැත; ඒවා විභාග දෙපාර්තමේන්තුවට අයත් ය.', 'பகுதி I: 2 மணித்தியாலம். பகுதி II: 3 மணி 10 நிமிடம். 2010 முதல் 2014 வரையான வினாத்தாள்கள் பழைய பாடத்திட்டத்தையும் அமைப்பையும் பின்பற்றுகின்றன: உங்கள் வினாத்தாளுக்கு ஏற்ப புள்ளியிடல் திரையில் வினாக்களைச் சேர்க்க அல்லது நீக்குக. செயலியில் வினாத்தாள்கள் உள்ளடக்கப்படவில்லை; அவை பரீட்சைத் திணைக்களத்திற்கு உரியவை.')}</p>`;
     } else if (tab === 'term') {
       const g = OL.get('ol-tg', String(GN)) === '11' ? '11' : '10', ty = +OL.get('ol-ty', String(Y)) || Y;
@@ -927,7 +961,7 @@
       fn(); warned = {}; location.hash = '#papers/go';
     };
     page.querySelectorAll('[data-pp]').forEach(b => b.onclick = go(() => { const y = +b.dataset.pp, no = +b.dataset.no;
-      startPrinted({ src: 'ol', y, no, pkey: `ol-${y}-${no}`, mins: no === 1 ? 120 : 190, title: __t(`O/L ${y} past paper – Paper ${no === 1 ? 'I' : 'II'}`, `${y} සා/පෙළ පසුගිය ප්‍රශ්න පත්‍රය – ${no === 1 ? 'I' : 'II'} පත්‍රය`, `${y} சா/த கடந்தகால வினாத்தாள் – பகுதி ${no === 1 ? 'I' : 'II'}`) }); }));
+      startPrinted({ src: 'ol', y, no, pkey: `ol-${y}-${no}`, mins: pastOf(y, no) ? pastOf(y, no).mins : no === 1 ? 120 : 190, title: __t(`O/L ${y} past paper – Paper ${no === 1 ? 'I' : 'II'}`, `${y} සා/පෙළ පසුගිය ප්‍රශ්න පත්‍රය – ${no === 1 ? 'I' : 'II'} පත්‍රය`, `${y} சா/த கடந்தகால வினாத்தாள் – பகுதி ${no === 1 ? 'I' : 'II'}`) }); }));
     if (tab === 'ol' && OL.pdf) OL.pdf.keys().then(ks => ks.forEach(k => { const m = /^ol-(\d+)-(\d)$/.exec(k), b = m && page.querySelector(`[data-pp="${m[1]}"][data-no="${m[2]}"]`); if (b) { b.insertAdjacentHTML('afterbegin', '<span aria-hidden="true">📄</span> '); b.title = __t('The paper is on this device', 'ප්‍රශ්න පත්‍රය මෙම උපාංගයේ ඇත', 'வினாத்தாள் இச்சாதனத்தில் உள்ளது'); } }));
     page.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { OL.set('ol-ty', b.dataset.ty); papersPage('term'); });
     page.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => { OL.set('ol-tg', b.dataset.tg); papersPage('term'); });
@@ -996,12 +1030,12 @@
       return;
     }
     if (s.phase === 'enter') {
-      if (!s.rows) { s.src = s.src || 'ol'; s.rows = rowsFor(s.src, s.no || 1); }   // a paper started in an older version
-      const gs = s.src === 'term' ? [s.g] : ['10', '11'], best5 = s.src === 'ol' && s.no === 2;
+      if (!s.rows) { s.src = s.src || 'ol'; s.rows = rowsFor(s.src, s.no || 1, s.y); }   // a paper started in an older version
+      const gs = s.src === 'term' ? [s.g] : ['10', '11'], best5 = s.src === 'ol' && s.no === 2, guide = s.src === 'ol' && pastOf(s.y, s.no);
       const rowsHTML = () => s.rows.map((r, i) => `<div class="erow"><b class="en">${esc(r.n)}</b>
         <select data-et="${i}" aria-label="${__t(`Topic of question ${r.n}`, `${r.n} ප්‍රශ්නයේ මාතෘකාව`, `வினா ${r.n} இன் தலைப்பு`)}"><option value="">${__t('Topic…', 'මාතෘකාව…', 'தலைப்பு…')}</option>${topicOpts(r.t, gs)}</select>
         <span class="em"><input type="number" data-eg="${i}" min="0" max="${r.max}" step="1" inputmode="numeric" value="${r.got}" placeholder="–" aria-label="${__t(`Marks for question ${r.n}`, `${r.n} ප්‍රශ්නයේ ලකුණු`, `வினா ${r.n} இன் புள்ளிகள்`)}"><small>/ ${r.max}</small></span>
-        <button type="button" class="btn sm ghost" data-ex="${i}" aria-label="${__t('Remove', 'ඉවත් කරන්න', 'நீக்குக')}">×</button></div>`).join('');
+        ${guide ? `<button type="button" class="btn sm ghost" data-ans="${i}" aria-expanded="false">${__t('Answer', 'පිළිතුර', 'விடை')}</button>` : `<button type="button" class="btn sm ghost" data-ex="${i}" aria-label="${__t('Remove', 'ඉවත් කරන්න', 'நீக்குக')}">×</button>`}</div>${guide ? `<div class="pans" id="pans${i}" hidden></div>` : ''}`).join('');
       page.innerHTML = `<div class="crumb"><a href="#papers">${__t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')}</a></div>${bar}
         <section class="card mt"><div class="h3">${__t('Mark your paper question by question', 'ඔබේ ප්‍රශ්න පත්‍රය ප්‍රශ්නයෙන් ප්‍රශ්නයට ලකුණු කරන්න', 'உங்கள் வினாத்தாளை வினா வினாவாகப் புள்ளியிடுக')}</div>
           <p class="sub">${__t('Use the official marking scheme or ask your teacher. Choose the topic of each question so the app can find your weak topics. Leave the marks empty for a question you did not attempt.', 'නිල ලකුණු දීමේ පටිපාටිය භාවිත කරන්න, නැතහොත් ගුරුවරයාගෙන් අසන්න. ඔබේ දුර්වල මාතෘකා සොයා ගැනීමට එක් එක් ප්‍රශ්නයේ මාතෘකාව තෝරන්න. ඔබ උත්සාහ නොකළ ප්‍රශ්නයක ලකුණු හිස්ව තබන්න.', 'உத்தியோகபூர்வ புள்ளியிடல் திட்டத்தைப் பயன்படுத்துக அல்லது உங்கள் ஆசிரியரிடம் கேளுங்கள். உங்கள் பலவீனமான தலைப்புகளைக் கண்டறிய ஒவ்வொரு வினாவின் தலைப்பையும் தெரிவுசெய்க. முயற்சிக்காத வினாவின் புள்ளிகளை வெறுமையாக விடுக.')}${best5 ? ' ' + __t('Only your best five in each section count.', 'එක් එක් කොටසේ ඔබේ හොඳම පහ පමණක් ගණන් ගැනේ.', 'ஒவ்வொரு பிரிவிலும் உங்கள் சிறந்த ஐந்து மாத்திரமே கணக்கிடப்படும்.') : ''}</p>
@@ -1021,6 +1055,11 @@
         page.querySelectorAll('[data-et]').forEach(e => e.onchange = () => { s.rows[+e.dataset.et].t = e.value; keep(); });
         page.querySelectorAll('[data-eg]').forEach(e => e.oninput = () => { const r = s.rows[+e.dataset.eg]; r.got = e.value === '' ? '' : Math.max(0, Math.min(r.max, Math.round(+e.value) || 0)); keep(); upd(); });
         page.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { s.rows.splice(+b.dataset.ex, 1); keep(); $('#eRows').innerHTML = rowsHTML(); wire(); upd(); });
+        page.querySelectorAll('[data-ans]').forEach(b => b.onclick = () => {
+          const i = +b.dataset.ans, box = $('#pans' + i), it = guide.items.find(x => x.n === s.rows[i].n), open = box.hidden;
+          if (open && !box.innerHTML && it) box.innerHTML = ansHTML(it);
+          box.hidden = !open; b.setAttribute('aria-expanded', String(open));
+        });
       };
       page.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const m = +b.dataset.add, p = m === 2 ? 'A' : 'B', n = s.rows.filter(r => r.n[0] === p).length + 1; s.rows.push({ n: p + n, max: m, t: '', got: '' }); keep(); $('#eRows').innerHTML = rowsHTML(); wire(); upd(); });
       wire(); upd(); wirePdf();

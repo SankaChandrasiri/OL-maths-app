@@ -46,6 +46,12 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 3.2: 2010 O/L Mathematics answer guide
+
+- **Answers for the 2010 papers**: Papers → Past papers → 2010 → Answers shows every question of Paper I (A1–A30, B1–B5) and Paper II (A1–A6, B7–B12) with the final answer, worked steps, marks, its topic and, where the Department's evaluation report gives it, roughly how many candidates got it right. All answers and working are written for the app (`src/sci/past2010.js`, en/si/ta).
+- **Marking a 2010 paper**: the marking screen now has the real 2010 layout (Paper I: 1-mark and 2-mark questions plus five 10-mark questions; Paper II: best 5 from each part), topics filled in, and an "Answer" button beside every question. Paper II is timed at 2 hours 30 minutes, as in 2010.
+- The question papers themselves are still not bundled (© Department of Examinations); students open their own copy, as before.
+
 ## Version 3.1.1: 3D body models fixed, names can be hidden
 
 - The lungs, eye and neuron 3D models failed to load (their animation and mesh helpers were outside the 3D scene). They now load, and every Biology model was checked in English, Sinhala and Tamil.
