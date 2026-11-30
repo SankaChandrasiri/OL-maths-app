@@ -58,6 +58,8 @@
     if (p.kind === 'term') return `${termName(+p.term)} ${p.y || ''} · ${gName(p.g)} ${SUBJ()[p.subj]}${part}`;
     return `${K} · ${gName(p.g)} ${SUBJ()[p.subj]}${part}`;
   }
+  /* marking points of a written answer: one per line, marks in brackets at the end, e.g. "Correct formula (1)" */
+  const ptsOf = q => String(q.pts || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = /\((\d+)\)\s*$/.exec(l); return { t: m ? l.slice(0, m.index).trim() : l, m: m ? +m[1] : 1 }; });
   const titleOf = p => (p.title || '').trim() || autoTitle(p);
   const marksOf = p => (p.qs || []).reduce((a, q) => a + (+q.m || 0), 0);
 
@@ -208,10 +210,11 @@
   const qHTML = (p, q, i, mode, run) => {
     const mcq = q.type === 'mcq', pick = run && run.ans ? run.ans[q.id] : undefined;
     const right = mcq && pick === +q.ok;
-    const opts = mcq ? `<div class="opts bk-opts">${(q.opts || []).map((o, k) => o === '' ? '' : `<button type="button" class="opt${pick === k ? ' sel' : ''}${mode !== 'write' && k === +q.ok ? ' right' : ''}${mode !== 'write' && pick === k && k !== +q.ok ? ' wrong' : ''}" data-q="${q.id}" data-k="${k}"${mode !== 'write' ? ' disabled' : ''} aria-pressed="${pick === k}"><span class="k">${'ABCDE'[k]}</span><span>${esc(o)}</span></button>`).join('')}</div>` : '';
-    const ansBox = mode === 'write' ? '' : `<div class="bk-ans"><div class="pa-a"><span>${__t('Answer', 'පිළිතුර', 'விடை')}</span>${mcq ? `<b>${'ABCDE'[+q.ok]}. ${esc((q.opts || [])[+q.ok] || '')}</b>` : q.ans ? `<b>${nl(q.ans)}</b>` : ''}</div>
+    const opts = mcq ? `<div class="opts bk-opts">${(q.opts || []).map((o, k) => o === '' ? '' : `<button type="button" class="opt${pick === k ? ' sel' : ''}${mode !== 'write' && k === +q.ok ? ' right' : ''}${mode !== 'write' && pick === k && k !== +q.ok ? ' wrong' : ''}" data-q="${q.id}" data-k="${k}"${mode !== 'write' ? ' disabled' : ''} aria-pressed="${pick === k}"><span class="k">(${k + 1})</span><span>${esc(o)}</span></button>`).join('')}</div>` : '';
+    const ansBox = mode === 'write' ? '' : `<div class="bk-ans"><div class="pa-a"><span>${__t('Answer', 'පිළිතුර', 'விடை')}</span>${mcq ? `<b>(${+q.ok + 1}) ${esc((q.opts || [])[+q.ok] || '')}</b>` : q.ans ? `<b>${nl(q.ans)}</b>` : ''}</div>
       ${q.aimg ? `<div class="bk-img" data-img="${q.id}|a"></div>` : ''}${q.ex ? `<p class="bk-ex">${nl(q.ex)}</p>` : ''}
       ${mode === 'mark' ? (mcq ? `<p class="bk-auto ${right ? 'ok' : 'no'}">${right ? '✓ ' + __t('Correct', 'නිවැරදියි', 'சரி') : pick === undefined ? '– ' + __t('Not answered', 'පිළිතුරු දී නැත', 'விடையளிக்கவில்லை') : '✗ ' + __t('Not correct', 'නිවැරදි නැත', 'சரியல்ல')} · ${right ? q.m : 0}/${q.m}</p>`
+        : ptsOf(q).length ? `<fieldset class="bk-pts"><legend>${__t('Tick each point your answer has', 'ඔබේ පිළිතුරේ ඇති සෑම කරුණක්ම සලකුණු කරන්න', 'உங்கள் விடையிலுள்ள ஒவ்வொரு கருத்தையும் குறிக்க')}</legend>${ptsOf(q).map((pt, j) => `<label><input type="checkbox" data-pt="${q.id}" data-j="${j}"${(run.tick && run.tick[q.id] || []).includes(j) ? ' checked' : ''}><span>${esc(pt.t)}</span><b>${pt.m}</b></label>`).join('')}<small class="sub">${__t('Your marks', 'ඔබේ ලකුණු', 'உங்கள் புள்ளிகள்')}: <b data-ptot="${q.id}">${run.got[q.id] || 0}</b>/${q.m}</small></fieldset>`
         : `<label class="bk-mk">${__t('Your marks', 'ඔබේ ලකුණු', 'உங்கள் புள்ளிகள்')} <input type="number" min="0" max="${q.m}" step="1" inputmode="numeric" data-mk="${q.id}" value="${run.got[q.id] == null ? '' : run.got[q.id]}" placeholder="–"> <small>/ ${q.m}</small></label>`)
         : `<p class="bk-auto">${__t('Marks', 'ලකුණු', 'புள்ளிகள்')}: ${mcq ? (right ? q.m : 0) : (run && run.got[q.id] != null ? run.got[q.id] : '–')}/${q.m}</p>`}
       <small class="sub">${esc(topicName(p.subj, q.topic))}</small></div>`;
@@ -263,6 +266,9 @@
         ${p.qs.map((q, i) => qHTML(p, q, i, 'mark', run)).join('')}
         <button type="button" class="btn pri mt" id="bkSave">${__t('Save result', 'ප්‍රතිඵලය සුරකින්න', 'முடிவைச் சேமிக்க')}</button>`);
       fillImgs(page, p);
+      page.querySelectorAll('[data-pt]').forEach(c => c.onchange = () => { const q = p.qs.find(x => x.id === c.dataset.pt), P = ptsOf(q); run.tick = run.tick || {};
+        run.tick[q.id] = [...page.querySelectorAll(`[data-pt="${q.id}"]`)].filter(x => x.checked).map(x => +x.dataset.j);
+        run.got[q.id] = Math.min(+q.m, run.tick[q.id].reduce((t, j) => t + P[j].m, 0)); save(); page.querySelector(`[data-ptot="${q.id}"]`).textContent = run.got[q.id]; $('#bkTot').textContent = `${total()}/${max}`; });
       page.querySelectorAll('[data-mk]').forEach(e => e.oninput = () => { const q = p.qs.find(x => x.id === e.dataset.mk); run.got[q.id] = e.value === '' ? null : Math.max(0, Math.min(+q.m, Math.round(+e.value) || 0)); save(); $('#bkTot').textContent = `${total()}/${max}`; });
       $('#bkSave').onclick = () => {
         const tp = {}; p.qs.forEach(q => { const g = q.type === 'mcq' ? (run.ans[q.id] === +q.ok ? +q.m : 0) : (+run.got[q.id] || 0); const k = q.topic || ''; tp[k] = tp[k] || [0, 0]; tp[k][0] += g; tp[k][1] += +q.m; });
@@ -339,6 +345,8 @@
       </div>
       <label class="md-wide">${__t('School, province or source', 'පාසල, පළාත හෝ මූලාශ්‍රය', 'பாடசாலை, மாகாணம் அல்லது மூலம்')}<input type="text" data-m="src" value="${esc(p.src)}" placeholder="${__t('e.g. Western Province', 'උදා: බස්නාහිර පළාත', 'உ-ம்: மேல் மாகாணம்')}"></label>
       <label class="md-wide">${__t('Title (leave empty for an automatic title)', 'මාතෘකාව (ස්වයංක්‍රීය මාතෘකාවකට හිස්ව තබන්න)', 'தலைப்பு (தானியங்கித் தலைப்புக்கு வெறுமையாக விடுக)')}<input type="text" data-m="title" value="${esc(p.title)}" placeholder="${esc(autoTitle(p))}"></label>
+      ${(() => { const pr = OL.exams && OL.exams[p.subj] && OL.exams[p.subj][p.part === 'II' ? 2 : p.part === 'I' ? 1 : 0]; if (!pr) return ''; const T = x => Array.isArray(x) ? (window.LANG === 'si' ? x[1] : window.LANG === 'ta' ? x[2] : x[0]) : x;
+        return `<p class="md-fmt"><b>${__t('Real O/L format', 'සැබෑ සා/පෙළ ආකෘතිය', 'உண்மையான சா/த அமைப்பு')}:</b> ${esc(T(pr.d))}${pr.sure ? '' : ` <em>(${__t('not fully confirmed', 'සම්පූර්ණයෙන් තහවුරු නොවූ', 'முழுமையாக உறுதிசெய்யப்படவில்லை')})</em>`} ${+p.mins !== pr.mins + pr.read ? `<button type="button" class="btn sm ghost" id="mdFmt">${__t(`Use ${pr.mins + pr.read} minutes`, `මිනිත්තු ${pr.mins + pr.read} භාවිත කරන්න`, `${pr.mins + pr.read} நிமிடம் பயன்படுத்துக`)}</button>` : ''}</p>`; })()}
       <label class="md-check"><input type="checkbox" data-m="rights"${p.rights ? ' checked' : ''}> ${__t('I wrote this paper, or I have permission to share it.', 'මම මෙම ප්‍රශ්න පත්‍රය ලිව්වෙමි, නැතහොත් එය බෙදා ගැනීමට මට අවසර ඇත.', 'இவ்வினாத்தாளை நான் எழுதினேன், அல்லது பகிர எனக்கு அனுமதி உண்டு.')}</label></section>`;
     const qEd = (q, i) => `<article class="card mt md-q" data-qi="${q.id}">
       <div class="md-qh"><input type="text" class="md-n" data-f="n" value="${esc(q.n)}" aria-label="${__t('Question number', 'ප්‍රශ්න අංකය', 'வினா எண்')}">
@@ -347,8 +355,10 @@
         <span class="md-tools"><button type="button" class="btn sm ghost" data-mv="-1" aria-label="${__t('Move up', 'ඉහළට', 'மேலே')}"${i ? '' : ' disabled'}>↑</button><button type="button" class="btn sm ghost" data-mv="1" aria-label="${__t('Move down', 'පහළට', 'கீழே')}"${i < p.qs.length - 1 ? '' : ' disabled'}>↓</button><button type="button" class="btn sm ghost" data-del aria-label="${__t('Delete question', 'ප්‍රශ්නය මකන්න', 'வினாவை நீக்குக')}">🗑</button></span></div>
       <label class="md-wide">${__t('Question', 'ප්‍රශ්නය', 'வினா')}<textarea rows="3" data-f="text">${esc(q.text)}</textarea></label>
       <div class="md-pic">${picBox(q, 'q')}</div>
-      ${q.type === 'mcq' ? `<fieldset class="md-opts"><legend>${__t('Choices (tick the right one)', 'තේරීම් (නිවැරදි එක සලකුණු කරන්න)', 'தெரிவுகள் (சரியானதைக் குறிக்க)')}</legend>${[0, 1, 2, 3, 4].map(k => k < 4 || (q.opts[4] || '') ? `<label class="md-o"><input type="radio" name="ok-${q.id}" value="${k}" data-ok${+q.ok === k ? ' checked' : ''} aria-label="${__t('Right answer', 'නිවැරදි පිළිතුර', 'சரியான விடை')} ${'ABCDE'[k]}"><b>${'ABCDE'[k]}</b><input type="text" data-o="${k}" value="${esc(q.opts[k] || '')}"></label>` : '').join('')}</fieldset>`
-        : `<label class="md-wide">${__t('Answer', 'පිළිතුර', 'விடை')}<textarea rows="3" data-f="ans">${esc(q.ans)}</textarea></label>`}
+      ${q.type === 'mcq' ? `<fieldset class="md-opts"><legend>${__t('Choices (tick the right one)', 'තේරීම් (නිවැරදි එක සලකුණු කරන්න)', 'தெரிவுகள் (சரியானதைக் குறிக்க)')}</legend>${[0, 1, 2, 3, 4].map(k => k < 4 || (q.opts[4] || '') ? `<label class="md-o"><input type="radio" name="ok-${q.id}" value="${k}" data-ok${+q.ok === k ? ' checked' : ''} aria-label="${__t('Right answer', 'නිවැරදි පිළිතුර', 'சரியான விடை')} (${k + 1})"><b>(${k + 1})</b><input type="text" data-o="${k}" value="${esc(q.opts[k] || '')}"></label>` : '').join('')}</fieldset>`
+        : `<label class="md-wide">${__t('Answer', 'පිළිතුර', 'விடை')}<textarea rows="3" data-f="ans">${esc(q.ans)}</textarea></label>
+          <label class="md-wide">${__t('Marking points (optional): one per line, marks in brackets', 'ලකුණු දීමේ කරුණු (අවශ්‍ය නම්): පේළියකට එකක්, ලකුණු වරහන් තුළ', 'புள்ளியிடல் கருத்துகள் (விரும்பினால்): வரிக்கு ஒன்று, புள்ளிகள் அடைப்பில்')}<textarea rows="3" data-f="pts" placeholder="${__t('Correct formula (1)\nCorrect substitution (1)\nAnswer with unit (1)', 'නිවැරදි සූත්‍රය (1)\nනිවැරදි ආදේශය (1)\nඒකකය සමඟ පිළිතුර (1)', 'சரியான சூத்திரம் (1)\nசரியான பிரதியீடு (1)\nஅலகுடன் விடை (1)')}">${esc(q.pts || '')}</textarea>
+            ${ptsOf(q).length && ptsOf(q).reduce((t, x) => t + x.m, 0) !== +q.m ? `<small class="err">${__t(`The points add up to ${ptsOf(q).reduce((t, x) => t + x.m, 0)}, but the question is worth ${q.m}.`, `කරුණුවල එකතුව ${ptsOf(q).reduce((t, x) => t + x.m, 0)}, නමුත් ප්‍රශ්නයේ ලකුණු ${q.m}.`, `கருத்துகளின் கூட்டு ${ptsOf(q).reduce((t, x) => t + x.m, 0)}, ஆனால் வினாவின் புள்ளிகள் ${q.m}.`)}</small>` : ''}</label>`}
       <div class="md-pic">${picBox(q, 'a')}</div>
       <label class="md-wide">${__t('Explanation or marking notes (optional)', 'පැහැදිලි කිරීම හෝ ලකුණු දීමේ සටහන් (අවශ්‍ය නම්)', 'விளக்கம் அல்லது புள்ளியிடல் குறிப்புகள் (விரும்பினால்)')}<textarea rows="2" data-f="ex">${esc(q.ex)}</textarea></label>
       <label class="md-wide">${__t('Topic', 'මාතෘකාව', 'தலைப்பு')}${topicSel(p.subj, p.g, q.topic, 'data-f="topic"')}</label></article>`;
@@ -373,10 +383,11 @@
       return '';
     };
     const wire = () => {
+      const fm = $('#mdFmt'); if (fm) fm.onclick = () => { const pr = OL.exams[p.subj][p.part === 'II' ? 2 : 1]; p.mins = pr.mins + pr.read; save(true); draw(); };
       page.querySelectorAll('[data-m]').forEach(e => e.onchange = e.oninput = ev => {
         const k = e.dataset.m, v = e.type === 'checkbox' ? e.checked : e.value;
         p[k] = k === 'mins' ? (+v || 0) : k === 'y' || k === 'term' ? +v : v; save();
-        if (ev.type === 'change' && ['subj', 'kind', 'g'].includes(k)) { if (k === 'subj') p.qs.forEach(q => { q.topic = ''; }); save(true); draw(); }
+        if (ev.type === 'change' && ['subj', 'kind', 'g', 'part'].includes(k)) { if (k === 'subj') p.qs.forEach(q => { q.topic = ''; }); save(true); draw(); }
       });
       page.querySelectorAll('.md-q').forEach(card => {
         const q = p.qs.find(x => x.id === card.dataset.qi), i = p.qs.indexOf(q);

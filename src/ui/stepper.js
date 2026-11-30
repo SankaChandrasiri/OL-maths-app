@@ -40,6 +40,37 @@
     step: () => [__t('Next step', 'ඊළඟ පියවර', 'அடுத்த படி'), '']
   };
 
+  /* What changed between two lines: the part of the old line that was replaced, and its replacement. */
+  function change(a, b) {
+    const x = a.split(' '), y = b.split(' ');
+    let i = 0; while (i < x.length && i < y.length && x[i] === y[i]) i++;
+    let j = 0; while (j < x.length - i && j < y.length - i && x[x.length - 1 - j] === y[y.length - 1 - j]) j++;
+    return [x.slice(i, x.length - j).join(' '), y.slice(i, y.length - j).join(' ')];
+  }
+  const short = t => t.length <= 46;
+  /** A specific explanation for a step, in the app's language. */
+  function explain(kind, prev, cur) {
+    if (kind === 'setup') return /=/.test(cur) && letters(cur) >= 1
+      ? __t(`Write the rule or equation you will use: ${cur}.`, `භාවිත කරන නියමය හෝ සමීකරණය ලියන්න: ${cur}.`, `பயன்படுத்தும் விதியை அல்லது சமன்பாட்டை எழுதுக: ${cur}.`)
+      : __t('Write down what the question gives you.', 'ප්‍රශ්නය ලබා දෙන දේ ලියා ගන්න.', 'வினா தருவதை எழுதுக.');
+    const [was, now] = prev ? change(prev, cur) : ['', ''];
+    if (kind === 'sub') {
+      const a = prev.split(' '), b = cur.split(' '), pairs = [];
+      if (a.length === b.length) a.forEach((t, k) => { if (/^[a-zA-Zθα-ω]$/.test(t) && /^-?[\d.]+$/.test(b[k]) && !pairs.some(p => p[0] === t)) pairs.push([t, b[k]]); });
+      const list = pairs.map(p => `${p[0]} = ${p[1]}`).join(', ');
+      return list ? __t(`Put ${list} into the line above.`, `ඉහළ පේළියට ${list} ආදේශ කරන්න.`, `மேலுள்ள வரியில் ${list} ஐப் பிரதியிடுக.`)
+        : __t('Put the numbers from the question in place of the letters.', 'ප්‍රශ්නයේ සංඛ්‍යා අකුරු වෙනුවට ආදේශ කරන්න.', 'வினாவிலுள்ள எண்களை எழுத்துகளுக்குப் பதிலாக இடுக.');
+    }
+    if (kind === 'answer') return __t(`So ${cur.replace(/^=\s*/, '')}. Check the unit, and that the size makes sense.`, `එබැවින් ${cur.replace(/^=\s*/, '')}. ඒකකය සහ ප්‍රමාණය සාධාරණදැයි පරීක්ෂා කරන්න.`, `எனவே ${cur.replace(/^=\s*/, '')}. அலகையும் அளவு பொருத்தமா எனவும் சரிபார்க்க.`);
+    if (kind === 'solve') { const v = cur.split(' = ')[0].trim();
+      return __t(`Do the same to both sides so that ${v} is on its own.`, `${v} තනිව ලැබෙන සේ දෙපසටම එකම දේ කරන්න.`, `${v} தனியாக வர இருபக்கமும் ஒரே செயலைச் செய்க.`); }
+    if (was && now && short(was) && short(now)) return kind === 'calc'
+      ? __t(`Work out ${was} = ${now}.`, `${was} = ${now} ලෙස ගණනය කරන්න.`, `${was} = ${now} எனக் கணிக்க.`)
+      : __t(`Change ${was} into ${now}.`, `${was}, ${now} ලෙස වෙනස් කරන්න.`, `${was} ஐ ${now} ஆக மாற்றுக.`);
+    return kind === 'calc' ? __t('Simplify the line above: brackets, powers, × and ÷, then + and −.', 'ඉහළ පේළිය සුළු කරන්න: වරහන්, බල, × සහ ÷, පසුව + සහ −.', 'மேலுள்ள வரியைச் சுருக்குக: அடைப்பு, வலு, × ÷, பின் + −.')
+      : __t('Use the line above to write the next line.', 'ඊළඟ පේළිය ලිවීමට ඉහළ පේළිය භාවිත කරන්න.', 'அடுத்த வரியை எழுத மேலுள்ள வரியைப் பயன்படுத்துக.');
+  }
+
   /** Turn the lines of a worked example into explained steps. */
   function expand(lines) {
     const flat = [];
@@ -57,11 +88,14 @@
       }
       const [label, why] = l.lab ? [l.lab, l.why || ''] : KIND[kind]();   // text subjects name their own steps
       let n = l.n || '';
-      if (!n) n = kind === 'setup' ? __t('Write down the rule or the facts you will use.', 'භාවිත කරන රීතිය හෝ කරුණු ලියා ගන්න.', 'பயன்படுத்தும் விதியை அல்லது தரவுகளை எழுதுக.')
-        : kind === 'calc' ? __t('Simplify the line above.', 'ඉහළ පේළිය සුළු කරන්න.', 'மேலுள்ள வரியைச் சுருக்குக.')
-        : kind === 'sub' ? __t('Put the numbers in place of the letters.', 'අකුරු වෙනුවට සංඛ්‍යා ආදේශ කරන්න.', 'எழுத்துகளுக்குப் பதில் எண்களை இடுக.')
-        : kind === 'answer' ? __t('Write the answer clearly, with its unit.', 'පිළිතුර ඒකකය සමඟ පැහැදිලිව ලියන්න.', 'விடையை அலகுடன் தெளிவாக எழுதுக.')
-        : __t('Use the line above to write the next line.', 'ඊළඟ පේළිය ලිවීමට ඉහළ පේළිය භාවිත කරන්න.', 'அடுத்த வரியை எழுத மேலுள்ள வரியைப் பயன்படுத்துக.');
+      /* a line with no explanation of its own (or one only written in English while the app is in
+         Sinhala or Tamil) gets one built from what actually changed since the line above */
+      const local = /[\u0D80-\u0DFF\u0B80-\u0BFF]/.test(n), want = window.LANG === 'si' || window.LANG === 'ta';
+      const he = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      if (!l.lab && (!n || (want && !local))) {
+        const auto = explain(kind, he(prev), he(s));
+        n = n && want ? `${auto}<span class="stp-en">${n}</span>` : auto;
+      }
       return { m: l.m, n, hi: l.hi, kind, label, why, prev: i ? flat[i - 1].m : null };
     });
   }

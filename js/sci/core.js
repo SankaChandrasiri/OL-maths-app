@@ -45,7 +45,7 @@
     list.sort((a, b) => a.u.g - b.u.g || a.u.n - b.u.n || a.i - b.i);
   }
   /* more({ sectionId: { q: [...], c: [...] } }) adds questions and cue cards to sections already added */
-  function more(o) { Object.entries(o).forEach(([id, x]) => { const s = byId[id]; if (!s) { console.warn('more: no section', id); return; } s.q = (s.q || []).concat(x.q || []); s.c = (s.c || []).concat(x.c || []); }); }
+  function more(o) { Object.entries(o).forEach(([id, x]) => { const s = byId[id]; if (!s) { console.warn('more: no section', id); return; } s.q = (s.q || []).concat(x.q || []); s.c = (s.c || []).concat(x.c || []); if (x.ex) s.ex = (s.ex || []).concat(x.ex); }); }
   const ofGrade = (g, sj) => units.filter(u => String(u.g) === String(g) && u.subj === (sj || cur()));
   const secsOf = (g, sj) => list.filter(s => String(s.u.g) === String(g) && s.u.subj === (sj || cur()));
 

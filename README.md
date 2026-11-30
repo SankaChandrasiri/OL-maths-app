@@ -46,6 +46,17 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 3.4: worked examples everywhere and real O/L paper formats
+
+- **Science worked examples**: all 140 Science lessons now have an Examples tab (before: only 11 formula lessons). 280 original step-by-step examples in English, Sinhala and Tamil (`src/sci/exsci10a.js`, `exsci10b.js`, `exsci11.js`), added with `S.more({ id: { ex: [...] } })`. Formula lessons keep their generated examples after the written ones.
+- **Maths explanations**: 602 working lines that had no explanation of their own, and the 236 (Sinhala) / 320 (Tamil) explanations only written in English, now get a specific explanation built from what changed in the line (e.g. "Put r = 7, θ = 90 into the line above", "Work out 2 × 22/7 × 7 = 44"), in the app's language; the English original is shown underneath.
+- **O/L paper formats** (`src/sci/exams.js`): one record per subject and paper with timings, parts, choice rules and marks, from Ministry practice papers and marking schemes. Unconfirmed values are flagged.
+- **Model papers**: *Exam mode* (real timings, no pause, answers at the end) or *Practice mode* (pause allowed, each Part A answer checked at once with the explanation). Paper I Part A is now 25 short written answers like the real paper: matching answers are marked by the app, others are self-marked 2 / 1 / 0. Paper II starts with 10 minutes of reading time.
+- **Past papers**: Paper II (2015 onwards) starts with the 10-minute reading time, then 3 hours of writing.
+- **Choices are numbered (1)–(4)** in papers, the paper bank and the 40-question Science/History papers, as on O/L papers.
+- **Paper bank**: moderators can add marking points to a written question ("Correct formula (1)"); students tick the points they got. The editor shows the real O/L format for the chosen subject and paper.
+- Research report: `reports/Exam paper practice app design.md` (not in the repo).
+
 ## Version 3.3: moderator tools and the paper bank
 
 - **Moderator tools** (Settings → Moderator tools, route `#mod`): teachers create past papers, term test papers and model papers for any subject. Each paper has subject, type, grade, year, term, paper part, medium, time and source. Each question has a number, marks, *Choices* (marked by the app) or *Written answer* (self-marked), text and/or a picture, the answer as text and/or a picture, marking notes and its syllabus topic (Maths units, or the lesson section for Science, History and English). Pictures are shrunk to 1400 px. Everything saves on the device as you type (IndexedDB `edulab-bank`).

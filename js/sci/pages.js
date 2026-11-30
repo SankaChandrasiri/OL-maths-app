@@ -123,7 +123,7 @@
         st: [[p.eq], [`${lhs} = ${sub}`], [`${lhs} = ${fmt(ans, dp)} ${u}`.trim()]] };
     }).filter(Boolean);
   }
-  const exOf = s => (s.ex && s.ex.length) ? s.ex : calcEx(s);
+  const exOf = s => (s.ex || []).concat(calcEx(s));   // written examples first, then fresh numbers for a formula
   const tagQ = (q, sec) => Object.assign({}, q, { sid: sec.id, tag: sec.code });
 
   /* ---------- one runner for every kind of question set ----------
@@ -153,7 +153,7 @@
       if (k >= qs.length) return finish();
       const q = qs[k];
       host.innerHTML = `<section class="card mt"><div class="row sb"><small class="qn">${k + 1} / ${qs.length}${q.tag ? ` · ${esc(q.tag)}` : ''}</small>${paper ? '<b class="clock" id="clock"></b>' : ''}</div>
-        <div class="qbar"><i style="width:${k / qs.length * 100}%"></i></div><p class="qq">${T(q.q)}</p><div class="opts">${q.o.map((o, i) => `<button type="button" class="opt" data-i="${i}">${T(o.x)}</button>`).join('')}</div><div id="qfb"></div></section>`;
+        <div class="qbar"><i style="width:${k / qs.length * 100}%"></i></div><p class="qq">${T(q.q)}</p><div class="opts">${q.o.map((o, i) => `<button type="button" class="opt" data-i="${i}">${mode === 'paper' ? `<span class="k">(${i + 1})</span>` : ''}${T(o.x)}</button>`).join('')}</div><div id="qfb"></div></section>`;
       if (paper) tick();
       host.querySelectorAll('.opt').forEach(b => b.onclick = () => {
         const o = q.o[+b.dataset.i]; picked[k] = o;
@@ -307,7 +307,7 @@
         <section class="card mt"><small class="qn">${esc(e.lv === 'hard' ? __t('Hard', 'අපහසු', 'கடினம்') : e.lv === 'medium' ? __t('Medium', 'මධ්‍යම', 'நடுத்தரம்') : __t('Easy', 'පහසු', 'எளிது'))}</small><p class="qq">${T(e.q)}</p></section><div id="exStp"></div>`;
       host.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { cur = +b.dataset.i; draw(); });
       const lines = e.st.map((x, i) => ({ m: [T(x[0])], n: x[1] ? T(x[1]) : '', hi: i === e.st.length - 1 ? 1 : 0, lab: x[2] ? T(x[2]) : null, why: x[3] ? T(x[3]) : '' }));
-      const txt = !!(s.ex && s.ex.length); $('#exStp').classList.toggle('txtex', txt);
+      const txt = !!(s.ex && s.ex.includes(e)); $('#exStp').classList.toggle('txtex', txt);
       const p = OL.stepper.mount($('#exStp'), lines, { lvKey: e.lv || 'easy', noMark: R() === 'hist', mathHTML: m => (Array.isArray(m) ? m.join(' ') : String(m)), motionOK, onDone: () => { if (cur + 1 < ex.length) { cur++; draw(); } } });
       players.push(p);
     };
@@ -415,7 +415,7 @@
     const P = S.P(), past = P.hist.filter(h => h.sj === R() && h.k === 'paper').slice(-5).reverse();
     page.innerHTML = `${crumb([href('practice'), L('practice')], [null, L('paper')])}<h1 class="title">${esc(L('paper'))}</h1>
       <p class="sub">${esc(__t('Questions written for this app, mixed from every chapter of the grade. The clock runs and answers are shown at the end, like an exam. For real past papers, use the ones from your school or teacher.', 'මෙම යෙදුම සඳහා ලියූ ප්‍රශ්න, ශ්‍රේණියේ සෑම පරිච්ඡේදයකින්ම මිශ්‍ර කර ඇත. විභාගයක් මෙන් ඔරලෝසුව ක්‍රියා කරන අතර පිළිතුරු අවසානයේ පෙන්වයි. සැබෑ පසුගිය ප්‍රශ්න පත්‍ර සඳහා ඔබේ පාසලෙන් හෝ ගුරුවරයාගෙන් ලැබෙන ඒවා භාවිත කරන්න.', 'இச்செயலிக்காக எழுதப்பட்ட வினாக்கள், தரத்தின் எல்லா அத்தியாயங்களிலிருந்தும் கலக்கப்பட்டவை. தேர்வு போல நேரம் ஓடும், விடைகள் இறுதியில் காட்டப்படும். உண்மையான கடந்தகால வினாத்தாள்களுக்கு உங்கள் பாடசாலை அல்லது ஆசிரியரிடமிருந்து பெறுங்கள்.'))}</p>
-      <div class="ptiles">${sets.map(([n, m]) => `<a href="${href('paper')}/${n}">${ic('paper', 22)}<span><b>${esc(__t(`${n} questions`, `ප්‍රශ්න ${n}`, `${n} வினாக்கள்`))}</b><small>${esc(__t(`${m} minutes`, `මිනිත්තු ${m}`, `${m} நிமிடங்கள்`))}</small></span></a>`).join('')}</div>
+      <div class="ptiles">${sets.map(([n, m]) => `<a href="${href('paper')}/${n}">${ic('paper', 22)}<span><b>${esc(__t(`${n} questions`, `ප්‍රශ්න ${n}`, `${n} வினாக்கள்`))}</b><small>${esc(__t(`${m} minutes`, `මිනිත්තු ${m}`, `${m} நிமிடங்கள்`))}${n === 40 && R() !== 'eng' ? esc(__t(' · O/L Paper I style, options (1)–(4)', ' · සා/පෙළ I පත්‍ර ආකෘතිය, විකල්ප (1)–(4)', ' · சா/த பகுதி I அமைப்பு, தெரிவுகள் (1)–(4)')) : ''}</small></span></a>`).join('')}</div>
       ${past.length ? `<section class="card"><div class="h3">${esc(__t('Your last papers', 'ඔබේ අවසන් ප්‍රශ්න පත්‍ර', 'உங்கள் கடைசி வினாத்தாள்கள்'))}</div>${past.map(h => `<div class="arow"><small>${new Date(h.t).toLocaleDateString()}</small><div class="bar"><i style="width:${h.pc}%"></i></div><b>${h.pc}%</b></div>`).join('')}</section>` : ''}`;
     document.title = `${L('paper')} · ${NM()} – EduLab OL`;
   }
