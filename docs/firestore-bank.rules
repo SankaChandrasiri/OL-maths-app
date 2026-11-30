@@ -1,0 +1,27 @@
+// Firestore rules for EduLab OL: student backups (students/{uid}) and the paper bank.
+// Anyone may read published papers; only signed-in moderators may write them.
+// Moderators are listed in the document config/moderators as { emails: ["teacher@example.com", ...] }.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isModerator() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email in get(/databases/$(database)/documents/config/moderators).data.emails;
+    }
+    match /students/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /bank/{paperId} {
+      allow read: if true;
+      allow write: if isModerator();
+    }
+    match /bankimg/{imgId} {
+      allow read: if true;
+      allow write: if isModerator() && request.resource.data.d.size() < 1000000;
+    }
+    match /config/{doc} {
+      allow read: if request.auth != null;
+      allow write: if false;   // edit the moderators list in the Firebase console
+    }
+  }
+}

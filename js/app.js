@@ -74,7 +74,7 @@
 
   const NAV = ['home', 'topics', 'review', 'ask', 'progress'];   // same five places in Maths and Science
   const cueDueN = () => Object.values(OL.st.P.cue || {}).filter(c => c.due <= Date.now()).length;
-  function navCur(r) { return byId[r] ? 'topics' : r === 'settings' ? r : ['cards', 'papers', 'plan', 'notes', '3d'].includes(r) ? 'review' : NAV.includes(r) ? r : 'home'; }
+  function navCur(r) { return byId[r] ? 'topics' : r === 'settings' ? r : ['cards', 'papers', 'plan', 'notes', '3d', 'bank', 'mod'].includes(r) ? 'review' : NAV.includes(r) ? r : 'home'; }
   function buildTabbar(r) {
     const cur = navCur(r), due = OL.dueCards().length;
     tabbar.innerHTML = NAV.map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}"${cur === k ? ' aria-current="page"' : ''}><span class="ic">${icon(k, 22)}</span>${L[k]()}${k === 'review' && due + cueDueN() ? `<span class="cnt">${due + cueDueN()}</span>` : ''}</a>`).join('');
@@ -953,6 +953,7 @@
       <p class="sub">${__t('Write papers under exam conditions: a timer runs, answers are shown only at the end, and no calculator.', 'විභාග තත්ත්වයන් යටතේ ප්‍රශ්න පත්‍ර ලියන්න: කාල ගණකයක් ක්‍රියා කරයි, පිළිතුරු පෙන්වන්නේ අවසානයේ පමණි, ගණක යන්ත්‍ර නැත.', 'பரீட்சை நிலைமைகளின் கீழ் வினாத்தாள்களை எழுதுக: நேரக் கணிப்பான் ஓடும், விடைகள் இறுதியில் மாத்திரமே காட்டப்படும், கணிப்பான் இல்லை.')}</p>
       ${s && s.phase !== 'done' ? `<section class="card mt resume"><div class="row sb" style="gap:10px;flex-wrap:wrap"><div><b>${esc(s.title)}</b><div class="sub" style="margin:2px 0 0">${['A', 'B', 'printed'].includes(s.phase) ? __t(`${fmtT(left(s))} left`, `${fmtT(left(s))} ඉතිරියි`, `${fmtT(left(s))} உள்ளது`) : s.phase === 'ready' ? __t('Not started yet', 'තවම ආරම්භ කර නැත', 'இன்னும் தொடங்கவில்லை') : __t('Ready to mark', 'ලකුණු දීමට සූදානම්', 'புள்ளியிடத் தயார்')}</div></div>
         <div class="row" style="gap:8px"><a class="btn pri" href="#papers/go">${__t('Continue', 'දිගටම කරන්න', 'தொடர்க')}</a><button type="button" class="btn ghost" id="pDrop">${__t('Abandon', 'අත්හරින්න', 'கைவிடுக')}</button></div></div></section>` : ''}
+      <a class="card mt bk-entry" href="#bank"><b>📚 ${__t('Paper bank', 'ප්‍රශ්න පත්‍ර බැංකුව', 'வினாத்தாள் வங்கி')}</b><small>${__t('Past, term and model papers with answers, added by teachers', 'ගුරුවරුන් එක් කළ, පිළිතුරු සහිත පසුගිය, වාර සහ ආදර්ශ ප්‍රශ්න පත්‍ර', 'ஆசிரியர்கள் சேர்த்த, விடைகளுடனான கடந்தகால, தவணை, மாதிரி வினாத்தாள்கள்')}</small></a>
       <div class="seg ptabs mt" data-swipe role="tablist">${TABS.map(([k, l]) => `<a role="tab" href="#papers/${k}" class="${k === tab ? 'on' : ''}" aria-selected="${k === tab}">${l}</a>`).join('')}</div>
       ${body}`;
     const go = fn => () => {
@@ -1461,6 +1462,7 @@
         <div class="it"><span><b>${__t('Introduction', 'හැඳින්වීම', "அறிமுகம்")}</b><small>${__t('See the welcome screens again.', 'පිළිගැනීමේ තිර නැවත බලන්න.', "வரவேற்புத் திரைகளை மீண்டும் பார்க்க.")}</small></span><button type="button" class="btn sm" id="sIntro">${__t('Show', 'පෙන්වන්න', "காட்டுக")}</button></div>
         <div class="it"><span><b>${__t('Clear my progress', 'මගේ ප්‍රගතිය මකන්න', "எனது முன்னேற்றத்தை அழிக்க")}</b><small>${__t(`Deletes Grade ${GN} scores, examples watched and review cards on this device. This cannot be undone.`, `මෙම උපාංගයේ ${GN} ශ්‍රේණියේ ලකුණු, නැරඹූ උදාහරණ සහ පුනරීක්ෂණ කාඩ්පත් මකා දමයි. මෙය ආපසු හැරවිය නොහැක.`, `இச்சாதனத்திலுள்ள தரம் ${GN} புள்ளிகள், பார்த்த உதாரணங்கள், மீட்டல் அட்டைகள் ஆகியவற்றை அழிக்கும். இதனை மீளப்பெற முடியாது.`)}</small></span><button type="button" class="btn sm danger" id="sReset">${__t('Clear', 'මකන්න', "அழிக்க")}</button></div>
       </section>
+      <section class="card mt"><div class="h3">${__t('Moderator tools', 'මධ්‍යස්ථ මෙවලම්', 'நடுவர் கருவிகள்')}</div><p class="sub">${__t('For teachers: add past papers, term tests and model papers with answers for students.', 'ගුරුවරුන් සඳහා: සිසුන් සඳහා පිළිතුරු සහිත පසුගිය ප්‍රශ්න පත්‍ර, වාර පරීක්ෂණ සහ ආදර්ශ ප්‍රශ්න පත්‍ර එක් කරන්න.', 'ஆசிரியர்களுக்கு: மாணவர்களுக்காக விடைகளுடன் கடந்தகால, தவணை, மாதிரி வினாத்தாள்களைச் சேர்க்க.')}</p><a class="btn sm" href="#mod">✎ ${__t('Open moderator tools', 'මධ්‍යස්ථ මෙවලම් විවෘත කරන්න', 'நடுவர் கருவிகளைத் திறக்க')}</a></section>
       <section class="card mt"><div class="h3">${__t('About', 'පිළිබඳව', "பற்றி")}</div>
         <p class="sub">${__t('EduLab OL follows the Sri Lankan GCE O/L mathematics and science syllabuses for Grades 10 and 11. Lessons, examples, practicals and questions are written for this app; they are not copied from the textbooks or past papers. Your progress is stored only on this device.', 'EduLab OL 10 සහ 11 ශ්‍රේණි සඳහා ශ්‍රී ලංකා අ.පො.ස. සාමාන්‍ය පෙළ ගණිත සහ විද්‍යා විෂය නිර්දේශ අනුගමනය කරයි. පාඩම්, උදාහරණ, ප්‍රායෝගික සහ ප්‍රශ්න මෙම යෙදුම සඳහා ලියා ඇත; ඒවා පෙළපොත්වලින් හෝ පසුගිය ප්‍රශ්න පත්‍රවලින් පිටපත් කර නැත. ඔබේ ප්‍රගතිය සුරැකෙන්නේ මෙම උපාංගයේ පමණි.')}</p>
         <p class="sub">${__t('Tamil text without a translation yet is shown in English.', 'තවම පරිවර්තනය නොකළ දෙමළ පෙළ ඉංග්‍රීසියෙන් පෙන්වයි.', "இன்னும் மொழிபெயர்க்கப்படாத தமிழ் உரை ஆங்கிலத்தில் காட்டப்படும்.")}</p></section>
@@ -1523,7 +1525,7 @@
     }
     const [id, sub] = location.hash.replace('#', '').split('/');
     /* the planner and settings belong to every subject; any other address here is maths */
-    const shared = id === 'plan' || id === 'settings';
+    const shared = id === 'plan' || id === 'settings' || id === 'bank' || id === 'mod';
     if (!shared && SUBJ() !== 'maths') OL.set('ol-subj', 'maths');
     header();
     if (byId[id]) lesson(byId[id], sub);
@@ -1534,6 +1536,8 @@
     else if (id === 'review') review(sub, location.hash.split('/')[2]);
     else if (id === 'progress') progressPage(sub);
     else if (id === 'settings') settings();
+    else if (id === 'bank' && OL.bank) OL.bank.page(page, sub, location.hash.split('/')[2]);
+    else if (id === 'mod' && OL.bank) OL.bank.mod(page, sub, location.hash.split('/')[2]);
     else home();
     if (shared && SUBJ() !== 'maths') { OL.sci.side(side, $('#search').value); OL.sci.tabbar(tabbar); }
     else { buildSide(id, $('#search').value); buildTabbar(id); }

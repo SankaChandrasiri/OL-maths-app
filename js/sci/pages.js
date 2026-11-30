@@ -49,7 +49,7 @@
   function navCur(h) {
     const p = h.replace('#', '').split('/');
     if (p[0] === 'ask') return 'ask';
-    if (['notes', '3d', 'plan'].includes(p[0])) return 'practice';
+    if (['notes', '3d', 'plan', 'bank', 'mod'].includes(p[0])) return 'practice';
     if (p[1] === 'l' || p[1] === 'topics') return 'topics';
     if (PRACT.includes(p[1])) return 'practice';
     if (p[1] === 'progress') return 'progress';
@@ -355,6 +355,7 @@
         ${tile('test', __t('10 fresh questions on one chapter', 'එක් පරිච්ඡේදයකින් නව ප්‍රශ්න 10', 'ஒரு அத்தியாயத்தில் 10 புதிய வினாக்கள்'))}
         ${tile('paper', lastPaper ? __t(`Last: ${lastPaper.pc}%`, `අවසන්: ${lastPaper.pc}%`, `கடைசி: ${lastPaper.pc}%`) : __t('Timed, like the real exam', 'සැබෑ විභාගය මෙන් කාලය සමඟ', 'உண்மைத் தேர்வு போல நேரத்துடன்'))}
         ${labsAll.length ? tile('labs', `${labsDone}/${labsAll.length} ${__t('done', 'අවසන්', 'முடிந்தது')}`) : ''}
+        <a href="#bank">${ic('paper', 22)}<span><b>${esc(__t('Paper bank', 'ප්‍රශ්න පත්‍ර බැංකුව', 'வினாத்தாள் வங்கி'))}</b><small>${esc(__t('Past, term and model papers with answers', 'පිළිතුරු සහිත පසුගිය, වාර සහ ආදර්ශ ප්‍රශ්න පත්‍ර', 'விடைகளுடன் கடந்தகால, தவணை, மாதிரி வினாத்தாள்கள்'))}</small></span></a>
         ${tile('notes', __t('Make revision notes to print', 'මුද්‍රණය සඳහා පුනරීක්ෂණ සටහන් සාදන්න', 'அச்சிட மீள்பார்வைக் குறிப்புகள்'))}
         ${R() === 'sci' ? tile('3d', __t('Body systems, cells and atoms', 'දේහ පද්ධති, සෛල සහ පරමාණු', 'உடல் தொகுதிகள், கலங்கள், அணுக்கள்')) : ''}
         ${tile('plan', __t('Term dates and your timetable', 'වාර දින සහ ඔබේ කාලසටහන', 'தவணைத் தேதிகளும் கால அட்டவணையும்'))}

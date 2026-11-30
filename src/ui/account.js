@@ -316,5 +316,5 @@ var OL = window.OL || {};
   const set0 = OL.set;
   OL.set = (k, v) => { set0(k, v); if (/^ol-(tt|papers)(@|$)/.test(k)) changed(); };
 
-  OL.account = { googleOn, appleOn, cloudOn, emailOn: cloudOn, enabled: () => googleOn() || appleOn() || cloudOn(), state: () => state, emailAuth, resetPassword, mergeProgress, buttons, onAccount, adoptPending, changed, syncNow, deleteCloud, lastSync: () => +OL.get('ol-sync-ok' + UKx(), '0'), native };
+  OL.account = { token, appleOn, cloudOn, emailOn: cloudOn, enabled: () => googleOn() || appleOn() || cloudOn(), state: () => state, emailAuth, resetPassword, mergeProgress, buttons, onAccount, adoptPending, changed, syncNow, deleteCloud, lastSync: () => +OL.get('ol-sync-ok' + UKx(), '0'), native };
 })();

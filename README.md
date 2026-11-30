@@ -46,6 +46,13 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 3.3: moderator tools and the paper bank
+
+- **Moderator tools** (Settings → Moderator tools, route `#mod`): teachers create past papers, term test papers and model papers for any subject. Each paper has subject, type, grade, year, term, paper part, medium, time and source. Each question has a number, marks, *Choices* (marked by the app) or *Written answer* (self-marked), text and/or a picture, the answer as text and/or a picture, marking notes and its syllabus topic (Maths units, or the lesson section for Science, History and English). Pictures are shrunk to 1400 px. Everything saves on the device as you type (IndexedDB `edulab-bank`).
+- **Sharing**: *Save as a file* (`.edulab.json`, pictures included) works with no server. With a Firebase project in `auth-config.js`, *Publish to everyone* puts the paper in Firestore; only emails in `config/moderators` may publish (`docs/firestore-bank.rules`, `docs/moderators.md`). *Withdraw* removes it from students' devices.
+- **Paper bank** (`#bank`, from Papers in Maths and Practice in the other subjects): past / term / model tabs by grade. Students write a paper with a timer, the app marks choice questions, students mark written answers against the moderator's answer and picture, and the result shows marks by topic with links to the lessons. Papers fetched online stay available offline.
+- Moderators confirm on each paper that they wrote it or have permission to share it.
+
 ## Version 3.2: 2010 O/L Mathematics answer guide
 
 - **Answers for the 2010 papers**: Papers → Past papers → 2010 → Answers shows every question of Paper I (A1–A30, B1–B5) and Paper II (A1–A6, B7–B12) with the final answer, worked steps, marks, its topic and, where the Department's evaluation report gives it, roughly how many candidates got it right. All answers and working are written for the app (`src/sci/past2010.js`, en/si/ta).
