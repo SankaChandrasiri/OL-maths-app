@@ -46,6 +46,12 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 3.1.1: 3D body models fixed, names can be hidden
+
+- The lungs, eye and neuron 3D models failed to load (their animation and mesh helpers were outside the 3D scene). They now load, and every Biology model was checked in English, Sinhala and Tamil.
+- A "Hide names" button on each labelled 3D model hides or shows all names; the choice is remembered. Tapping one name hides just that name.
+- Science 3D models are framed closer so organs fill more of the view.
+
 ## Version 3.1: more Science practice and smoother motion
 
 - **Science questions**: every one of the 140 Science sections now has at least 5 questions and 3 cue cards (700 questions, 420 cards), written originally from the Grade 10 and 11 syllabus. They live in `src/sci/extra10a.js`, `extra10b.js`, `extra11a.js` and `extra11b.js` and are merged into the sections with `S.more()`.

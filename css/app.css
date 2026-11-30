@@ -1148,3 +1148,10 @@ html{scroll-padding-top:calc(var(--top) + var(--safe-t) + 8px);scroll-padding-bo
   html:not(.motion) .pring,html:not(.motion) .bar i{animation:none}
   html:not(.motion)::view-transition-group(*),html:not(.motion)::view-transition-old(*),html:not(.motion)::view-transition-new(*){animation:none!important}
 }
+
+/* 3D model names: hide all with the button, or tap one name to hide it */
+.t3-labbtn{position:absolute;top:8px;right:8px;z-index:3;display:none;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line2);background:color-mix(in srgb,var(--paper) 92%,transparent);color:var(--ink);font:inherit;font-size:13px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.12);cursor:pointer}
+.t3-stage.haslab .t3-labbtn{display:inline-flex}
+.t3-labbtn[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.t3-labels .t3-lab{pointer-events:auto;cursor:pointer;transition:opacity var(--dur-2) var(--ease-std)}
+.t3-labels .t3-lab.off,.t3-stage.nolab .t3-lab{opacity:0!important;pointer-events:none}

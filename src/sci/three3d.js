@@ -144,7 +144,7 @@
       });
     });
     const D = c.blob(3.4, 0xa1887f, [0, -2.8, 0], 1.1, 0.25, 0.75, 0.6);
-    const y0 = D.position.y; anims.push(t => { const b = Math.sin(t * 1.6); const k = 1 + 0.07 * b; L.scale.set(0.85 * k, 1.35 * k, 0.8 * k); R.scale.set(0.9 * k, 1.35 * k, 0.8 * k); D.position.y = y0 - 0.35 * b; });
+    const y0 = D.position.y; c.anim(t => { const b = Math.sin(t * 1.6); const k = 1 + 0.07 * b; L.scale.set(0.85 * k, 1.35 * k, 0.8 * k); R.scale.set(0.9 * k, 1.35 * k, 0.8 * k); D.position.y = y0 - 0.35 * b; });
     c.mover([[0, 4.6, 0], [0, 2.0, 0], [-1.5, 0.8, 0], [-2.2, -0.4, 0.3]], '#29B6F6', 0.1, 0.25, 3);
     c.label([0, 3.2, 0.3], tri('trachea (windpipe), with rings of cartilage', 'ශ්වාසනාලය, කාටිලේජ වළලු සමඟ', 'வாதனாளி, கசியிழைய வளையங்களுடன்')); c.label([1.0, 1.5, 0.2], tri('bronchus', 'ශ්වසනිකාව', 'சுவாசப்பை')); c.label([-2.6, 0.0, 0.3], tri('bronchioles', 'ශ්වාසනිකා', 'சுவாசச் சிறுகுழாய்கள்'));
     c.label([2.6, -1.7, 0.4], tri('alveoli: gas exchange', 'වායු ගෝණිකා: වායු හුවමාරුව', 'சிற்றறைகள்: வாயுப் பரிமாற்றம்')); c.label([0, -2.8, 0.9], tri('diaphragm', 'මහාප්‍රාචීරය', 'பிரிமென்றகடு'));
@@ -200,13 +200,13 @@
   });
   M.eye = sci(tri('Human eye', 'මිනිස් ඇස', 'மனிதக் கண்'), c => {
     c.blob(2.2, 0xfafafa, [0, 0, 0], 1, 1, 1, 0.25);
-    const ret = add(new TH.Mesh(new TH.SphereGeometry(2.05, 40, 24, 0, 2 * PI, 0, PI * 0.62), new TH.MeshStandardMaterial({ color: 0xe57373, side: TH.DoubleSide, transparent: true, opacity: 0.5 }))); ret.rotation.z = PI / 2;
+    const ret = c.add(new c.TH.Mesh(new c.TH.SphereGeometry(2.05, 40, 24, 0, 2 * PI, 0, PI * 0.62), new c.TH.MeshStandardMaterial({ color: 0xe57373, side: c.TH.DoubleSide, transparent: true, opacity: 0.5 }))); ret.rotation.z = PI / 2;
     c.blob(1.0, 0xb3e5fc, [-1.85, 0, 0], 0.45, 1, 1, 0.45);
     const lens = c.blob(0.85, 0xfff9c4, [-1.2, 0, 0], 0.42, 1, 1, 0.8);
-    const iris = add(new TH.Mesh(new TH.TorusGeometry(0.75, 0.28, 12, 40), new TH.MeshStandardMaterial({ color: 0x6d4c41 }))); iris.rotation.y = PI / 2; iris.position.x = -1.55;
+    const iris = c.add(new c.TH.Mesh(new c.TH.TorusGeometry(0.75, 0.28, 12, 40), new c.TH.MeshStandardMaterial({ color: 0x6d4c41 }))); iris.rotation.y = PI / 2; iris.position.x = -1.55;
     c.tube([[2.0, 0, 0], [3.0, 0.2, 0], [4.0, 0.6, 0]], 0.3, 0xffe082); c.ball('#FFCA28', 0.2, [2.12, 0, 0]);
-    [-0.6, 0, 0.6].forEach(y => c.line([[-6, y * 2.2, 0], [-1.25, y, 0], [2.05, 0, 0]], '#FFA000'));
-    anims.push(t => { const k = 0.42 + 0.12 * (0.5 + 0.5 * Math.sin(t * 0.8)); lens.scale.x = k; });
+    [-0.6, 0, 0.6].forEach(y => c.line([[-3.8, y * 1.6, 0], [-1.25, y, 0], [2.05, 0, 0]], '#FFA000'));
+    c.anim(t => { const k = 0.42 + 0.12 * (0.5 + 0.5 * Math.sin(t * 0.8)); lens.scale.x = k; });
     c.label([-2.3, 1.0, 0], tri('cornea', 'ස්වච්ඡ පටලය', 'விழிவெண்படலம்')); c.label([-1.6, 1.2, 0.2], tri('iris and pupil', 'තාරාමණ්ඩලය සහ කනීනිකාව', 'கதிராளியும் கண்மணியும்'));
     c.label([-1.2, -0.95, 0.2], tri('lens: changes shape to focus', 'කාචය: නාභිගත කිරීමට හැඩය වෙනස් කරයි', 'வில்லை: குவிக்க வடிவம் மாற்றுகிறது')); c.label([1.6, 1.4, 0.3], tri('retina: image forms here', 'දෘෂ්ටි විතානය: ප්‍රතිබිම්බය මෙහි සෑදේ', 'விழித்திரை: விம்பம் இங்கு தோன்றுகிறது'));
     c.label([2.12, 0, 0.3], tri('yellow spot', 'පීත බින්දුව', 'மஞ்சட்புள்ளி')); c.label([3.6, 0.5, 0.2], tri('optic nerve: to the brain', 'දෘෂ්ටි ස්නායුව: මොළයට', 'பார்வை நரம்பு: மூளைக்கு'));
@@ -216,7 +216,7 @@
     c.blob(0.9, 0xce93d8, [-4, 0, 0], 1, 0.9, 0.9, 0.85); c.ball('#6A1B9A', 0.35, [-4, 0, 0.3]);
     for (let k = 0; k < 7; k++) { const a = PI * 0.45 + k * PI * 1.1 / 6, e = [-4 + Math.cos(a) * 2.2, Math.sin(a) * 2.2, (k % 2 ? 0.4 : -0.4)]; c.tube([[-4 + Math.cos(a) * 0.8, Math.sin(a) * 0.8, 0], [-4 + Math.cos(a) * 1.5, Math.sin(a) * 1.5, 0], e], 0.07, 0xba68c8); c.tube([e, [e[0] + Math.cos(a + 0.5) * 0.6, e[1] + Math.sin(a + 0.5) * 0.6, e[2]]], 0.04, 0xba68c8); c.tube([e, [e[0] + Math.cos(a - 0.5) * 0.6, e[1] + Math.sin(a - 0.5) * 0.6, e[2]]], 0.04, 0xba68c8); }
     c.tube([[-3.1, 0, 0], [4.2, 0, 0]], 0.1, 0xab47bc);
-    for (let k = 0; k < 6; k++) { const m = add(new TH.Mesh(new TH.CylinderGeometry(0.28, 0.28, 0.95, 20), new TH.MeshStandardMaterial({ color: 0xfff8e1, roughness: 0.4 }))); m.rotation.z = PI / 2; m.position.x = -2.4 + k * 1.15; }
+    for (let k = 0; k < 6; k++) { const m = c.add(new c.TH.Mesh(new c.TH.CylinderGeometry(0.28, 0.28, 0.95, 20), new c.TH.MeshStandardMaterial({ color: 0xfff8e1, roughness: 0.4 }))); m.rotation.z = PI / 2; m.position.x = -2.4 + k * 1.15; }
     for (let k = 0; k < 4; k++) { const a = -0.6 + k * 0.4, e = [5.2, Math.sin(a) * 1.2, Math.cos(k) * 0.3]; c.tube([[4.2, 0, 0], e], 0.05, 0xab47bc); c.ball('#8E24AA', 0.16, e); }
     c.mover([[-3.1, 0, 0], [4.2, 0, 0], [5.2, 0, 0]], '#FFEB3B', 0.16, 0.35, 2);
     c.label([-4, 1.1, 0], tri('cell body with nucleus', 'න්‍යෂ්ටිය සහිත සෛල දේහය', 'கருவுடன் கலவுடல்')); c.label([-5.6, 1.4, 0], tri('dendrites: receive signals', 'ද්‍රැමාකෘතික: සංඥා ලබා ගනී', 'கிளைமுளைகள்: சைகைகளைப் பெறுகின்றன'));
@@ -245,10 +245,20 @@
   async function mount(host, key, opt = {}) {
     const m = M[key]; if (!m) { host.textContent = key; return; }
     host.classList.add('three-host');
-    host.innerHTML = `<div class="t3-stage"><canvas></canvas><div class="t3-labels"></div><p class="t3-msg">${esc(__t('Loading 3D…', '3D පූරණය වෙමින්…', '3D ஏற்றப்படுகிறது…'))}</p></div><div class="t3-info"></div><div class="t3-ctrl"></div>`;
+    host.innerHTML = `<div class="t3-stage"><canvas></canvas><div class="t3-labels"></div><button type="button" class="t3-labbtn" aria-pressed="false"></button><p class="t3-msg">${esc(__t('Loading 3D…', '3D පූරණය වෙමින්…', '3D ஏற்றப்படுகிறது…'))}</p></div><div class="t3-info"></div><div class="t3-ctrl"></div>`;
     let TH;
     try { TH = await lib(); } catch (e) { host.querySelector('.t3-msg').textContent = __t('3D could not start on this device.', 'මෙම උපාංගයේ 3D ආරම්භ කළ නොහැකි විය.', 'இச்சாதனத்தில் 3D தொடங்க முடியவில்லை.'); return; }
     const stage = host.querySelector('.t3-stage'), canvas = stage.querySelector('canvas'), labelsEl = stage.querySelector('.t3-labels'), info = host.querySelector('.t3-info'), ctrl = host.querySelector('.t3-ctrl');
+    /* names on the model: one button hides or shows them all; tapping a single name hides just that one */
+    const labBtn = stage.querySelector('.t3-labbtn');
+    const namesOn = () => localStorage.getItem('ol-3dnames') !== '0';
+    const paintLab = () => {
+      const on = namesOn(); stage.classList.toggle('nolab', !on); labBtn.setAttribute('aria-pressed', String(!on));
+      labBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/>${on ? '' : '<path d="M3 3l18 18"/>'}</svg><span>${esc(on ? __t('Hide names', 'නම් සඟවන්න', 'பெயர்களை மறை') : __t('Show names', 'නම් පෙන්වන්න', 'பெயர்களைக் காட்டு'))}</span>`;
+    };
+    labBtn.onclick = e => { e.stopPropagation(); localStorage.setItem('ol-3dnames', namesOn() ? '0' : '1'); labelsEl.querySelectorAll('.t3-lab.off').forEach(x => x.classList.remove('off')); paintLab(); };
+    labelsEl.addEventListener('click', e => { const l = e.target.closest('.t3-lab'); if (l) { l.classList.add('off'); if (!labelsEl.querySelector('.t3-lab:not(.off)')) { localStorage.setItem('ol-3dnames', '0'); labelsEl.querySelectorAll('.t3-lab.off').forEach(x => x.classList.remove('off')); paintLab(); } } });
+    paintLab();
     let renderer;
     try { renderer = new TH.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { stage.querySelector('.t3-msg').textContent = __t('3D needs WebGL, which this browser has turned off.', '3D සඳහා WebGL අවශ්‍යයි, එය මෙම බ්‍රව්සරයේ අක්‍රියයි.', '3D க்கு WebGL தேவை; இந்த உலாவியில் அது முடக்கப்பட்டுள்ளது.'); return; }
     stage.querySelector('.t3-msg').remove();
@@ -264,7 +274,8 @@
     let anims = [], labels = [], fillMesh = null, fillT = 0, fillOn = false, netOn = false, curGeo = null;
     const add = (mesh, y0 = 0) => { root.add(mesh); return mesh; };
     const ctx = {
-      clear() { root.clear(); anims = []; labels.forEach(l => l.el.remove()); labels = []; fillMesh = null; },
+      TH, add, anim(f) { anims.push(f); },
+      clear() { root.clear(); anims = []; labels.forEach(l => l.el.remove()); labels = []; stage.classList.remove('haslab'); fillMesh = null; },
       box(a, h, b) { const g = new TH.BoxGeometry(a, h, b); const m = add(new TH.Mesh(g, matSolid())); m.position.y = h / 2; edges(g, m); curGeo = { kind: 'box', a, h, b }; ctx._h = h; },
       cyl(r, h, y0 = 0) { const g = new TH.CylinderGeometry(r, r, h, 48); const m = add(new TH.Mesh(g, matSolid())); m.position.y = y0 + h / 2; edges(g, m); curGeo = curGeo && y0 ? curGeo : { kind: 'cyl', r, h }; ctx._h = y0 + h; },
       cone(r, h, y0 = 0) { const g = new TH.ConeGeometry(r, h, 48); const m = add(new TH.Mesh(g, matSolid())); m.position.y = y0 + h / 2; edges(g, m); if (!y0) curGeo = { kind: 'cone', r, h }; ctx._h = y0 + h; },
@@ -282,7 +293,7 @@
       tube(pts, r, c, op = 1) { const cv = new TH.CatmullRomCurve3(pts.map(p => new TH.Vector3(...p))); const m = add(new TH.Mesh(new TH.TubeGeometry(cv, Math.max(24, pts.length * 12), r, 12, false), new TH.MeshStandardMaterial({ color: c, roughness: 0.5, transparent: op < 1, opacity: op }))); m._cv = cv; return m; },
       mover(pts, c, r = 0.12, sp = 0.15, n = 1) { const cv = new TH.CatmullRomCurve3(pts.map(p => new TH.Vector3(...p))); for (let j = 0; j < n; j++) { const m = ctx.ball(c, r, [0, 0, 0]); anims.push(t => { m.position.copy(cv.getPointAt(((t * sp + j / n) % 1 + 1) % 1)); }); } },
       pulse(m, amp = 0.08, sp = 6) { const s0 = m.scale.clone(); anims.push(t => { const k = 1 + amp * Math.max(0, Math.sin(t * sp)); m.scale.set(s0.x * k, s0.y * k, s0.z * k); }); },
-      label(p, txt) { const el = document.createElement('span'); el.className = 't3-lab'; el.textContent = T(txt); labelsEl.appendChild(el); labels.push({ p: new TH.Vector3(...p), el }); },
+      label(p, txt) { const el = document.createElement('span'); el.className = 't3-lab'; el.textContent = T(txt); labelsEl.appendChild(el); stage.classList.add('haslab'); el.title = __t('Tap to hide this name', 'මෙම නම සැඟවීමට තට්ටු කරන්න', 'இந்தப் பெயரை மறைக்கத் தட்டவும்'); labels.push({ p: new TH.Vector3(...p), el }); },
       cell(plant) {
         const blob = (r, c, p, sx = 1, sy = 1, sz = 1, op = 0.35) => { const m = add(new TH.Mesh(new TH.SphereGeometry(r, 32, 20), new TH.MeshStandardMaterial({ color: c, transparent: true, opacity: op, roughness: 0.6 }))); m.position.set(...p); m.scale.set(sx, sy, sz); return m; };
         if (plant) { const w = add(new TH.Mesh(new TH.BoxGeometry(6, 4, 4), new TH.MeshStandardMaterial({ color: 0x7cb342, transparent: true, opacity: 0.18 }))); edges(new TH.BoxGeometry(6, 4, 4), w); ctx.label([3, 2, 2], tri('cell wall (cellulose)', 'සෛල බිත්තිය (සෙලියුලෝස්)', 'கலச்சுவர் (செலுலோசு)')); blob(1.4, 0x81d4fa, [0.6, 0, 0], 1.4, 1, 1, 0.45); ctx.label([0.6, 1.3, 0], tri('large central vacuole', 'විශාල මධ්‍ය රික්තකය', 'பெரிய மையப் புன்வெற்றிடம்'));
@@ -363,7 +374,7 @@
       const box = new TH.Box3().setFromObject(root); if (box.isEmpty()) return;
       const c = box.getCenter(new TH.Vector3()), sz = box.getSize(new TH.Vector3()).length();
       const dir = cam.position.clone().sub(controls.target).normalize();
-      controls.target.copy(c); cam.position.copy(c.clone().add(dir.multiplyScalar(Math.max(4, sz * 1.25 / Math.tan(cam.fov * Math.PI / 360) * 0.55))));
+      controls.target.copy(c); cam.position.copy(c.clone().add(dir.multiplyScalar(Math.max(4, m.kind === 'sci' ? sz / 2 / Math.sin(cam.fov * Math.PI / 360) : sz * 1.25 / Math.tan(cam.fov * Math.PI / 360) * 0.55))));
       cam.near = 0.05; cam.far = sz * 20 + 50; cam.updateProjectionMatrix(); controls.update();
     }
     m.build(ctx); fit();
