@@ -137,7 +137,7 @@
         p.cloud = true; p.status = 'pub'; await put(p);
       } catch (e) { /* skip a broken record */ }
     }
-    for (const p of mine) if (p.cloud && !p.mine && !seen.has(p.id)) await del(p);   // withdrawn by a moderator
+    for (const p of mine) if (p.cloud && !p.mine && !p.builtin && !seen.has(p.id)) await del(p);   // withdrawn by a moderator
     return true;
   }
   async function img(p, q, w) {
@@ -178,14 +178,42 @@
     return p;
   }
 
+  /* built-in papers shipped with the app (e.g. js/sci/model2010.js): added or refreshed when their version changes */
+  let seeded = null;
+  const seed = () => seeded || (seeded = (async () => {
+    for (const sp of OL.seedPapers || []) {
+      const old = await get(sp.id); if (old && (old.v || 0) >= sp.v) continue;
+      const p = Object.assign({}, sp); delete p.imgs;
+      for (const [k, d] of Object.entries(sp.imgs || {})) await imgPut(k, d);
+      await put(p);
+    }
+  })().catch(() => {}));
+
+  /* plain-text copy of a paper, with or without the answers and marking points */
+  function asText(p, withAns) {
+    const L = [titleOf(p), p.note || '', ''];
+    p.qs.forEach((q, i) => { L.push(`${q.n || i + 1}. ${q.text}${q.img ? ' [' + __t('figure', 'රූපය', 'உரு') + ']' : ''}  (${q.m})`); if (q.type === 'mcq') q.opts.forEach((o, k) => o && L.push(`   (${k + 1}) ${o}`)); L.push(''); });
+    if (withAns) {
+      L.push('', '— ' + __t('Answers', 'පිළිතුරු', 'விடைகள்') + ' —', '');
+      p.qs.forEach((q, i) => { L.push(`${q.n || i + 1}. ${q.type === 'mcq' ? `(${+q.ok + 1}) ${q.opts[+q.ok] || ''}` : q.ans}`); ptsOf(q).forEach(pt => L.push(`   • ${pt.t} (${pt.m})`)); if (q.ex) L.push('   ' + q.ex); });
+    }
+    return L.join('\n');
+  }
+  async function copyText(txt) {
+    try { await navigator.clipboard.writeText(txt); }
+    catch (e) { const a = document.createElement('textarea'); a.value = txt; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (x) { /* ignore */ } a.remove(); }
+    toast(__t('Copied. Paste it anywhere.', 'පිටපත් කළා. ඕනෑම තැනක අලවන්න.', 'பிரதி எடுக்கப்பட்டது. எங்கும் ஒட்டலாம்.'));
+  }
+
   /* ---------------- student: list of papers ---------------- */
   const shell = (title, crumb, inner) => `${crumb ? `<div class="crumb">${crumb}</div>` : ''}<h1 class="title">${title}</h1>${inner}`;
   async function bankPage(page, sub, rest) {
+    await seed();
     if (sub === 'p') return paperPage(page, rest);
     const sj = subj(), kind = ['past', 'term', 'model'].includes(sub) ? sub : (OL.get('ol-bank-k', 'past'));
     OL.set('ol-bank-k', kind);
     const draw = async () => {
-      const ps = (await all()).filter(p => p.subj === sj && p.kind === kind && (p.status !== 'draft' || modOn()) && (p.qs || []).length);
+      const ps = (await all()).filter(p => p.subj === sj && p.kind === kind && (!p.builtin || p.medium === (window.LANG || 'en')) && (p.status !== 'draft' || modOn()) && (p.qs || []).length);
       ps.sort((a, b) => (+b.y || 0) - (+a.y || 0) || (+b.term || 0) - (+a.term || 0) || titleOf(a).localeCompare(titleOf(b)));
       const R = resAll();
       const card = p => { const rs = R[p.id] || [], best = rs.length ? Math.max(...rs.map(r => Math.round(r.got / r.max * 100))) : null;
@@ -212,11 +240,11 @@
     const right = mcq && pick === +q.ok;
     const opts = mcq ? `<div class="opts bk-opts">${(q.opts || []).map((o, k) => o === '' ? '' : `<button type="button" class="opt${pick === k ? ' sel' : ''}${mode !== 'write' && k === +q.ok ? ' right' : ''}${mode !== 'write' && pick === k && k !== +q.ok ? ' wrong' : ''}" data-q="${q.id}" data-k="${k}"${mode !== 'write' ? ' disabled' : ''} aria-pressed="${pick === k}"><span class="k">(${k + 1})</span><span>${esc(o)}</span></button>`).join('')}</div>` : '';
     const ansBox = mode === 'write' ? '' : `<div class="bk-ans"><div class="pa-a"><span>${__t('Answer', 'පිළිතුර', 'விடை')}</span>${mcq ? `<b>(${+q.ok + 1}) ${esc((q.opts || [])[+q.ok] || '')}</b>` : q.ans ? `<b>${nl(q.ans)}</b>` : ''}</div>
-      ${q.aimg ? `<div class="bk-img" data-img="${q.id}|a"></div>` : ''}${q.ex ? `<p class="bk-ex">${nl(q.ex)}</p>` : ''}
+      ${q.aimg ? `<div class="bk-img" data-img="${q.id}|a"></div>` : ''}${q.ex ? `<p class="bk-ex">${nl(q.ex)}</p>` : ''}${mode !== 'mark' && ptsOf(q).length ? `<ul class="bk-ptl">${ptsOf(q).map(pt => `<li>${esc(pt.t)} <b>(${pt.m})</b></li>`).join('')}</ul>` : ''}
       ${mode === 'mark' ? (mcq ? `<p class="bk-auto ${right ? 'ok' : 'no'}">${right ? '✓ ' + __t('Correct', 'නිවැරදියි', 'சரி') : pick === undefined ? '– ' + __t('Not answered', 'පිළිතුරු දී නැත', 'விடையளிக்கவில்லை') : '✗ ' + __t('Not correct', 'නිවැරදි නැත', 'சரியல்ல')} · ${right ? q.m : 0}/${q.m}</p>`
         : ptsOf(q).length ? `<fieldset class="bk-pts"><legend>${__t('Tick each point your answer has', 'ඔබේ පිළිතුරේ ඇති සෑම කරුණක්ම සලකුණු කරන්න', 'உங்கள் விடையிலுள்ள ஒவ்வொரு கருத்தையும் குறிக்க')}</legend>${ptsOf(q).map((pt, j) => `<label><input type="checkbox" data-pt="${q.id}" data-j="${j}"${(run.tick && run.tick[q.id] || []).includes(j) ? ' checked' : ''}><span>${esc(pt.t)}</span><b>${pt.m}</b></label>`).join('')}<small class="sub">${__t('Your marks', 'ඔබේ ලකුණු', 'உங்கள் புள்ளிகள்')}: <b data-ptot="${q.id}">${run.got[q.id] || 0}</b>/${q.m}</small></fieldset>`
         : `<label class="bk-mk">${__t('Your marks', 'ඔබේ ලකුණු', 'உங்கள் புள்ளிகள்')} <input type="number" min="0" max="${q.m}" step="1" inputmode="numeric" data-mk="${q.id}" value="${run.got[q.id] == null ? '' : run.got[q.id]}" placeholder="–"> <small>/ ${q.m}</small></label>`)
-        : `<p class="bk-auto">${__t('Marks', 'ලකුණු', 'புள்ளிகள்')}: ${mcq ? (right ? q.m : 0) : (run && run.got[q.id] != null ? run.got[q.id] : '–')}/${q.m}</p>`}
+        : mode === 'read' ? '' : `<p class="bk-auto">${__t('Marks', 'ලකුණු', 'புள்ளிகள்')}: ${mcq ? (right ? q.m : 0) : (run && run.got[q.id] != null ? run.got[q.id] : '–')}/${q.m}</p>`}
       <small class="sub">${esc(topicName(p.subj, q.topic))}</small></div>`;
     return `<article class="card bk-q mt" id="q-${q.id}"><div class="bk-qh"><b>${esc(q.n || i + 1)}</b><small>${q.m} ${q.m === 1 ? __t('mark', 'ලකුණ', 'புள்ளி') : __t('marks', 'ලකුණු', 'புள்ளிகள்')}</small></div>
       ${q.text ? `<div class="bk-text">${nl(q.text)}</div>` : ''}${q.img ? `<div class="bk-img" data-img="${q.id}|q"></div>` : ''}${opts}
@@ -233,13 +261,18 @@
     const meta = [SUBJ()[p.subj], gName(p.g), p.medium ? MED()[p.medium] : '', p.src].filter(Boolean).map(esc).join(' · ');
     const rs = resAll()[p.id] || [];
     if (!run) {
-      page.innerHTML = shell(esc(titleOf(p)), crumb, `<p class="sub">${meta}</p>
+      page.innerHTML = shell(esc(titleOf(p)), crumb, `<p class="sub">${meta}</p>${p.note ? `<p class="pnote bk-note">${esc(p.note)}</p>` : ''}
         <section class="card mt"><div class="tnums"><div><b>${p.qs.length}</b><span>${__t('questions', 'ප්‍රශ්න', 'வினாக்கள்')}</span></div><div><b>${max}</b><span>${__t('marks', 'ලකුණු', 'புள்ளிகள்')}</span></div>${p.mins ? `<div><b>${p.mins}</b><span>${__t('minutes', 'මිනිත්තු', 'நிமிடங்கள்')}</span></div>` : ''}</div>
           ${rs.length ? `<p class="sub mt">${__t('Your results', 'ඔබේ ප්‍රතිඵල', 'உங்கள் முடிவுகள்')}: ${rs.slice(-5).map(r => `${Math.round(r.got / r.max * 100)}%`).join(' · ')}</p>` : ''}
           <div class="row mt" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" id="bkGo">⏱ ${__t('Write the paper', 'ප්‍රශ්න පත්‍රය ලියන්න', 'வினாத்தாளை எழுதுக')}</button><button type="button" class="btn" id="bkRead">${__t('Read with answers', 'පිළිතුරු සමඟ කියවන්න', 'விடைகளுடன் வாசிக்க')}</button></div>
+          <div class="row mt bk-share" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm ghost" id="bkCopyQ">⧉ ${__t('Copy the paper', 'ප්‍රශ්න පත්‍රය පිටපත් කරන්න', 'வினாத்தாளைப் பிரதி எடுக்க')}</button><button type="button" class="btn sm ghost" id="bkCopyA">⧉ ${__t('Copy with answers', 'පිළිතුරු සමඟ පිටපත් කරන්න', 'விடைகளுடன் பிரதி எடுக்க')}</button><button type="button" class="btn sm ghost" id="bkPrint">🖨 ${__t('Print with answers', 'පිළිතුරු සමඟ මුද්‍රණය', 'விடைகளுடன் அச்சிடுக')}</button></div>
           ${p.mine && modOn() ? `<a class="btn sm ghost mt" href="#mod/e/${p.id}">✎ ${__t('Edit this paper', 'මෙම ප්‍රශ්න පත්‍රය සංස්කරණය කරන්න', 'இவ்வினாத்தாளைத் திருத்துக')}</a>` : ''}</section>`);
       $('#bkGo').onclick = () => { runSet({ id, start: Date.now(), ans: {}, got: {}, phase: 'write' }); paperPage(page, id); window.scrollTo(0, 0); };
-      $('#bkRead').onclick = () => { page.innerHTML = shell(esc(titleOf(p)), crumb, `<p class="sub">${meta}</p>${p.qs.map((q, i) => qHTML(p, q, i, 'read', { ans: {}, got: {} })).join('')}`); fillImgs(page, p); window.scrollTo(0, 0); };
+      const readAll = () => { page.innerHTML = shell(esc(titleOf(p)), crumb, `<p class="sub">${meta}</p>${p.note ? `<p class="pnote bk-note">${esc(p.note)}</p>` : ''}${p.qs.map((q, i) => qHTML(p, q, i, 'read', { ans: {}, got: {} })).join('')}`); window.scrollTo(0, 0); return fillImgs(page, p); };
+      $('#bkRead').onclick = readAll;
+      $('#bkCopyQ').onclick = () => copyText(asText(p, false));
+      $('#bkCopyA').onclick = () => copyText(asText(p, true));
+      $('#bkPrint').onclick = async () => { await readAll(); document.body.classList.add('print-bank'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('print-bank'), 500); }, 300); };
       return;
     }
     const save = () => runSet(run);

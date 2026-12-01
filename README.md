@@ -46,6 +46,13 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 4.0: EduLab OL Maths (Maths-only app) and a 2010-style paper
+
+- **Separate apps**: this repository is now **EduLab OL Maths** (app ID `lk.olapp.maths`, `OL.APP = 'maths'` in index.html). It opens straight on the Maths home; there is no subjects hub or subject button, and Ask EduLab answers from the Maths lessons only. Science, History and English content was removed from this build. The last combined app (Maths, Science, History, English) is kept on the branch `combined-v3.4`; the separate Science app starts from there.
+- **2010-style model paper** (`src/sci/model2010.js`): an original Paper I (30 short questions + 5 × 10 marks) and Paper II (12 × 10 marks, 5 from each part) that follow the December 2010 O/L paper question by question, with new numbers, wording and diagrams. Every question has its answer, marking points that add up to its marks, and its syllabus topic, in English, Sinhala and Tamil. It ships as built-in papers in the paper bank (`OL.seedPapers`, refreshed when their version changes) and is linked from the 2010 row of the past papers.
+- **Copy and print**: every paper in the paper bank can be copied as text without or with answers and marking points, or printed with answers.
+- Ask EduLab shows negative numbers in brackets in the quadratic working.
+
 ## Version 3.4: worked examples everywhere and real O/L paper formats
 
 - **Science worked examples**: all 140 Science lessons now have an Examples tab (before: only 11 formula lessons). 280 original step-by-step examples in English, Sinhala and Tamil (`src/sci/exsci10a.js`, `exsci10b.js`, `exsci11.js`), added with `S.more({ id: { ex: [...] } })`. Formula lessons keep their generated examples after the written ones.
