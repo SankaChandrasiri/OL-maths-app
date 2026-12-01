@@ -53,7 +53,7 @@
     lg.setAttribute('aria-label', __t('Change grade or student', 'ශ්‍රේණිය හෝ සිසුවා වෙනස් කරන්න', 'தரத்தை அல்லது மாணவரை மாற்றுக'));
     lg.onclick = e => { e.preventDefault(); e.stopPropagation(); logoMenu(); };
     lg.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); logoMenu(); } };
-    $('#brandT').textContent = OL.APP === 'maths' ? 'EduLab OL Maths' : 'EduLab OL';
+    $('#brandT').textContent = OL.APP === 'maths' ? 'EduLab OL Maths' : OL.APP === 'ms' ? 'EduLab OL Maths & Science' : 'EduLab OL';
     const sj = SUBJ(), si = OL.sci && sj !== 'maths' ? OL.sci.SUB[sj] : null, sname = si ? OL.sci.T(si.t) : __t('Maths', 'ගණිතය', 'கணிதம்');
     $('#brandS').textContent = sname + ' · ' + __t(`Grade ${GN}`, `${GN} ශ්‍රේණිය`, `தரம் ${GN}`);
     $('#sbIc').textContent = si ? si.ic : '📐'; $('#sbT').textContent = sname;
@@ -1550,6 +1550,7 @@
     if (OL.APP === 'maths') { OL.set('ol-subj', 'maths');
       /* the Maths app has no subjects hub and no Science, History or English pages */
       if (!location.hash || location.hash === '#' || location.hash === '#subjects' || /^#(sci|hist|eng)(\/|$)/.test(location.hash)) { location.replace('#home'); return; } }
+    if (OL.APP === 'ms' && /^#(hist|eng)(\/|$)/.test(location.hash)) { location.replace('#subjects'); return; }
     if (!location.hash || location.hash === '#') { location.replace('#subjects'); return; }
     if (location.hash === '#subjects' && OL.sci) {
       OL.sci.hub(page, mathsInfo()); header();

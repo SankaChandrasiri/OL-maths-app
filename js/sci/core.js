@@ -22,6 +22,8 @@
     hist: { pre: 'h', t: ['History', 'ඉතිහාසය', 'வரலாறு'], ic: '🏛️', col: '#8D5524', areas: ['sl', 'world'], book: ['Chapters follow the order of the History syllabus.', 'පරිච්ඡේද ඉතිහාස විෂය නිර්දේශයේ අනුපිළිවෙළ අනුගමනය කරයි.', 'அத்தியாயங்கள் வரலாற்றுப் பாடத்திட்டத்தின் வரிசையைப் பின்பற்றுகின்றன.'] },
     eng: { pre: 'e', t: ['English', 'ඉංග්‍රීසි', 'ஆங்கிலம்'], ic: '🔤', col: '#2F5FA7', areas: ['gram', 'write', 'read'], book: ['Grammar, writing and reading skills from the English syllabus.', 'ඉංග්‍රීසි විෂය නිර්දේශයේ ව්‍යාකරණ, ලේඛන සහ කියවීමේ කුසලතා.', 'ஆங்கிலப் பாடத்திட்டத்தின் இலக்கண, எழுத்து, வாசிப்புத் திறன்கள்.'] }
   };
+  /* the Maths + Science app (OL.APP 'ms') has no History or English yet */
+  if (window.OL && OL.APP === 'ms') { delete SUB.hist; delete SUB.eng; }
   /* the subject on screen: from the address (#hist/…) or the last one chosen */
   function cur() {
     const h = (location.hash || '').replace('#', '').split('/')[0];

@@ -42,7 +42,7 @@
   const runSet = r => OL.set(RUN(), r ? JSON.stringify(r) : '');
 
   const modOn = () => OL.get('ol-mod', '') === '1';
-  const subj = () => { if (OL.APP === 'maths') return 'maths'; const s = OL.get('ol-subj', 'maths'); return ['maths', 'sci', 'hist', 'eng'].includes(s) ? s : 'maths'; };
+  const subj = () => { if (OL.APP === 'maths') return 'maths'; const s = OL.get('ol-subj', 'maths'); return (OL.APP === 'ms' ? ['maths', 'sci'] : ['maths', 'sci', 'hist', 'eng']).includes(s) ? s : 'maths'; };
   const toast = m => { document.querySelectorAll('.stoast').forEach(x => x.remove()); const t = document.createElement('div'); t.className = 'stoast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.classList.add('in'), 10); setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, 2600); };
 
   /* ---------------- words ---------------- */
@@ -74,6 +74,13 @@
     const S = OL.sci; if (!S) return [];
     return gs.flatMap(gg => S.ofGrade(gg, sj).map(u => ({ label: `${gName(gg)} · ${u.n}. ${S.T(u.t)}`, opts: u.s.map((s, i) => [s.id, `${u.n}.${i + 1} ${S.T(s.t)}`]) })));
   }
+  /* sub-topics of a Maths unit "g:n": [["g:n:i", "n.i title"], …] */
+  function subsOf(sj, key) {
+    if (sj !== 'maths' || !key) return [];
+    const [g, n] = key.split(':'), U = g === '11' ? (typeof UNITS11 !== 'undefined' ? UNITS11 : []) : (typeof UNITS !== 'undefined' ? UNITS : []);
+    const u = U.find(x => String(x.n) === n); return u ? (u.subs || []).map((s, i) => [`${key}:${i + 1}`, `${n}.${i + 1} ${strip(s.t)}`]) : [];
+  }
+  const subName = (sj, q) => { const s = subsOf(sj, q.topic).find(x => x[0] === q.sub); return s ? s[1] : ''; };
   function topicName(sj, key) {
     if (!key) return __t('No topic', 'මාතෘකාවක් නැත', 'தலைப்பு இல்லை');
     for (const grp of topics(sj, '11')) for (const [k, l] of grp.opts) if (k === key) return sj === 'maths' ? `${gName(key.split(':')[0])} · ${l}` : l;
@@ -245,8 +252,8 @@
         : ptsOf(q).length ? `<fieldset class="bk-pts"><legend>${__t('Tick each point your answer has', 'ඔබේ පිළිතුරේ ඇති සෑම කරුණක්ම සලකුණු කරන්න', 'உங்கள் விடையிலுள்ள ஒவ்வொரு கருத்தையும் குறிக்க')}</legend>${ptsOf(q).map((pt, j) => `<label><input type="checkbox" data-pt="${q.id}" data-j="${j}"${(run.tick && run.tick[q.id] || []).includes(j) ? ' checked' : ''}><span>${esc(pt.t)}</span><b>${pt.m}</b></label>`).join('')}<small class="sub">${__t('Your marks', 'ඔබේ ලකුණු', 'உங்கள் புள்ளிகள்')}: <b data-ptot="${q.id}">${run.got[q.id] || 0}</b>/${q.m}</small></fieldset>`
         : `<label class="bk-mk">${__t('Your marks', 'ඔබේ ලකුණු', 'உங்கள் புள்ளிகள்')} <input type="number" min="0" max="${q.m}" step="1" inputmode="numeric" data-mk="${q.id}" value="${run.got[q.id] == null ? '' : run.got[q.id]}" placeholder="–"> <small>/ ${q.m}</small></label>`)
         : mode === 'read' ? '' : `<p class="bk-auto">${__t('Marks', 'ලකුණු', 'புள்ளிகள்')}: ${mcq ? (right ? q.m : 0) : (run && run.got[q.id] != null ? run.got[q.id] : '–')}/${q.m}</p>`}
-      <small class="sub">${esc(topicName(p.subj, q.topic))}</small></div>`;
-    return `<article class="card bk-q mt" id="q-${q.id}"><div class="bk-qh"><b>${esc(q.n || i + 1)}</b><small>${q.m} ${q.m === 1 ? __t('mark', 'ලකුණ', 'புள்ளி') : __t('marks', 'ලකුණු', 'புள்ளிகள்')}</small></div>
+      <small class="sub">${esc(topicName(p.subj, q.topic))}${subName(p.subj, q) ? ' › ' + esc(subName(p.subj, q)) : ''}</small></div>`;
+    return `<article class="card bk-q mt" id="q-${q.id}"><div class="bk-qh"><b>${esc(q.n || i + 1)}</b>${+q.mins ? `<span class="bk-qt">⏱ ${q.mins} ${__t('min', 'මිනි.', 'நிமி.')}</span>` : ''}<small>${q.m} ${q.m === 1 ? __t('mark', 'ලකුණ', 'புள்ளி') : __t('marks', 'ලකුණු', 'புள்ளிகள்')}</small></div>
       ${q.text ? `<div class="bk-text">${nl(q.text)}</div>` : ''}${q.img ? `<div class="bk-img" data-img="${q.id}|q"></div>` : ''}${opts}
       ${!mcq && mode === 'write' ? `<p class="bk-hint">✎ ${__t('Write this answer on paper.', 'මෙම පිළිතුර කඩදාසියක ලියන්න.', 'இந்த விடையைத் தாளில் எழுதுக.')}</p>` : ''}${ansBox}</article>`;
   };
@@ -264,9 +271,10 @@
       page.innerHTML = shell(esc(titleOf(p)), crumb, `<p class="sub">${meta}</p>${p.note ? `<p class="pnote bk-note">${esc(p.note)}</p>` : ''}
         <section class="card mt"><div class="tnums"><div><b>${p.qs.length}</b><span>${__t('questions', 'ප්‍රශ්න', 'வினாக்கள்')}</span></div><div><b>${max}</b><span>${__t('marks', 'ලකුණු', 'புள்ளிகள்')}</span></div>${p.mins ? `<div><b>${p.mins}</b><span>${__t('minutes', 'මිනිත්තු', 'நிமிடங்கள்')}</span></div>` : ''}</div>
           ${rs.length ? `<p class="sub mt">${__t('Your results', 'ඔබේ ප්‍රතිඵල', 'உங்கள் முடிவுகள்')}: ${rs.slice(-5).map(r => `${Math.round(r.got / r.max * 100)}%`).join(' · ')}</p>` : ''}
-          <div class="row mt" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" id="bkGo">⏱ ${__t('Write the paper', 'ප්‍රශ්න පත්‍රය ලියන්න', 'வினாத்தாளை எழுதுக')}</button><button type="button" class="btn" id="bkRead">${__t('Read with answers', 'පිළිතුරු සමඟ කියවන්න', 'விடைகளுடன் வாசிக்க')}</button></div>
+          <div class="row mt" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" id="bkGo">⏱ ${__t('Write the paper', 'ප්‍රශ්න පත්‍රය ලියන්න', 'வினாத்தாளை எழுதுக')}</button>${p.qs.some(q => +q.mins) ? `<button type="button" class="btn" id="bkOne">⏱ ${__t('One question at a time, timed', 'වරකට එක් ප්‍රශ්නයක්, කාලය සමඟ', 'ஒரு நேரத்தில் ஒரு வினா, நேரத்துடன்')}</button>` : ''}<button type="button" class="btn" id="bkRead">${__t('Read with answers', 'පිළිතුරු සමඟ කියවන්න', 'விடைகளுடன் வாசிக்க')}</button></div>
           <div class="row mt bk-share" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm ghost" id="bkCopyQ">⧉ ${__t('Copy the paper', 'ප්‍රශ්න පත්‍රය පිටපත් කරන්න', 'வினாத்தாளைப் பிரதி எடுக்க')}</button><button type="button" class="btn sm ghost" id="bkCopyA">⧉ ${__t('Copy with answers', 'පිළිතුරු සමඟ පිටපත් කරන්න', 'விடைகளுடன் பிரதி எடுக்க')}</button><button type="button" class="btn sm ghost" id="bkPrint">🖨 ${__t('Print with answers', 'පිළිතුරු සමඟ මුද්‍රණය', 'விடைகளுடன் அச்சிடுக')}</button></div>
           ${p.mine && modOn() ? `<a class="btn sm ghost mt" href="#mod/e/${p.id}">✎ ${__t('Edit this paper', 'මෙම ප්‍රශ්න පත්‍රය සංස්කරණය කරන්න', 'இவ்வினாத்தாளைத் திருத்துக')}</a>` : ''}</section>`);
+      { const one = $('#bkOne'); if (one) one.onclick = () => { runSet({ id, start: Date.now(), ans: {}, got: {}, phase: 'write', one: true, i: 0, qStart: Date.now() }); paperPage(page, id); window.scrollTo(0, 0); }; }
       $('#bkGo').onclick = () => { runSet({ id, start: Date.now(), ans: {}, got: {}, phase: 'write' }); paperPage(page, id); window.scrollTo(0, 0); };
       const readAll = () => { page.innerHTML = shell(esc(titleOf(p)), crumb, `<p class="sub">${meta}</p>${p.note ? `<p class="pnote bk-note">${esc(p.note)}</p>` : ''}${p.qs.map((q, i) => qHTML(p, q, i, 'read', { ans: {}, got: {} })).join('')}`); window.scrollTo(0, 0); return fillImgs(page, p); };
       $('#bkRead').onclick = readAll;
@@ -276,6 +284,20 @@
       return;
     }
     const save = () => runSet(run);
+    if (run.phase === 'write' && run.one) {
+      /* one question at a time: each question has its own countdown; when it runs out the next one opens */
+      const q = p.qs[run.i], qms = (+q.mins || 0) * 60000, qleft = () => qms ? qms - (Date.now() - run.qStart) : null;
+      const fmt = l => { const s2 = Math.max(0, Math.ceil(l / 1000)); return `${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}`; };
+      const go = k => { clearInterval(tick); if (k >= p.qs.length) { run.phase = 'mark'; run.used = Math.round((Date.now() - run.start) / 60000); save(); paperPage(page, id); window.scrollTo(0, 0); return; } run.i = k; run.qStart = Date.now(); save(); paperPage(page, id); window.scrollTo(0, 0); };
+      page.innerHTML = shell(esc(titleOf(p)), crumb, `<div class="bk-bar"><span id="bkQClock">${qms ? fmt(qleft()) : '–'}</span><small class="bk-qof">${__t(`Question ${run.i + 1} of ${p.qs.length}`, `ප්‍රශ්න ${p.qs.length} න් ${run.i + 1}`, `வினா ${run.i + 1} / ${p.qs.length}`)}</small><button type="button" class="btn sm pri" id="bkNextQ">${run.i < p.qs.length - 1 ? __t('Next question', 'ඊළඟ ප්‍රශ්නය', 'அடுத்த வினா') + ' →' : __t('Finish and mark', 'අවසන් කර ලකුණු කරන්න', 'முடித்துப் புள்ளியிடுக')}</button></div>
+        <div class="bar mt" aria-hidden="true"><i style="width:${Math.round(run.i / p.qs.length * 100)}%"></i></div>
+        ${qHTML(p, q, run.i, 'write', run)}`);
+      fillImgs(page, p);
+      page.querySelectorAll('.opt[data-q]').forEach(b => b.onclick = () => { run.ans[b.dataset.q] = +b.dataset.k; save(); page.querySelectorAll(`.opt[data-q="${b.dataset.q}"]`).forEach(o => { const on = o === b; o.classList.toggle('sel', on); o.setAttribute('aria-pressed', String(on)); }); });
+      $('#bkNextQ').onclick = () => go(run.i + 1);
+      if (qms) tick = setInterval(() => { const c = $('#bkQClock'); if (!c || !document.body.contains(c)) { clearInterval(tick); return; } const l = qleft(); c.textContent = fmt(l); c.classList.toggle('low', l < 30000); if (l <= 0) { toast(__t('Time for this question is up.', 'මෙම ප්‍රශ්නයේ කාලය අවසන්.', 'இவ்வினாவின் நேரம் முடிந்தது.')); go(run.i + 1); } }, 1000);
+      return;
+    }
     if (run.phase === 'write') {
       const left = () => p.mins ? p.mins * 60000 - (Date.now() - run.start) : null;
       const clock = () => { const l = left(); if (l === null) return ''; const s = Math.max(0, Math.ceil(l / 1000)); return `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ':' : ''}${String(Math.floor(s % 3600 / 60)).padStart(Math.floor(s / 3600) ? 2 : 1, '0')}:${String(s % 60).padStart(2, '0')}`; };
@@ -367,10 +389,10 @@
     const yrs = []; for (let y = new Date().getFullYear(); y >= 2000; y--) yrs.push([y, y]);
     const metaHTML = () => `<section class="card mt md-meta"><div class="h3">${__t('About the paper', 'ප්‍රශ්න පත්‍රය ගැන', 'வினாத்தாள் பற்றி')}</div>
       <div class="md-grid">
-        ${OL.APP === 'maths' ? '' : `<label>${__t('Subject', 'විෂය', 'பாடம்')}<select data-m="subj">${opt(p.subj, Object.entries(SUBJ()))}</select></label>`}
+        ${OL.APP === 'maths' ? '' : `<label>${__t('Subject', 'විෂය', 'பாடம்')}<select data-m="subj">${opt(p.subj, Object.entries(SUBJ()).filter(([k]) => OL.APP !== 'ms' || k === 'maths' || k === 'sci'))}</select></label>`}
         <label>${__t('Type', 'වර්ගය', 'வகை')}<select data-m="kind">${opt(p.kind, Object.entries(KIND1()))}</select></label>
         <label>${__t('Grade', 'ශ්‍රේණිය', 'தரம்')}<select data-m="g">${opt(p.g, [['10', gName('10')], ['11', gName('11')]])}</select></label>
-        ${p.kind !== 'model' ? `<label>${__t('Year', 'වර්ෂය', 'ஆண்டு')}<select data-m="y">${opt(p.y, yrs)}</select></label>` : ''}
+        <label>${__t('Year', 'වර්ෂය', 'ஆண்டு')}<select data-m="y">${opt(p.y, yrs)}</select></label>
         ${p.kind === 'term' ? `<label>${__t('Term', 'වාරය', 'தவணை')}<select data-m="term">${opt(p.term, [[1, termName(1)], [2, termName(2)], [3, termName(3)]])}</select></label>` : ''}
         <label>${__t('Paper', 'පත්‍රය', 'பகுதி')}<select data-m="part">${opt(p.part, [['', '—'], ['I', 'I'], ['II', 'II'], ['III', 'III']])}</select></label>
         <label>${__t('Medium', 'මාධ්‍යය', 'மொழிமூலம்')}<select data-m="medium">${opt(p.medium, Object.entries(MED()))}</select></label>
@@ -385,6 +407,7 @@
       <div class="md-qh"><input type="text" class="md-n" data-f="n" value="${esc(q.n)}" aria-label="${__t('Question number', 'ප්‍රශ්න අංකය', 'வினா எண்')}">
         <select data-f="type" aria-label="${__t('Answer type', 'පිළිතුරු වර්ගය', 'விடை வகை')}">${opt(q.type, [['mcq', __t('Choices', 'තේරීම්', 'தெரிவுகள்')], ['write', __t('Written answer', 'ලිඛිත පිළිතුර', 'எழுத்து விடை')]])}</select>
         <label class="md-m"><input type="number" min="0" max="100" inputmode="numeric" data-f="m" value="${q.m}"> ${__t('marks', 'ලකුණු', 'புள்ளிகள்')}</label>
+        <label class="md-m"><input type="number" min="0" max="180" step="0.5" inputmode="decimal" data-f="mins" value="${q.mins || ''}" placeholder="–"> ${__t('min', 'මිනි.', 'நிமி.')}</label>
         <span class="md-tools"><button type="button" class="btn sm ghost" data-mv="-1" aria-label="${__t('Move up', 'ඉහළට', 'மேலே')}"${i ? '' : ' disabled'}>↑</button><button type="button" class="btn sm ghost" data-mv="1" aria-label="${__t('Move down', 'පහළට', 'கீழே')}"${i < p.qs.length - 1 ? '' : ' disabled'}>↓</button><button type="button" class="btn sm ghost" data-del aria-label="${__t('Delete question', 'ප්‍රශ්නය මකන්න', 'வினாவை நீக்குக')}">🗑</button></span></div>
       <label class="md-wide">${__t('Question', 'ප්‍රශ්නය', 'வினா')}<textarea rows="3" data-f="text">${esc(q.text)}</textarea></label>
       <div class="md-pic">${picBox(q, 'q')}</div>
@@ -394,20 +417,29 @@
             ${ptsOf(q).length && ptsOf(q).reduce((t, x) => t + x.m, 0) !== +q.m ? `<small class="err">${__t(`The points add up to ${ptsOf(q).reduce((t, x) => t + x.m, 0)}, but the question is worth ${q.m}.`, `කරුණුවල එකතුව ${ptsOf(q).reduce((t, x) => t + x.m, 0)}, නමුත් ප්‍රශ්නයේ ලකුණු ${q.m}.`, `கருத்துகளின் கூட்டு ${ptsOf(q).reduce((t, x) => t + x.m, 0)}, ஆனால் வினாவின் புள்ளிகள் ${q.m}.`)}</small>` : ''}</label>`}
       <div class="md-pic">${picBox(q, 'a')}</div>
       <label class="md-wide">${__t('Explanation or marking notes (optional)', 'පැහැදිලි කිරීම හෝ ලකුණු දීමේ සටහන් (අවශ්‍ය නම්)', 'விளக்கம் அல்லது புள்ளியிடல் குறிப்புகள் (விரும்பினால்)')}<textarea rows="2" data-f="ex">${esc(q.ex)}</textarea></label>
-      <label class="md-wide">${__t('Topic', 'මාතෘකාව', 'தலைப்பு')}${topicSel(p.subj, p.g, q.topic, 'data-f="topic"')}</label></article>`;
+      <div class="md-tp"><label class="md-wide">${__t('Topic', 'මාතෘකාව', 'தலைப்பு')}${topicSel(p.subj, p.g, q.topic, 'data-f="topic"')}</label>
+      ${subsOf(p.subj, q.topic).length ? `<label class="md-wide">${__t('Sub-topic', 'උප මාතෘකාව', 'உபதலைப்பு')}<select data-f="sub"><option value="">${__t('Sub-topic…', 'උප මාතෘකාව…', 'உபதலைப்பு…')}</option>${subsOf(p.subj, q.topic).map(([k, l]) => `<option value="${esc(k)}"${k === q.sub ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` : ''}</div></article>`;
     const picBox = (q, w) => { const has = w === 'q' ? q.img : q.aimg; return `<div class="md-img" data-img="${q.id}|${w}"${has ? '' : ' hidden'}></div><button type="button" class="btn sm" data-pic="${w}">📷 ${has ? (w === 'q' ? __t('Change question picture', 'ප්‍රශ්න රූපය වෙනස් කරන්න', 'வினாப் படத்தை மாற்றுக') : __t('Change answer picture', 'පිළිතුරු රූපය වෙනස් කරන්න', 'விடைப் படத்தை மாற்றுக')) : (w === 'q' ? __t('Add question picture', 'ප්‍රශ්න රූපයක් එක් කරන්න', 'வினாப் படம் சேர்க்க') : __t('Add answer picture', 'පිළිතුරු රූපයක් එක් කරන්න', 'விடைப் படம் சேர்க்க'))}</button>${has ? `<button type="button" class="btn sm ghost" data-unpic="${w}">${__t('Remove picture', 'රූපය ඉවත් කරන්න', 'படத்தை நீக்குக')}</button>` : ''}`; };
     const draw = () => {
       page.innerHTML = shell(esc(titleOf(p)), `<a href="#mod">${__t('Moderator tools', 'මධ්‍යස්ථ මෙවලම්', 'நடுவர் கருவிகள்')}</a>`, `<p class="sub md-status"><span>${p.status === 'pub' ? '● ' + __t('Published', 'ප්‍රකාශිතයි', 'வெளியிடப்பட்டது') : '○ ' + __t('Draft', 'කෙටුම්පත', 'வரைவு')}</span> · <span id="mdSaved">${__t('Saved on this device', 'මෙම උපාංගයේ සුරැකිණි', 'இச்சாதனத்தில் சேமிக்கப்பட்டது')}</span></p>
         ${metaHTML()}
         <div class="h3 mt">${__t('Questions', 'ප්‍රශ්න', 'வினாக்கள்')} <small class="sub">· ${p.qs.length} · ${marksOf(p)} ${__t('marks', 'ලකුණු', 'புள்ளிகள்')}</small></div>
-        <div id="mdQs">${p.qs.map(qEd).join('')}</div>
-        <div class="row mt" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-addq="mcq">+ ${__t('Question with choices', 'තේරීම් සහිත ප්‍රශ්නයක්', 'தெரிவு வினா')}</button><button type="button" class="btn" data-addq="write">+ ${__t('Written question', 'ලිඛිත ප්‍රශ්නයක්', 'எழுத்து வினா')}</button></div>
+        <div class="seg mdview mt" role="group">${[['one', __t('One by one', 'එකින් එක', 'ஒவ்வொன்றாக')], ['all', __t('All questions', 'සියලු ප්‍රශ්න', 'எல்லா வினாக்களும்')]].map(([k, l]) => `<button type="button" data-view="${k}" class="${view() === k ? 'on' : ''}" aria-pressed="${view() === k}">${l}</button>`).join('')}</div>
+        ${tsum() ? `<p class="md-fmt">${__t(`Question times add up to ${tsum()} minutes; the paper time is ${p.mins || 0}.`, `ප්‍රශ්න කාලවල එකතුව මිනිත්තු ${tsum()}; ප්‍රශ්න පත්‍ර කාලය ${p.mins || 0}.`, `வினா நேரங்களின் கூட்டு ${tsum()} நிமிடம்; வினாத்தாள் நேரம் ${p.mins || 0}.`)} ${Math.ceil(tsum()) !== +p.mins ? `<button type="button" class="btn sm ghost" id="mdTsum">${__t(`Use ${Math.ceil(tsum())} minutes`, `මිනිත්තු ${Math.ceil(tsum())} භාවිත කරන්න`, `${Math.ceil(tsum())} நிமிடம் பயன்படுத்துக`)}</button>` : ''}</p>` : ''}
+        ${view() === 'one' && p.qs.length ? `<div class="md-step"><button type="button" class="btn sm ghost" id="mdPrev"${cur ? '' : ' disabled'}>← ${__t('Previous', 'පෙර', 'முந்தைய')}</button><b>${__t(`Question ${cur + 1} of ${p.qs.length}`, `ප්‍රශ්න ${p.qs.length} න් ${cur + 1}`, `வினா ${cur + 1} / ${p.qs.length}`)}</b><button type="button" class="btn sm ghost" id="mdNextQ"${cur < p.qs.length - 1 ? '' : ' disabled'}>${__t('Next', 'ඊළඟ', 'அடுத்து')} →</button></div>
+          <div id="mdQs">${qEd(p.qs[cur], cur)}</div>
+          <div class="md-jump">${p.qs.map((q, i) => `<button type="button" data-jump="${i}" class="${i === cur ? 'on' : ''}${(q.text || q.img) && (q.ans || q.aimg || q.type === 'mcq') ? ' ok' : ''}">${esc(q.n || i + 1)}</button>`).join('')}</div>`
+        : `<div id="mdQs">${p.qs.map(qEd).join('')}</div>`}
+        <div class="row mt" style="gap:8px;flex-wrap:wrap">${view() === 'one' && p.qs.length ? `<span class="md-addh">${__t('Save and add the next question:', 'සුරකා ඊළඟ ප්‍රශ්නය එක් කරන්න:', 'சேமித்து அடுத்த வினாவைச் சேர்க்க:')}</span>` : ''}<button type="button" class="btn" data-addq="mcq">+ ${__t('Question with choices', 'තේරීම් සහිත ප්‍රශ්නයක්', 'தெரிவு வினா')}</button><button type="button" class="btn" data-addq="write">+ ${__t('Written question', 'ලිඛිත ප්‍රශ්නයක්', 'எழுத்து வினா')}</button></div>
         <section class="card mt md-act"><div class="h3">${__t('Share', 'බෙදා ගන්න', 'பகிர்க')}</div><p class="err" id="mdErr"></p>
           <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="#bank/p/${p.id}">👁 ${__t('Try it as a student', 'සිසුවෙකු ලෙස උත්සාහ කරන්න', 'மாணவராக முயல்க')}</a><button type="button" class="btn" id="mdExp">⇩ ${__t('Save as a file', 'ගොනුවක් ලෙස සුරකින්න', 'கோப்பாகச் சேமிக்க')}</button>
             ${cloudOn() ? `<button type="button" class="btn pri" id="mdPub">${p.status === 'pub' ? '↻ ' + __t('Update for everyone', 'සියලු දෙනාට යාවත්කාලීන කරන්න', 'அனைவருக்கும் புதுப்பிக்க') : '⇪ ' + __t('Publish to everyone', 'සියලු දෙනාට ප්‍රකාශ කරන්න', 'அனைவருக்கும் வெளியிடுக')}</button>${p.status === 'pub' ? `<button type="button" class="btn ghost" id="mdUnpub">${__t('Withdraw', 'ඉවත් කර ගන්න', 'மீளப்பெறுக')}</button>` : ''}` : ''}
             <button type="button" class="btn ghost" id="mdDel">🗑 ${__t('Delete paper', 'ප්‍රශ්න පත්‍රය මකන්න', 'வினாத்தாளை நீக்குக')}</button></div></section>`);
       fillImgs(page, p); wire();
     };
+    const view = () => OL.get('ol-mdview', 'one') === 'all' ? 'all' : 'one';
+    const tsum = () => Math.round(p.qs.reduce((t, q) => t + (+q.mins || 0), 0) * 10) / 10;
+    let cur = Math.max(0, p.qs.length - 1);
     const check = () => {
       if (!p.qs.length) return __t('Add at least one question.', 'අවම වශයෙන් එක් ප්‍රශ්නයක් එක් කරන්න.', 'குறைந்தது ஒரு வினாவைச் சேர்க்க.');
       if (!p.rights) return __t('Tick the box to confirm you may share this paper.', 'මෙම ප්‍රශ්න පත්‍රය බෙදා ගැනීමට ඔබට අවසර ඇති බව තහවුරු කිරීමට කොටුව සලකුණු කරන්න.', 'இவ்வினாத்தாளைப் பகிர உங்களுக்கு அனுமதி உண்டு என உறுதிப்படுத்தப் பெட்டியைக் குறிக்க.');
@@ -424,11 +456,11 @@
       });
       page.querySelectorAll('.md-q').forEach(card => {
         const q = p.qs.find(x => x.id === card.dataset.qi), i = p.qs.indexOf(q);
-        card.querySelectorAll('[data-f]').forEach(e => e.onchange = e.oninput = ev => { const k = e.dataset.f; q[k] = k === 'm' ? Math.max(0, +e.value || 0) : e.value; save(); if (k === 'type' && ev.type === 'change') { if (q.type === 'mcq' && (!q.opts || q.opts.length < 4)) q.opts = ['', '', '', '']; save(true); draw(); } });
+        card.querySelectorAll('[data-f]').forEach(e => e.onchange = e.oninput = ev => { const k = e.dataset.f; q[k] = k === 'm' ? Math.max(0, +e.value || 0) : k === 'mins' ? Math.max(0, +e.value || 0) : e.value; save(); if (k === 'topic' && ev.type === 'change') { q.sub = ''; save(true); draw(); return; } if (k === 'type' && ev.type === 'change') { if (q.type === 'mcq' && (!q.opts || q.opts.length < 4)) q.opts = ['', '', '', '']; save(true); draw(); } });
         card.querySelectorAll('[data-o]').forEach(e => e.oninput = () => { q.opts[+e.dataset.o] = e.value; save(); });
         card.querySelectorAll('[data-ok]').forEach(e => e.onchange = () => { q.ok = +e.value; save(); });
-        card.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const j = i + +b.dataset.mv; [p.qs[i], p.qs[j]] = [p.qs[j], p.qs[i]]; save(true); draw(); });
-        card.querySelector('[data-del]').onclick = async () => { if (!confirm(__t('Delete this question?', 'මෙම ප්‍රශ්නය මකන්නද?', 'இவ்வினாவை நீக்கவா?'))) return; if (q.img) await imgDel(ik(p.id, q.id, 'q')); if (q.aimg) await imgDel(ik(p.id, q.id, 'a')); p.qs.splice(i, 1); save(true); draw(); };
+        card.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const j = i + +b.dataset.mv; [p.qs[i], p.qs[j]] = [p.qs[j], p.qs[i]]; if (view() === 'one') cur = j; save(true); draw(); });
+        card.querySelector('[data-del]').onclick = async () => { if (!confirm(__t('Delete this question?', 'මෙම ප්‍රශ්නය මකන්නද?', 'இவ்வினாவை நீக்கவா?'))) return; if (q.img) await imgDel(ik(p.id, q.id, 'q')); if (q.aimg) await imgDel(ik(p.id, q.id, 'a')); p.qs.splice(i, 1); cur = Math.min(cur, Math.max(0, p.qs.length - 1)); save(true); draw(); };
         card.querySelectorAll('[data-pic]').forEach(b => b.onclick = async () => {
           const f = await pickImage(); if (!f) return; b.disabled = true;
           try { const d = await shrink(f); await imgPut(ik(p.id, q.id, b.dataset.pic), d); if (b.dataset.pic === 'q') q.img = true; else q.aimg = true; await save(true); draw(); }
@@ -436,7 +468,13 @@
         });
         card.querySelectorAll('[data-unpic]').forEach(b => b.onclick = async () => { await imgDel(ik(p.id, q.id, b.dataset.unpic)); if (b.dataset.unpic === 'q') q.img = false; else q.aimg = false; await save(true); draw(); });
       });
-      page.querySelectorAll('[data-addq]').forEach(b => b.onclick = async () => { const q = newQ(p, b.dataset.addq); p.qs.push(q); await save(true); draw(); const el = page.querySelector(`[data-qi="${q.id}"] textarea`); if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); } });
+      page.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { OL.set('ol-mdview', b.dataset.view); draw(); });
+      page.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { cur = +b.dataset.jump; draw(); });
+      const pv = $('#mdPrev'), nx = $('#mdNextQ'), ts = $('#mdTsum');
+      if (pv) pv.onclick = () => { cur = Math.max(0, cur - 1); draw(); };
+      if (nx) nx.onclick = () => { cur = Math.min(p.qs.length - 1, cur + 1); draw(); };
+      if (ts) ts.onclick = () => { p.mins = Math.ceil(tsum()); save(true); draw(); };
+      page.querySelectorAll('[data-addq]').forEach(b => b.onclick = async () => { const last = p.qs[p.qs.length - 1], q = newQ(p, b.dataset.addq); if (last) { q.mins = last.mins || 0; q.sub = ''; } p.qs.push(q); cur = p.qs.length - 1; await save(true); draw(); const el = page.querySelector(`[data-qi="${q.id}"] textarea`); if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); } });
       $('#mdExp').onclick = async () => { const m = check(); $('#mdErr').textContent = m; if (m) return; await save(true); exportPaper(p); };
       const pub = $('#mdPub'); if (pub) pub.onclick = async () => {
         const m = check(); $('#mdErr').textContent = m; if (m) return; pub.disabled = true;

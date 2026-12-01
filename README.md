@@ -46,6 +46,14 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 4.1: Maths and Science together, one-by-one paper entry
+
+- **Maths and Science in one app** (`OL.APP = 'ms'`): the subjects hub, subject button and all Science lessons, labs, examples, cue cards and papers are back. History and English stay on branch `combined-v3.4` for later. App name "EduLab OL"; the app ID is still `lk.olapp.maths`, so installed copies update in place.
+- **Moderator: one question at a time.** The paper editor opens in *One by one* view: one question card, "Question k of n", Previous / Next, numbered jump buttons (green when the question and its answer are filled in), and "Save and add the next question". *All questions* view is still there.
+- **Per question:** time in minutes, marks, question text and picture, choices or written answer with an answer picture, marking points, explanation, **topic and sub-topic** (Maths units and their sub-topics; Science lesson sections).
+- **Paper:** title, **year for every kind of paper** (model papers too), grade, paper, medium and time. When question times are set the editor shows their total and offers to use it as the paper time.
+- **Students:** each question shows its time (⏱). Papers with question times have a second start button, *One question at a time, timed*: each question gets its own countdown and the next one opens when time runs out; marking and results work as before. Results show the sub-topic under the topic.
+
 ## Version 4.0: EduLab OL Maths (Maths-only app) and a 2010-style paper
 
 - **Separate apps**: this repository is now **EduLab OL Maths** (app ID `lk.olapp.maths`, `OL.APP = 'maths'` in index.html). It opens straight on the Maths home; there is no subjects hub or subject button, and Ask EduLab answers from the Maths lessons only. Science, History and English content was removed from this build. The last combined app (Maths, Science, History, English) is kept on the branch `combined-v3.4`; the separate Science app starts from there.

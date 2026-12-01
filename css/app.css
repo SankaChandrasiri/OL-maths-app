@@ -1258,3 +1258,15 @@ details.pa>div,details.pa>ul{margin-left:44px}
   body.print-bank .pnote{display:block !important}
   body.print-bank .bk-ans{background:#f5f5f5 !important}
 }
+/* paper bank: one-by-one editing and per-question times */
+.mdview{max-width:360px}
+.md-step{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.md-jump{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.md-jump button{min-width:40px;min-height:40px;border-radius:10px;border:1.5px solid var(--line2);background:var(--paper);color:var(--ink);font:inherit;font-weight:700}
+.md-jump button.ok{border-color:var(--good,#2E9E5B);color:var(--good,#2E9E5B)}
+.md-jump button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.md-tp{display:grid;gap:0}
+.md-addh{flex-basis:100%;font-size:13px;font-weight:700;color:var(--muted)}
+.bk-qt{font-size:12px;font-weight:700;color:var(--brand);background:var(--soft);padding:3px 8px;border-radius:99px}
+.bk-qof{color:var(--muted);font-weight:700}
+#bkQClock.low{color:var(--bad,#E5484D)}
