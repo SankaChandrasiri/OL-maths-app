@@ -45,7 +45,7 @@
 
     function screen(i) {
       switch (i) {
-        case 0: return `${ART.welcome}<h1>${__t('Welcome to EduLab OL', 'EduLab OL වෙත සාදරයෙන් පිළිගනිමු')}</h1>
+        case 0: return `${ART.welcome}<h1>${__t(OL.APP === 'maths' ? 'Welcome to EduLab OL Maths' : 'Welcome to EduLab OL', OL.APP === 'maths' ? 'EduLab OL Maths වෙත සාදරයෙන් පිළිගනිමු' : 'EduLab OL වෙත සාදරයෙන් පිළිගනිමු', OL.APP === 'maths' ? 'EduLab OL Maths இற்கு வரவேற்கிறோம்' : 'EduLab OL இற்கு வரவேற்கிறோம்')}</h1>
           <p class="lead">${__t('Grade 10 and 11 mathematics for the GCE O/L: animated lessons, step-by-step worked examples and practice tests.', 'අ.පො.ස. සාමාන්‍ය පෙළ සඳහා 10 සහ 11 ශ්‍රේණි ගණිතය: සජීවී පාඩම්, පියවරෙන් පියවර විසඳූ උදාහරණ සහ පුහුණු පරීක්ෂණ.')}</p>
           <p class="lead" style="margin-top:16px;font-weight:700">Choose your language · ඔබේ භාෂාව තෝරන්න · உங்கள் மொழியைத் தெரிவுசெய்க</p>
           <div class="choice c3"><button type="button" data-lang="en" class="${LANG === 'en' ? 'on' : ''}">English<small>Lessons in English</small></button><button type="button" data-lang="si" class="${LANG === 'si' ? 'on' : ''}">සිංහල<small>සිංහලෙන් පාඩම්</small></button><button type="button" data-lang="ta" class="${LANG === 'ta' ? 'on' : ''}">தமிழ்<small>தமிழில் பாடங்கள்</small></button></div>`;

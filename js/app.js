@@ -53,7 +53,7 @@
     lg.setAttribute('aria-label', __t('Change grade or student', 'ශ්‍රේණිය හෝ සිසුවා වෙනස් කරන්න', 'தரத்தை அல்லது மாணவரை மாற்றுக'));
     lg.onclick = e => { e.preventDefault(); e.stopPropagation(); logoMenu(); };
     lg.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); logoMenu(); } };
-    $('#brandT').textContent = 'EduLab OL';
+    $('#brandT').textContent = OL.APP === 'maths' ? 'EduLab OL Maths' : 'EduLab OL';
     const sj = SUBJ(), si = OL.sci && sj !== 'maths' ? OL.sci.SUB[sj] : null, sname = si ? OL.sci.T(si.t) : __t('Maths', 'ගණිතය', 'கணிதம்');
     $('#brandS').textContent = sname + ' · ' + __t(`Grade ${GN}`, `${GN} ශ්‍රේණිය`, `தரம் ${GN}`);
     $('#sbIc').textContent = si ? si.ic : '📐'; $('#sbT').textContent = sname;
@@ -81,7 +81,7 @@
   }
   function buildSide(curId, filter = '') {
     const f = filter.trim().toLowerCase(), cur = navCur(curId), due = OL.dueCards().length;
-    let h = `<div class="nav1">${['subjects', ...NAV, 'cards', 'papers', '3d', 'plan', 'notes', 'settings'].filter(k => k !== 'topics').map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}">${icon(k, 19)}${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}${k === 'cards' && cueDueN() ? `<span class="cnt">${cueDueN()}</span>` : ''}</a>`).join('')}</div>`;
+    let h = `<div class="nav1">${[...(OL.APP === 'maths' ? [] : ['subjects']), ...NAV, 'cards', 'papers', '3d', 'plan', 'notes', 'settings'].filter(k => k !== 'topics').map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}">${icon(k, 19)}${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}${k === 'cards' && cueDueN() ? `<span class="cnt">${cueDueN()}</span>` : ''}</a>`).join('')}</div>`;
     PARTS.forEach(part => {
       let block = '';
       UG.filter(u => u.part === part).forEach(u => {
@@ -1540,13 +1540,16 @@
 
   /* ---------------- routing ---------------- */
   /* the subject on screen: maths, or one of the subjects in js/sci (science, history, English) */
-  const SUBJ = () => { const v = OL.get('ol-subj', 'maths'); return v !== 'maths' && OL.sci && OL.sci.SUB[v] ? v : 'maths'; };
-  const subjOf = h => { const k = h.replace('#', '').split('/')[0]; return OL.sci && OL.sci.SUB[k] ? k : null; };
+  const SUBJ = () => { if (OL.APP === 'maths') return 'maths'; const v = OL.get('ol-subj', 'maths'); return v !== 'maths' && OL.sci && OL.sci.SUB[v] ? v : 'maths'; };
+  const subjOf = h => { if (OL.APP === 'maths') return null; const k = h.replace('#', '').split('/')[0]; return OL.sci && OL.sci.SUB[k] ? k : null; };
   const settle = () => { page.classList.remove('enter', 'from-l', 'from-r'); void page.offsetWidth; page.classList.add('enter'); if (swipeDir) page.classList.add(swipeDir === 'left' ? 'from-r' : 'from-l'); swipeDir = ''; window.scrollTo(0, 0); ring(); };
   const mathsInfo = () => { const n = LIST.filter(x => OL.isDone(x.id)).length; let cont = ''; try { const p = P(), lo = Object.entries(p.viewed).sort((a, b) => b[1] - a[1]).map(e => byId[e[0]]).find(Boolean); if (lo) cont = `${lo.code} ${String(lo.s.t)}`.replace(/<[^>]+>/g, ''); } catch (e) { /* ignore */ } return { done: n, total: LIST.length, due: OL.dueCards().length + cueDueN(), cont }; };
   function route() {
     players.forEach(x => x.destroy()); players = []; mainPlayer = exPlayer = null;
     if (OL.sci) OL.sci.clean();
+    if (OL.APP === 'maths') { OL.set('ol-subj', 'maths');
+      /* the Maths app has no subjects hub and no Science, History or English pages */
+      if (!location.hash || location.hash === '#' || location.hash === '#subjects' || /^#(sci|hist|eng)(\/|$)/.test(location.hash)) { location.replace('#home'); return; } }
     if (!location.hash || location.hash === '#') { location.replace('#subjects'); return; }
     if (location.hash === '#subjects' && OL.sci) {
       OL.sci.hub(page, mathsInfo()); header();

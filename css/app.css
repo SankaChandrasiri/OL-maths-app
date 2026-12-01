@@ -1249,3 +1249,4 @@ details.pa>div,details.pa>ul{margin-left:44px}
 .md-fmt{margin:12px 0 0;font-size:13px;line-height:1.5;padding:10px 12px;border-radius:10px;background:var(--soft)}
 .md-fmt em{color:var(--muted)}
 .pclock .pmode{font-size:11px!important;line-height:1;align-self:center}
+.subjbtn[hidden]{display:none!important}

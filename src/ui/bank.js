@@ -42,7 +42,7 @@
   const runSet = r => OL.set(RUN(), r ? JSON.stringify(r) : '');
 
   const modOn = () => OL.get('ol-mod', '') === '1';
-  const subj = () => { const s = OL.get('ol-subj', 'maths'); return ['maths', 'sci', 'hist', 'eng'].includes(s) ? s : 'maths'; };
+  const subj = () => { if (OL.APP === 'maths') return 'maths'; const s = OL.get('ol-subj', 'maths'); return ['maths', 'sci', 'hist', 'eng'].includes(s) ? s : 'maths'; };
   const toast = m => { document.querySelectorAll('.stoast').forEach(x => x.remove()); const t = document.createElement('div'); t.className = 'stoast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.classList.add('in'), 10); setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, 2600); };
 
   /* ---------------- words ---------------- */
@@ -334,7 +334,7 @@
     const yrs = []; for (let y = new Date().getFullYear(); y >= 2000; y--) yrs.push([y, y]);
     const metaHTML = () => `<section class="card mt md-meta"><div class="h3">${__t('About the paper', 'ප්‍රශ්න පත්‍රය ගැන', 'வினாத்தாள் பற்றி')}</div>
       <div class="md-grid">
-        <label>${__t('Subject', 'විෂය', 'பாடம்')}<select data-m="subj">${opt(p.subj, Object.entries(SUBJ()))}</select></label>
+        ${OL.APP === 'maths' ? '' : `<label>${__t('Subject', 'විෂය', 'பாடம்')}<select data-m="subj">${opt(p.subj, Object.entries(SUBJ()))}</select></label>`}
         <label>${__t('Type', 'වර්ගය', 'வகை')}<select data-m="kind">${opt(p.kind, Object.entries(KIND1()))}</select></label>
         <label>${__t('Grade', 'ශ්‍රේණිය', 'தரம்')}<select data-m="g">${opt(p.g, [['10', gName('10')], ['11', gName('11')]])}</select></label>
         ${p.kind !== 'model' ? `<label>${__t('Year', 'වර්ෂය', 'ஆண்டு')}<select data-m="y">${opt(p.y, yrs)}</select></label>` : ''}
