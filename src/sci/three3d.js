@@ -265,12 +265,38 @@
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     const scene = new TH.Scene(), cam = new TH.PerspectiveCamera(40, 1, 0.1, 200);
     cam.position.set(7, 6, 9);
-    const controls = new TH.OrbitControls(cam, canvas); controls.enableDamping = true; controls.autoRotate = !S.anim.calm(); controls.autoRotateSpeed = 1.2;
-    scene.add(new TH.HemisphereLight(0xffffff, 0x445566, 1.6)); const dl = new TH.DirectionalLight(0xffffff, 1.6); dl.position.set(5, 10, 7); scene.add(dl);
+    const controls = new TH.OrbitControls(cam, canvas); controls.enableDamping = true; controls.autoRotate = false; controls.autoRotateSpeed = 1.2;   /* the model stays still until the student turns it */
+    /* realistic look: filmic tone mapping, studio reflections, a key light with soft shadows and a rim light */
+    renderer.toneMapping = TH.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+    if (TH.SRGBColorSpace) renderer.outputColorSpace = TH.SRGBColorSpace;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = TH.PCFSoftShadowMap;
+    try { const pm = new TH.PMREMGenerator(renderer); scene.environment = pm.fromScene(new TH.RoomEnvironment(), 0.04).texture; pm.dispose(); } catch (e) { /* no reflections */ }
+    scene.add(new TH.HemisphereLight(0xffffff, 0x3a4652, 0.55));
+    const dl = new TH.DirectionalLight(0xfff4e6, 2.4); dl.position.set(5, 10, 7); dl.castShadow = true; dl.shadow.mapSize.set(1024, 1024); dl.shadow.bias = -0.0004; dl.shadow.normalBias = 0.02; dl.shadow.radius = 4; scene.add(dl); scene.add(dl.target);
+    const rim = new TH.DirectionalLight(0xcfe3ff, 0.9); rim.position.set(-6, 4, -8); scene.add(rim);
+    const ground = new TH.Mesh(new TH.CircleGeometry(1, 64), new TH.ShadowMaterial({ opacity: 0.22 })); ground.rotation.x = -PI / 2; ground.receiveShadow = true; scene.add(ground);
     const root = new TH.Group(); scene.add(root);
     const brand = new TH.Color(css('--brand') || '#0F5E6B');
     const matSolid = () => new TH.MeshStandardMaterial({ color: brand, transparent: true, opacity: 0.45, roughness: 0.5, side: TH.DoubleSide, depthWrite: false });
-    const edges = (geo, mesh) => { const e = new TH.LineSegments(new TH.EdgesGeometry(geo, 25), new TH.LineBasicMaterial({ color: 0x1b2a33 })); mesh.add(e); };
+    const edges = (geo, mesh) => { const e = new TH.LineSegments(new TH.EdgesGeometry(geo, 25), new TH.LineBasicMaterial({ color: 0x1b2a33, transparent: true, opacity: 0.7 })); mesh.add(e); };
+    /* fine surface grain for living tissue (made once, no image files) */
+    const grain = (() => { const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d'), im = g.createImageData(n, n), v = new Float32Array(n * n);
+      for (const [sc, amp] of [[32, 0.5], [16, 0.3], [6, 0.2]]) { const m = Math.ceil(n / sc) + 1, r = Array.from({ length: m * m }, () => Math.random());
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const gx = x / sc, gy = y / sc, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), at = (a, b) => r[((b % (m - 1)) * m) + (a % (m - 1))];
+          v[y * n + x] += amp * ((at(ix, iy) * (1 - sx) + at(ix + 1, iy) * sx) * (1 - sy) + (at(ix, iy + 1) * (1 - sx) + at(ix + 1, iy + 1) * sx) * sy); } }
+      for (let k = 0; k < n * n; k++) { const c = Math.round(v[k] * 255); im.data[k * 4] = im.data[k * 4 + 1] = im.data[k * 4 + 2] = c; im.data[k * 4 + 3] = 255; }
+      g.putImageData(im, 0, 0); const t = new TH.CanvasTexture(cv); t.wrapS = t.wrapT = TH.RepeatWrapping; t.repeat.set(3, 3); return t; })();
+    /* turn every plain material into a physically based one: glass-like solids for maths, moist tissue or glossy model-kit parts for science */
+    const realize = () => root.traverse(o => {
+      if (!o.isMesh || !o.material || o.material.userData.rl || !o.material.isMeshStandardMaterial) return;
+      const a = o.material, look = o.userData.look || (m.kind === 'maths' ? 'glass' : 'tissue');
+      const p = new TH.MeshPhysicalMaterial({ color: a.color, transparent: a.transparent, opacity: a.opacity, side: a.side, depthWrite: a.depthWrite, envMapIntensity: 1 });
+      if (look === 'glass') Object.assign(p, { roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.3 });
+      else if (look === 'gloss') Object.assign(p, { roughness: 0.28, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.15 });
+      else Object.assign(p, { roughness: 0.48, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.3, sheenRoughness: 0.6, sheenColor: a.color.clone().lerp(new TH.Color(0xffffff), 0.3), bumpMap: grain, bumpScale: 1.2 });
+      p.userData.rl = 1; o.material = p; a.dispose();
+      const solid = !p.transparent || p.opacity >= 0.6 || look === 'glass'; o.castShadow = solid; o.receiveShadow = true;
+    });
     let anims = [], labels = [], fillMesh = null, fillT = 0, fillOn = false, netOn = false, curGeo = null;
     const add = (mesh, y0 = 0) => { root.add(mesh); return mesh; };
     const ctx = {
@@ -282,20 +308,20 @@
       pyr(a, h) { const g = new TH.ConeGeometry(a / Math.SQRT2, h, 4); const m = add(new TH.Mesh(g, matSolid())); m.rotation.y = PI / 4; m.position.y = h / 2; edges(g, m); curGeo = { kind: 'pyr', a, h }; ctx._h = h; },
       sphere(r, half) { const g = new TH.SphereGeometry(r, 48, 32, 0, 2 * PI, 0, half ? PI / 2 : PI); const m = add(new TH.Mesh(g, matSolid())); m.position.y = half ? 0 : r; edges(new TH.SphereGeometry(r, 12, 8, 0, 2 * PI, 0, half ? PI / 2 : PI), m); curGeo = { kind: 'sph', r, half }; ctx._h = half ? r : 2 * r; },
       triPrism(b, h, l) { const sh = new TH.Shape(); sh.moveTo(-b / 2, 0); sh.lineTo(b / 2, 0); sh.lineTo(0, h); sh.lineTo(-b / 2, 0); const g = new TH.ExtrudeGeometry(sh, { depth: l, bevelEnabled: false }); g.translate(0, 0, -l / 2); const m = add(new TH.Mesh(g, matSolid())); edges(g, m); curGeo = { kind: 'tri', b, h, l }; ctx._h = h; },
-      ball(c, r, p) { const m = add(new TH.Mesh(new TH.SphereGeometry(r, 20, 14), new TH.MeshStandardMaterial({ color: c, roughness: 0.4 }))); m.position.set(...p); return m; },
-      rod(a, b, c, r = 0.06) { const A = new TH.Vector3(...a), B = new TH.Vector3(...b), d = B.clone().sub(A); const m = add(new TH.Mesh(new TH.CylinderGeometry(r, r, d.length(), 10), new TH.MeshStandardMaterial({ color: c }))); m.position.copy(A.clone().add(B).multiplyScalar(0.5)); m.quaternion.setFromUnitVectors(new TH.Vector3(0, 1, 0), d.normalize()); return m; },
+      ball(c, r, p) { const m = add(new TH.Mesh(new TH.SphereGeometry(r, 32, 22), new TH.MeshStandardMaterial({ color: c, roughness: 0.4 }))); m.userData.look = 'gloss'; m.position.set(...p); return m; },
+      rod(a, b, c, r = 0.06) { const A = new TH.Vector3(...a), B = new TH.Vector3(...b), d = B.clone().sub(A); const m = add(new TH.Mesh(new TH.CylinderGeometry(r, r, d.length(), 20), new TH.MeshStandardMaterial({ color: c }))); m.userData.look = 'gloss'; m.position.copy(A.clone().add(B).multiplyScalar(0.5)); m.quaternion.setFromUnitVectors(new TH.Vector3(0, 1, 0), d.normalize()); return m; },
       line(pts, c) { const g = new TH.BufferGeometry().setFromPoints(pts.map(p => new TH.Vector3(...p))); add(new TH.Line(g, new TH.LineBasicMaterial({ color: c }))); },
       ring(R, tilt) { const m = add(new TH.Mesh(new TH.TorusGeometry(R, 0.015, 8, 96), new TH.MeshBasicMaterial({ color: 0x90a4ae }))); m.rotation.x = PI / 2 + tilt * 0.3; m.rotation.y = tilt; },
       orbiter(c, r, R, tilt, a0, sp) { const m = ctx.ball(c, r, [R, 0, 0]); anims.push(t => { const a = a0 + t * sp; const p = new TH.Vector3(R * Math.cos(a), R * Math.sin(a), 0); p.applyEuler(new TH.Euler(PI / 2 + tilt * 0.3, tilt, 0)); m.position.copy(p); }); },
       rndBall(R) { let p; do { p = [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1]; } while (Math.hypot(...p) > 1); return p.map(v => v * R); },
       /* soft organ shape, tube along a curve, a dot travelling along a curve, a beating part */
-      blob(r, c, p, sx = 1, sy = 1, sz = 1, op = 0.85) { const m = add(new TH.Mesh(new TH.SphereGeometry(r, 32, 20), new TH.MeshStandardMaterial({ color: c, transparent: op < 1, opacity: op, roughness: 0.55, depthWrite: op >= 0.6 }))); m.position.set(...p); m.scale.set(sx, sy, sz); return m; },
-      tube(pts, r, c, op = 1) { const cv = new TH.CatmullRomCurve3(pts.map(p => new TH.Vector3(...p))); const m = add(new TH.Mesh(new TH.TubeGeometry(cv, Math.max(24, pts.length * 12), r, 12, false), new TH.MeshStandardMaterial({ color: c, roughness: 0.5, transparent: op < 1, opacity: op }))); m._cv = cv; return m; },
+      blob(r, c, p, sx = 1, sy = 1, sz = 1, op = 0.85) { const m = add(new TH.Mesh(new TH.SphereGeometry(r, 64, 40), new TH.MeshStandardMaterial({ color: c, transparent: op < 1, opacity: op, roughness: 0.55, depthWrite: op >= 0.6 }))); m.position.set(...p); m.scale.set(sx, sy, sz); return m; },
+      tube(pts, r, c, op = 1) { const cv = new TH.CatmullRomCurve3(pts.map(p => new TH.Vector3(...p))); const m = add(new TH.Mesh(new TH.TubeGeometry(cv, Math.max(48, pts.length * 16), r, 20, false), new TH.MeshStandardMaterial({ color: c, roughness: 0.5, transparent: op < 1, opacity: op }))); m._cv = cv; return m; },
       mover(pts, c, r = 0.12, sp = 0.15, n = 1) { const cv = new TH.CatmullRomCurve3(pts.map(p => new TH.Vector3(...p))); for (let j = 0; j < n; j++) { const m = ctx.ball(c, r, [0, 0, 0]); anims.push(t => { m.position.copy(cv.getPointAt(((t * sp + j / n) % 1 + 1) % 1)); }); } },
       pulse(m, amp = 0.08, sp = 6) { const s0 = m.scale.clone(); anims.push(t => { const k = 1 + amp * Math.max(0, Math.sin(t * sp)); m.scale.set(s0.x * k, s0.y * k, s0.z * k); }); },
       label(p, txt) { const el = document.createElement('span'); el.className = 't3-lab'; el.textContent = T(txt); labelsEl.appendChild(el); stage.classList.add('haslab'); el.title = __t('Tap to hide this name', 'මෙම නම සැඟවීමට තට්ටු කරන්න', 'இந்தப் பெயரை மறைக்கத் தட்டவும்'); labels.push({ p: new TH.Vector3(...p), el }); },
       cell(plant) {
-        const blob = (r, c, p, sx = 1, sy = 1, sz = 1, op = 0.35) => { const m = add(new TH.Mesh(new TH.SphereGeometry(r, 32, 20), new TH.MeshStandardMaterial({ color: c, transparent: true, opacity: op, roughness: 0.6 }))); m.position.set(...p); m.scale.set(sx, sy, sz); return m; };
+        const blob = (r, c, p, sx = 1, sy = 1, sz = 1, op = 0.35) => { const m = add(new TH.Mesh(new TH.SphereGeometry(r, 64, 40), new TH.MeshStandardMaterial({ color: c, transparent: true, opacity: op, roughness: 0.6 }))); m.position.set(...p); m.scale.set(sx, sy, sz); return m; };
         if (plant) { const w = add(new TH.Mesh(new TH.BoxGeometry(6, 4, 4), new TH.MeshStandardMaterial({ color: 0x7cb342, transparent: true, opacity: 0.18 }))); edges(new TH.BoxGeometry(6, 4, 4), w); ctx.label([3, 2, 2], tri('cell wall (cellulose)', 'සෛල බිත්තිය (සෙලියුලෝස්)', 'கலச்சுவர் (செலுலோசு)')); blob(1.4, 0x81d4fa, [0.6, 0, 0], 1.4, 1, 1, 0.45); ctx.label([0.6, 1.3, 0], tri('large central vacuole', 'විශාල මධ්‍ය රික්තකය', 'பெரிய மையப் புன்வெற்றிடம்'));
           for (let k = 0; k < 9; k++) { const m = blob(0.28, 0x2e7d32, [-2.4 + (k % 3) * 0.5, -1.4 + Math.floor(k / 3) * 1.3, 1.4 - (k % 2) * 2.6], 1.5, 0.8, 0.8, 0.95); m.rotation.z = k; } ctx.label([-2.4, -1.4, 1.4], tri('chloroplast', 'හරිතලවය', 'பச்சையவுருமணி')); }
         else { blob(2.6, 0xffcc80, [0, 0, 0], 1.25, 0.9, 1, 0.22); ctx.label([3.1, 0.8, 0], tri('cell membrane', 'සෛල පටලය', 'கலமென்சவ்வு')); }
@@ -330,7 +356,7 @@
     /* water rising inside the solid shows what volume means */
     function startFill() {
       if (!curGeo) return; if (fillMesh) root.remove(fillMesh);
-      const mat = new TH.MeshStandardMaterial({ color: 0x29b6f6, transparent: true, opacity: 0.75 });
+      const mat = new TH.MeshPhysicalMaterial({ color: 0x29b6f6, transparent: true, opacity: 0.72, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.4 }); mat.userData.rl = 1;
       fillMesh = new TH.Group(); root.add(fillMesh); fillT = 0; fillOn = true;
       fillMesh._mat = mat;
     }
@@ -350,7 +376,7 @@
       if (!curGeo || !(curGeo.kind === 'cone' || curGeo.kind === 'pyr')) return;
       ctx.clear(); const g = curGeo;
       if (g.kind === 'cone') ctx.cyl(g.r, g.h); else ctx.box(g.a, g.h, g.a);
-      const tall = g.h, mat = new TH.MeshStandardMaterial({ color: 0x29b6f6, transparent: true, opacity: 0.8 });
+      const tall = g.h, mat = new TH.MeshPhysicalMaterial({ color: 0x29b6f6, transparent: true, opacity: 0.78, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.4 }); mat.userData.rl = 1;
       const water = new TH.Mesh(new TH.BoxGeometry(0.01, 0.01, 0.01), mat); root.add(water);
       let n = 0;
       info.innerHTML = `<p>${esc(__t('Pour 1 cone of water…', 'ජල කේතු 1 ක් වත් කරන්න…', '1 கூம்பு நீரை ஊற்றுக…'))}</p>`;
@@ -376,13 +402,16 @@
       const dir = cam.position.clone().sub(controls.target).normalize();
       controls.target.copy(c); cam.position.copy(c.clone().add(dir.multiplyScalar(Math.max(4, m.kind === 'sci' ? sz / 2 / Math.sin(cam.fov * Math.PI / 360) : sz * 1.25 / Math.tan(cam.fov * Math.PI / 360) * 0.55))));
       cam.near = 0.05; cam.far = sz * 20 + 50; cam.updateProjectionMatrix(); controls.update();
+      ground.position.set(c.x, box.min.y - 0.01, c.z); ground.scale.setScalar(sz * 0.9);
+      const sh = dl.shadow.camera, hs = sz * 0.8; sh.left = sh.bottom = -hs; sh.right = sh.top = hs; sh.near = 0.1; sh.far = sz * 6 + 20; sh.updateProjectionMatrix();
+      dl.position.copy(c).add(new TH.Vector3(0.45, 1, 0.6).multiplyScalar(sz * 1.2)); dl.target.position.copy(c);
     }
     m.build(ctx); fit();
     let on = true; const t0 = performance.now();
     const frame = now => {
       if (!on) return;
       const t = (now - t0) / 1000;
-      anims.forEach(f => f(t));
+      anims.forEach(f => f(t)); realize();
       if (fillOn) { fillT = Math.min(1, fillT + 0.006); fillFrame(fillT); if (fillT >= 1) fillOn = false; }
       controls.update(); renderer.render(scene, cam);
       const w = canvas.clientWidth, h = canvas.clientHeight;

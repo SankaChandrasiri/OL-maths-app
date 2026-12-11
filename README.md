@@ -46,6 +46,12 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 4.2: realistic 3D models and pictures
+
+- **3D models no longer turn by themselves.** They stay still until the student drags them; the Spin button still turns them on request.
+- **Realistic 3D:** filmic tone mapping, studio reflections (three.js RoomEnvironment), a warm key light with soft shadows on the floor, and a cool rim light. Materials are physically based: maths solids look like clear acrylic and water like glass; organs and cells look like moist tissue (clearcoat, sheen and a fine surface grain made in code); atoms and molecules look like glossy model-kit parts. Curved parts use smoother geometry.
+- **Realistic pictures:** every science animation and practical drawing gets lit gradients (highlight up-left, darker edge below), round parts shade like spheres, faint fills get more body and solid shapes cast a soft shadow (`realify` in src/sci/anim.js; it also handles shapes a scene adds or recolours later). Text, lines and arrows are unchanged.
+
 ## Version 4.1: Maths and Science together, one-by-one paper entry
 
 - **Maths and Science in one app** (`OL.APP = 'ms'`): the subjects hub, subject button and all Science lessons, labs, examples, cue cards and papers are back. History and English stay on branch `combined-v3.4` for later. App name "EduLab OL"; the app ID is still `lk.olapp.maths`, so installed copies update in place.

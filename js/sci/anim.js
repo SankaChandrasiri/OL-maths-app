@@ -45,6 +45,43 @@
       el('path', { d: 'M0 0L10 5L0 10z', fill: 'context-stroke' }, m);
     }
   }
+  /* ---------- realistic shading for every picture ----------
+     Flat fills become lit gradients (a soft highlight up and to the left, a darker edge below),
+     faint fills get more body, and solid shapes cast a soft shadow. Works on any scene, also on
+     shapes a scene adds or recolours later. Text, lines, arrows and dots are left alone. */
+  const MIX = (() => { try { return CSS.supports('color', 'color-mix(in srgb, red 50%, white)'); } catch (e) { return false; } })();
+  const SKIP = /^(none|transparent|currentcolor|var\(--(paper|bg|card|surface)\)|#fff(fff)?|white)$/i;
+  let rfN = 0;
+  function realify(svg) {
+    if (svg._rf) return; const id = 'rf' + (++rfN), cache = {};
+    let d = svg.querySelector('defs'); if (!d) d = el('defs', {}, svg); svg.insertBefore(d, svg.firstChild);
+    const f = el('filter', { id: id + 's', x: '-20%', y: '-20%', width: '140%', height: '150%' }, d);
+    el('feDropShadow', { dx: 0, dy: 1.6, stdDeviation: 1.8, 'flood-color': '#000', 'flood-opacity': 0.22 }, f);
+    const vb = (svg.getAttribute('viewBox') || '0 0 400 250').split(/\s+/).map(Number);
+    const stop = (g, o, c, mixW, mixK) => { const st = el('stop', { offset: o }, g); const v = MIX && mixW ? `color-mix(in srgb, ${c} ${100 - mixW}%, white)` : MIX && mixK ? `color-mix(in srgb, ${c} ${100 - mixK}%, black)` : c; st.setAttribute('style', `stop-color:${v}`); if (!MIX && mixW) st.setAttribute('stop-opacity', 0.75); };
+    const grad = (c, round) => {
+      const k = (round ? 'r' : 'l') + c; if (cache[k]) return cache[k];
+      const gid = `${id}g${Object.keys(cache).length}`;
+      const g = round ? el('radialGradient', { id: gid, cx: 0.45, cy: 0.42, r: 0.62, fx: 0.32, fy: 0.28 }, d) : el('linearGradient', { id: gid, x1: 0, y1: 0, x2: 0.25, y2: 1 }, d);
+      if (round) { stop(g, 0, c, 70); stop(g, 0.3, c, 25); stop(g, 0.75, c); stop(g, 1, c, 0, 30); } else { stop(g, 0, c, 30); stop(g, 0.55, c); stop(g, 1, c, 0, 20); }
+      return (cache[k] = `url(#${gid})`);
+    };
+    const one = e => {
+      if (e.closest('defs,marker,pattern,mask,clipPath') || e.closest('.norf')) return;
+      const fill = e.getAttribute('fill'); if (!fill || /^url\(/.test(fill) || SKIP.test(fill.trim())) return;
+      const tag = e.tagName.toLowerCase(), round = tag === 'circle' || tag === 'ellipse';
+      if (tag === 'circle' && +e.getAttribute('r') < 3) return;
+      if (tag === 'rect') { const w = +e.getAttribute('width'), h = +e.getAttribute('height'); if (w >= vb[2] * 0.9 && h >= vb[3] * 0.8) return; if (w < 4 || h < 4) return; }
+      e.setAttribute('fill', grad(fill, round));
+      let op = e.getAttribute('fill-opacity'); op = op == null ? 1 : +op;
+      if (op > 0 && op < 0.5) { op = Math.min(0.6, op * 2.4); e.setAttribute('fill-opacity', op); }
+      const st = e.getAttribute('stroke'); if (MIX && st && st === fill && !/^url/.test(st)) e.setAttribute('stroke', `color-mix(in srgb, ${st} 78%, black)`);
+      if (op >= 0.45 && !e.getAttribute('filter') && !e.closest('[filter]')) e.setAttribute('filter', `url(#${id}s)`);
+    };
+    const scan = root => { if (root.nodeType !== 1) return; if (/^(rect|circle|ellipse|path|polygon)$/i.test(root.tagName)) one(root); root.querySelectorAll && root.querySelectorAll('rect,circle,ellipse,path,polygon').forEach(one); };
+    scan(svg); svg._rf = 1;
+    if (window.MutationObserver) { const mo = new MutationObserver(list => list.forEach(r => r.type === 'childList' ? r.addedNodes.forEach(scan) : scan(r.target))); mo.observe(svg, { childList: true, subtree: true, attributes: true, attributeFilter: ['fill'] }); }
+  }
   const lerp = (a, b, k) => a + (b - a) * k;
   const fmt = (v, dp = 2) => { const r = Math.round(v * Math.pow(10, dp)) / Math.pow(10, dp); return String(r).replace('-', '−'); };
 
@@ -65,6 +102,7 @@
     const make = SCENES[spec.s];
     if (!make) { capEl.textContent = 'Missing animation: ' + spec.s; return { destroy() {} }; }
     const sc = make(svg, spec.p || {}, { ctrl, caps, el, text, tween, loop, col, fmt, lerp, T, host }) || {};
+    realify(svg);
     const n = Math.max(1, sc.n || caps.length || 1);
     dots.innerHTML = Array.from({ length: n }, (_, i) => `<button type="button" data-i="${i}" aria-label="${i + 1}"></button>`).join('');
     let i = -1, timer = 0, playing = false;
