@@ -483,12 +483,17 @@
         <div class="stat"><b>${avg === null ? '–' : avg + '%'}</b><small>${esc(__t('average quiz score', 'සාමාන්‍ය ප්‍රශ්නාවලි ලකුණ', 'சராசரி வினாடிவினா மதிப்பெண்'))}</small></div>
         <div class="stat"><b>${streak}</b><small>${esc(__t('days in a row', 'අඛණ්ඩ දින', 'தொடர் நாள்கள்'))}</small></div>
         <div class="stat"><b>${labsAll.length ? `${labsDone}/${labsAll.length}` : S.allMistakes().length}</b><small>${esc(labsAll.length ? __t('practicals done', 'කළ ප්‍රායෝගික', 'செய்த செய்முறைகள்') : __t('saved mistakes', 'සුරැකි වැරදි', 'சேமித்த தவறுகள்'))}</small></div></div>
+      <section class="card mt"><div class="h3">${esc(__t('Progress spider graph', 'ප්‍රගති මකුළු ප්‍රස්තාරය', 'முன்னேற்றச் சிலந்தி வரைபு'))}</div><div id="rdrHost"></div></section>
       <section class="card mt"><div class="h3">${esc(__t('Your scores', 'ඔබේ ලකුණු', 'உங்கள் மதிப்பெண்கள்'))}</div>${chart(hist)}</section>
       <section class="card mt"><div class="h3">${esc(__t('Your progress by area', 'ක්ෂේත්‍රය අනුව ප්‍රගතිය', 'துறைவாரியாக முன்னேற்றம்'))}</div>
         ${areas.map(x => `<div class="arow">${areaChip(x.a)}<div class="bar"><i style="width:${x.n ? x.d / x.n * 100 : 0}%"></i></div><b>${x.d}/${x.n}</b></div>`).join('')}</section>
       <section class="card mt"><div class="h3">${esc(__t('Study days', 'අධ්‍යයන දින', 'கற்ற நாள்கள்'))}</div><div class="heat">${(() => { const out = []; for (let i = 27; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const n = P.days[S.dayKey(d)] || 0; out.push(`<i class="h${n ? Math.min(3, 1 + Math.floor(n / 8)) : 0}" title="${S.dayKey(d)}"></i>`); } return out.join(''); })()}</div><small class="sub">${esc(__t(`${days.length} study days so far`, `මෙතෙක් අධ්‍යයන දින ${days.length}`, `இதுவரை ${days.length} கற்ற நாள்கள்`))}</small></section>
       ${weak.length ? `<section class="card mt"><div class="h3">${esc(__t('Study these again', 'මේවා නැවත පාඩම් කරන්න', 'இவற்றை மீண்டும் படிக்கவும்'))}</div><div class="clist">${weak.map(s => `<a class="crow" href="#${R()}/l/${s.id}">${dot(s.id)}<span class="ct"><b>${s.code} ${esc(T(s.t))}</b><small>${esc(T(s.u.t))}</small></span></a>`).join('')}</div></section>` : ''}
       <section class="card mt"><div class="h3">${esc(__t('Chapters', 'පරිච්ඡේද', 'அத்தியாயங்கள்'))}</div>${chapterList()}</section>`;
+    if (OL.radar) OL.radar.mount(page.querySelector('#rdrHost'), { items: S.ofGrade(G()).map(u => {
+      const subs = secs.filter(s => s.u === u).map((s, i) => { const on = P.best[s.id] !== undefined; return { label: T(s.t), short: `${u.n}.${i + 1}`, v: on ? P.best[s.id] : 0, started: on, href: `#${R()}/l/${s.id}` }; });
+      return { label: T(u.t), short: String(u.n), v: subs.reduce((a, s) => a + s.v, 0) / Math.max(1, subs.length), started: subs.some(s => s.started), href: subs[0] ? subs[0].href : '#', subs };
+    }).filter(u => u.subs.length) });
     document.title = `${L('progress')} · ${NM()} – EduLab OL`;
   }
 

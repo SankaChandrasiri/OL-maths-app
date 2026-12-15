@@ -46,6 +46,12 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 4.3: 3D pointers, swipeable Science cards, progress spider graphs
+
+- **3D pointers:** in the Science 3D models each name sits outside the model with an arrow to the exact part, a marker dot and a pulsing ring. Names push apart so they never overlap and keep clear of the Hide names button; arrows follow the model as it turns.
+- **Cue cards swipe again (Science and Maths):** the card faces scroll their own text, and a scroll container ignores its parents' `touch-action`, so a sideways swipe started the phone's back gesture. The deck and everything in it are now `touch-action: pan-y`, the main area has no sideways overscroll, and screen-swipe navigation ignores the deck (`.dk` in the swipe skip list).
+- **Progress spider graph (src/ui/radar.js, `OL.radar.mount`):** Maths and Science progress pages show a radar of the main topics (mastery from the coach model for Maths, best quiz score for Science; a dashed ring marks 70%). Tap a topic to open a radar of its sub-topics with a list; back returns to all topics. "What to improve" lists the weakest started sub-topics (below 70%, weakest first, with advice for below 50% or 50–69%) and the next topics not started, each linking to the lesson.
+
 ## Version 4.2: realistic 3D models and pictures
 
 - **3D models no longer turn by themselves.** They stay still until the student drags them; the Spin button still turns them on request.

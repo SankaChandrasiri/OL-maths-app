@@ -3,7 +3,7 @@
    animations, the cue card, form fields, sliders and wide tables. */
 var OL = window.OL || {};
 (function () {
-  const SKIP = 'input,select,textarea,svg,canvas,.player,.stage,.cue,.no-swipe,[contenteditable],.tablewrap,.ttgrid,.extabs,.heat,.onb';
+  const SKIP = 'input,select,textarea,svg,canvas,.player,.stage,.cue,.dk,.no-swipe,[contenteditable],.tablewrap,.ttgrid,.extabs,.heat,.onb';
 
   function scrollsSideways(el) {
     for (let n = el; n && n !== document.body; n = n.parentElement) {

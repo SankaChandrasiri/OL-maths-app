@@ -1279,3 +1279,33 @@ details.pa>div,details.pa>ul{margin-left:44px}
 .calm .t3-ptr .t3-ring{animation:none}
 .t3-stage.nolab .t3-lines{display:none}
 .t3-labels .t3-lab{border:1.5px solid #1b2a33;background:#fff}
+/* card faces scroll their own text: lock them (and everything inside) to vertical panning so a
+   sideways swipe moves the card instead of starting the phone's back gesture */
+.dk,.dk *{touch-action:pan-y}
+.dk-f,.dk-b{overscroll-behavior:contain}
+.main{overscroll-behavior-x:none}
+/* progress spider graph */
+.rdr{display:block;width:100%;max-width:420px;margin:6px auto 0;overflow:visible}
+.rdr-g{fill:none;stroke:var(--line);stroke-width:1}
+.rdr-pass{fill:none;stroke:var(--green);stroke-width:1.4;stroke-dasharray:5 4}
+.rdr-ax{stroke:var(--line);stroke-width:1}
+.rdr-area{fill:color-mix(in srgb,var(--brand) 22%,transparent);stroke:var(--brand);stroke-width:2.2;stroke-linejoin:round}
+.rdr-l{fill:var(--ink);font-weight:700}
+.rdr-hit{fill:transparent}
+.rdr-btn{cursor:pointer;outline:none}.rdr-btn:hover .rdr-l,.rdr-btn:focus-visible .rdr-l{fill:var(--brand);text-decoration:underline}
+.rdr-btn:focus-visible .rdr-hit{stroke:var(--brand);stroke-width:2}
+.rdr-leg{justify-content:center}
+.rdr-list{display:grid;gap:6px;margin-top:10px}
+.rdr-row{display:grid;grid-template-columns:auto 1fr 70px 40px 14px;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);text-decoration:none;font:inherit;text-align:left;width:100%}
+.rdr-row .bar{height:8px}.rdr-row b{text-align:right;font-size:13px}
+.rdr-n{min-width:30px;height:26px;padding:0 6px;border-radius:8px;background:var(--soft);color:var(--brand);font-weight:800;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.rdr-t{font-size:13.5px;line-height:1.3}.rdr-go{color:var(--muted)}
+.rdr-head{display:flex;align-items:center;gap:10px;margin:10px 0 0}.rdr-head b{flex:1}
+.rdr-back{margin-top:2px}
+.rdr-tips{display:grid;gap:8px;margin-top:8px}
+.rdr-tip{display:grid;grid-template-columns:32px 1fr 14px;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none}
+.rdr-tip .ti{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--brand)}
+.rdr-tip.k-fix .ti{background:var(--red,#D9534F)}
+.rdr-tip .tt b{display:block;font-size:14px}.rdr-tip .tt small{color:var(--muted)}
+.rdr-ok{margin:8px 0 0;color:var(--green);font-weight:700}
+.rdr-more summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}

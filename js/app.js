@@ -1445,6 +1445,7 @@
         <div class="pcard"><b>${st.tests ? st.avg.toFixed(1) : '–'}</b><small>${__t('average score / 10', 'සාමාන්‍ය ලකුණ / 10', "சராசரிப் புள்ளி / 10")}</small></div>
         <div class="pcard"><b>${cl.length}</b><small>${__t('cue cards revised (30 days)', 'පුනරීක්ෂණය කළ ඉඟි කාඩ්පත් (දින 30)', "மீட்டிய நினைவூட்டல் அட்டைகள் (30 நாள்)")}${cl.length ? ` · ${Math.round(cg / cl.length * 100)}% ${__t('remembered', 'මතක තිබුණි', "நினைவுகூரப்பட்டது")}` : ''}</small></div>
         <div class="pcard"><b>${st.streak}</b><small>${__t(`day streak · ${st.days} study day${st.days === 1 ? '' : 's'}`, `අඛණ්ඩ දින · අධ්‍යයන දින ${st.days}`, `தொடர் நாள்கள் · கற்ற நாள்கள் ${st.days}`)}</small></div></section>
+      <section class="card mt"><div class="h3">${__t('Progress spider graph', 'ප්‍රගති මකුළු ප්‍රස්තාරය', 'முன்னேற்றச் சிலந்தி வரைபு')}</div><div id="rdrHost"></div></section>
       ${ins.length ? `<section class="card mt"><div class="h3">${__t('What your progress shows', 'ඔබේ ප්‍රගතියෙන් පෙනෙන දේ', "உங்கள் முன்னேற்றம் காட்டுவது")}</div><ul class="insights">${ins.map(([k, t]) => `<li><i>${IIC[k]}</i><span>${esc(t)}</span></li>`).join('')}</ul></section>` : ''}
       <section class="card mt" id="plan"><div class="row sb"><div class="h3" style="margin:0">${__t('Your 3-day study plan', 'ඔබේ දින 3 අධ්‍යයන සැලැස්ම', "உங்கள் 3 நாள் கற்றல் திட்டம்")}</div><span class="chip br">✦ ${__t('Smart coach', 'ස්මාර්ට් උපදේශකයා', "நுண்ணறிவு ஆலோசகர்")}</span></div>${C.planHTML()}</section>
       <div class="charts">
@@ -1460,6 +1461,9 @@
       <section class="card mt"><div class="h3">${__t('Estimated mastery by unit', 'පාඩම අනුව ඇස්තමේන්තුගත ප්‍රගුණතාව', "பாடவாரியாக மதிப்பிடப்பட்ட தேர்ச்சி")}</div>
         <p class="sub">${__t('Estimated on this device from all your answers, including cue cards, and lowered slowly over time if you do not practise.', 'ඉඟි කාඩ්පත් ද ඇතුළුව ඔබේ සියලු පිළිතුරු අනුව මෙම උපාංගයේම ඇස්තමේන්තු කෙරේ; ඔබ පුහුණු නොවන්නේ නම් කාලයත් සමඟ සෙමින් අඩු වේ.', "நினைவூட்டல் அட்டைகள் உட்பட உங்கள் எல்லா விடைகளையும் கொண்டு இச்சாதனத்திலேயே மதிப்பிடப்படுகிறது; பயிற்சி செய்யாவிடின் காலப்போக்கில் மெதுவாகக் குறையும்.")}</p>
         <div class="urows">${ub}</div></section>${paperTopicsCard()}`;
+    { const stu = new Set(C.studied().map(x => x.id)), strip = h => String(h || '').replace(/<[^>]+>/g, '');
+      OL.radar.mount($('#rdrHost'), { items: UG.map(u => { const subs = u.subs.map((s, i) => { const id = `u${u.n}-${i + 1}`, on = stu.has(id); return { label: strip(s.t), short: `${u.n}.${i + 1}`, v: on ? C.model(id).p * 100 : 0, started: on, href: '#' + id }; });
+        return { label: strip(u.t), short: String(u.n), v: subs.reduce((a, s) => a + s.v, 0) / Math.max(1, subs.length), started: subs.some(s => s.started), href: `#u${u.n}-1`, subs }; }) }); }
     document.title = __t(`My progress – Grade ${GN} Maths`, `මගේ ප්‍රගතිය – ${GN} ශ්‍රේණිය ගණිතය`, `எனது முன்னேற்றம் – தரம் ${GN} கணிதம்`);
     if (sub === 'plan') setTimeout(() => { const el = $('#plan'); if (el) el.scrollIntoView({ block: 'start' }); }, 30);
   }
