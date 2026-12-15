@@ -1270,3 +1270,12 @@ details.pa>div,details.pa>ul{margin-left:44px}
 .bk-qt{font-size:12px;font-weight:700;color:var(--brand);background:var(--soft);padding:3px 8px;border-radius:99px}
 .bk-qof{color:var(--muted);font-weight:700}
 #bkQClock.low{color:var(--bad,#E5484D)}
+/* 3D: arrows from each name to the part it names */
+.t3-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.t3-ptr line{stroke:#1b2a33;stroke-width:1.6;stroke-linecap:round}
+.t3-ptr .t3-dot{fill:#fff;stroke:#1b2a33;stroke-width:1.4}
+.t3-ptr .t3-ring{fill:none;stroke:#E8A33D;stroke-width:2;opacity:.9;transform-box:fill-box;transform-origin:center;animation:t3ring 1.8s var(--ease-dec,ease-out) infinite}
+@keyframes t3ring{0%{transform:scale(.6);opacity:.95}100%{transform:scale(2.2);opacity:0}}
+.calm .t3-ptr .t3-ring{animation:none}
+.t3-stage.nolab .t3-lines{display:none}
+.t3-labels .t3-lab{border:1.5px solid #1b2a33;background:#fff}
