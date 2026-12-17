@@ -93,7 +93,7 @@
   const fmt = (x, dp) => { const v = +x.toFixed(dp); return String(v); };
   function calcQs(sec) {
     const p = sec.a && sec.a.s === 'calc' && sec.a.p; if (!p || !p.vars || !p.f) return [];
-    let f; try { f = new Function(...p.vars.map(v => v.k), 'return ' + p.f + ';'); } catch (e) { return []; }
+    let f; try { f = OL.expr(p.f, p.vars.map(v => v.k)); } catch (e) { return []; }
     const out = [];
     for (let n = 0; n < 2; n++) {
       const v = p.vars.map(d => { const st = d.st || 1, lo = Math.max(d.min, st), steps = Math.max(1, Math.floor((d.max - lo) / st)); return +(lo + st * Math.floor(Math.random() * (steps + 1))).toFixed(4); });
@@ -110,7 +110,7 @@
   /* a formula section also gets worked examples: formula → substitute → answer, solved by the Maths stepper */
   function calcEx(sec) {
     const p = sec.a && sec.a.s === 'calc' && sec.a.p; if (!p || !p.vars || !p.f) return [];
-    let f; try { f = new Function(...p.vars.map(v => v.k), 'return ' + p.f + ';'); } catch (e) { return []; }
+    let f; try { f = OL.expr(p.f, p.vars.map(v => v.k)); } catch (e) { return []; }
     const lhs = (p.out && p.out.s) || String(p.eq).split('=')[0].trim(), u = (p.out && p.out.u) || '', dp = p.out.dp == null ? 2 : p.out.dp;
     const sets = [p.vars.map(d => d.v), p.vars.map(d => { const st = d.st || 1, lo = Math.max(d.min, st), n = Math.max(1, Math.floor((d.max - lo) / st)); return +(lo + st * Math.floor(Math.random() * (n + 1))).toFixed(4); })];
     return sets.map((v, j) => {
@@ -470,6 +470,16 @@
       ${h.map((e, i) => `<circle cx="${x(i)}" cy="${y(e.pc)}" r="3.6" fill="${C[e.k] || 'var(--brand)'}"><title>${e.pc}%</title></circle>`).join('')}</svg>
       <div class="plegend"><span><i style="background:var(--brand)"></i>${esc(__t('quiz / test', 'ප්‍රශ්න / පරීක්ෂණ', 'வினா / தேர்வு'))}</span><span><i style="background:#7E57C2"></i>${esc(__t('mixed', 'මිශ්‍ර', 'கலப்பு'))}</span><span><i style="background:var(--amber)"></i>${esc(__t('paper', 'ප්‍රශ්න පත්‍රය', 'வினாத்தாள்'))}</span></div>`;
   }
+  /* progress by main topic and sub-topic (best quiz score), for the spider graph and the report */
+  function topicItems(g, sj) {
+    const P = S.P(), secs = S.secsOf(g, sj);
+    return S.ofGrade(g, sj).map(u => {
+      const subs = secs.filter(s => s.u === u).map((s, i) => { const on = P.best[s.id] !== undefined; return { label: T(s.t), short: `${u.n}.${i + 1}`, v: on ? P.best[s.id] : 0, started: on, href: `#${sj}/l/${s.id}` }; });
+      return { label: T(u.t), short: String(u.n), v: subs.reduce((a, s) => a + s.v, 0) / Math.max(1, subs.length), started: subs.some(s => s.started), href: subs[0] ? subs[0].href : '#', subs };
+    }).filter(u => u.subs.length);
+  }
+  OL.sci.topicItems = topicItems;
+  OL.sci.studyDays = n => { const P = S.P(), d = new Date(); let c = 0; for (let i = 0; i < n; i++) { const x = new Date(d - i * 864e5); if (P.days[S.dayKey(x)]) c++; } return c; };
   function progress(page) {
     const P = S.P(), secs = S.secsOf(G()), done = secs.filter(s => P.done[s.id]).length;
     const scores = secs.filter(s => P.best[s.id] !== undefined).map(s => P.best[s.id]);
@@ -484,16 +494,14 @@
         <div class="stat"><b>${streak}</b><small>${esc(__t('days in a row', 'අඛණ්ඩ දින', 'தொடர் நாள்கள்'))}</small></div>
         <div class="stat"><b>${labsAll.length ? `${labsDone}/${labsAll.length}` : S.allMistakes().length}</b><small>${esc(labsAll.length ? __t('practicals done', 'කළ ප්‍රායෝගික', 'செய்த செய்முறைகள்') : __t('saved mistakes', 'සුරැකි වැරදි', 'சேமித்த தவறுகள்'))}</small></div></div>
       <section class="card mt"><div class="h3">${esc(__t('Progress spider graph', 'ප්‍රගති මකුළු ප්‍රස්තාරය', 'முன்னேற்றச் சிலந்தி வரைபு'))}</div><div id="rdrHost"></div></section>
+      <a class="card mt rp-link" href="#report"><b>${esc(__t('Progress report for a parent or teacher', 'දෙමාපියෙකුට හෝ ගුරුවරයෙකුට ප්‍රගති වාර්තාව', 'பெற்றோர் அல்லது ஆசிரியருக்கான முன்னேற்ற அறிக்கை'))}</b><small>${esc(__t('Print it, save as PDF or share it.', 'මුද්‍රණය කරන්න, PDF ලෙස සුරකින්න හෝ බෙදාගන්න.', 'அச்சிடுக, PDF ஆகச் சேமிக்க அல்லது பகிர்க.'))}</small></a>
       <section class="card mt"><div class="h3">${esc(__t('Your scores', 'ඔබේ ලකුණු', 'உங்கள் மதிப்பெண்கள்'))}</div>${chart(hist)}</section>
       <section class="card mt"><div class="h3">${esc(__t('Your progress by area', 'ක්ෂේත්‍රය අනුව ප්‍රගතිය', 'துறைவாரியாக முன்னேற்றம்'))}</div>
         ${areas.map(x => `<div class="arow">${areaChip(x.a)}<div class="bar"><i style="width:${x.n ? x.d / x.n * 100 : 0}%"></i></div><b>${x.d}/${x.n}</b></div>`).join('')}</section>
       <section class="card mt"><div class="h3">${esc(__t('Study days', 'අධ්‍යයන දින', 'கற்ற நாள்கள்'))}</div><div class="heat">${(() => { const out = []; for (let i = 27; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const n = P.days[S.dayKey(d)] || 0; out.push(`<i class="h${n ? Math.min(3, 1 + Math.floor(n / 8)) : 0}" title="${S.dayKey(d)}"></i>`); } return out.join(''); })()}</div><small class="sub">${esc(__t(`${days.length} study days so far`, `මෙතෙක් අධ්‍යයන දින ${days.length}`, `இதுவரை ${days.length} கற்ற நாள்கள்`))}</small></section>
       ${weak.length ? `<section class="card mt"><div class="h3">${esc(__t('Study these again', 'මේවා නැවත පාඩම් කරන්න', 'இவற்றை மீண்டும் படிக்கவும்'))}</div><div class="clist">${weak.map(s => `<a class="crow" href="#${R()}/l/${s.id}">${dot(s.id)}<span class="ct"><b>${s.code} ${esc(T(s.t))}</b><small>${esc(T(s.u.t))}</small></span></a>`).join('')}</div></section>` : ''}
       <section class="card mt"><div class="h3">${esc(__t('Chapters', 'පරිච්ඡේද', 'அத்தியாயங்கள்'))}</div>${chapterList()}</section>`;
-    if (OL.radar) OL.radar.mount(page.querySelector('#rdrHost'), { items: S.ofGrade(G()).map(u => {
-      const subs = secs.filter(s => s.u === u).map((s, i) => { const on = P.best[s.id] !== undefined; return { label: T(s.t), short: `${u.n}.${i + 1}`, v: on ? P.best[s.id] : 0, started: on, href: `#${R()}/l/${s.id}` }; });
-      return { label: T(u.t), short: String(u.n), v: subs.reduce((a, s) => a + s.v, 0) / Math.max(1, subs.length), started: subs.some(s => s.started), href: subs[0] ? subs[0].href : '#', subs };
-    }).filter(u => u.subs.length) });
+    if (OL.radar) OL.radar.mount(page.querySelector('#rdrHost'), { items: topicItems(G(), R()) });
     document.title = `${L('progress')} · ${NM()} – EduLab OL`;
   }
 

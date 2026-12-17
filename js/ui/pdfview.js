@@ -51,7 +51,7 @@
     el.querySelector('[data-close]').onclick = close;
     try {
       const P = await pdfjs();
-      doc = await P.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), cMapUrl: P.__base + 'cmaps/', cMapPacked: true, standardFontDataUrl: P.__base + 'standard_fonts/', iccUrl: P.__base + 'iccs/' }).promise;
+      doc = await P.getDocument({ isEvalSupported: false, enableScripting: false, data: new Uint8Array(await blob.arrayBuffer()), cMapUrl: P.__base + 'cmaps/', cMapPacked: true, standardFontDataUrl: P.__base + 'standard_fonts/', iccUrl: P.__base + 'iccs/' }).promise;
       if (closed) return;
       const first = await doc.getPage(1), vp1 = first.getViewport({ scale: 1 });
       const layout = () => {

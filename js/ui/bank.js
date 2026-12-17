@@ -23,8 +23,31 @@
     r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
   }));
   const tx = async (st, mode, fn) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction(st, mode), s = t.objectStore(st); const r = fn(s); t.oncomplete = () => ok(r && 'result' in r ? r.result : undefined); t.onerror = () => no(t.error); }); };
-  const all = () => tx('papers', 'readonly', s => s.getAll()).then(a => a || []);
-  const get = id => tx('papers', 'readonly', s => s.get(id));
+  /* every paper is cleaned before it is shown: a paper file or a cloud record can hold anything, so
+     numbers become numbers, choices come from fixed lists, ids keep safe characters and text is
+     limited in length (text is also escaped wherever it is shown) */
+  const SAFEID = /^[\w-]{1,80}$/, num = (v, lo, hi, d) => { const n = +v; return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+  const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : v == null ? '' : String(v).slice(0, n);
+  const pick = (v, list, d) => list.includes(v) ? v : d;
+  function clean(p, outside) {
+    if (!p || typeof p !== 'object') return null;
+    const o = { id: SAFEID.test(p.id) ? p.id : uid(), v: num(p.v, 0, 1e6, 1), subj: pick(p.subj, ['maths', 'sci', 'hist', 'eng'], 'maths'), kind: pick(p.kind, ['past', 'term', 'model'], 'model'),
+      g: pick(String(p.g), ['10', '11'], '11'), y: p.y === '' || p.y == null ? '' : num(p.y, 1990, 2100, ''), term: pick(String(p.term || ''), ['', '1', '2', '3'], ''), part: pick(String(p.part || ''), ['', 'I', 'II'], ''),
+      medium: pick(p.medium, ['en', 'si', 'ta'], 'en'), mins: num(p.mins, 0, 600, 0), src: str(p.src, 200), title: str(p.title, 200), rights: str(p.rights, 400), note: str(p.note, 2000),
+      status: pick(p.status, ['draft', 'file', 'pub', 'live'], 'draft'), mine: outside ? false : !!p.mine, builtin: outside ? false : !!p.builtin, cloud: !!p.cloud, pub: p.pub ? num(p.pub, 0, 1e15, 0) : undefined,
+      imported: p.imported ? num(p.imported, 0, 1e15, 0) : undefined, qs: [] };
+    const seen = new Set();
+    for (const q of (Array.isArray(p.qs) ? p.qs : []).slice(0, 300)) {
+      if (!q || typeof q !== 'object') continue;
+      let id = SAFEID.test(q.id) ? q.id : uid(); if (seen.has(id)) id = uid(); seen.add(id);
+      const type = pick(q.type, ['mcq', 'write'], 'write'), opts = (Array.isArray(q.opts) ? q.opts : []).slice(0, 6).map(x => str(x, 1000));
+      o.qs.push({ id, n: str(q.n, 12), m: num(q.m, 0, 100, 1), type, text: str(q.text, 8000), img: !!q.img, opts, ok: num(q.ok, 0, Math.max(0, opts.length - 1), 0), ans: str(q.ans, 8000), aimg: !!q.aimg,
+        ex: str(q.ex, 8000), topic: str(q.topic, 40).replace(/[^\w:-]/g, ''), sub: str(q.sub, 40).replace(/[^\w:-]/g, ''), pts: str(q.pts, 4000), mins: num(q.mins, 0, 180, 0) });
+    }
+    return o;
+  }
+  const all = () => tx('papers', 'readonly', s => s.getAll()).then(a => (a || []).map(p => clean(p)).filter(Boolean));
+  const get = id => tx('papers', 'readonly', s => s.get(id)).then(p => p ? clean(p) : p);
   const put = p => tx('papers', 'readwrite', s => s.put(p));
   const imgGet = k => tx('imgs', 'readonly', s => s.get(k)).then(r => r ? r.d : '');
   const imgPut = (k, d) => tx('imgs', 'readwrite', s => s.put({ k, d }));
@@ -138,7 +161,7 @@
     const j = await r.json(), seen = new Set(), mine = await all();
     for (const d of j.documents || []) {
       try {
-        const p = JSON.parse(d.fields.body.stringValue); seen.add(p.id);
+        const p = clean(JSON.parse(d.fields.body.stringValue), true); if (!p) continue; seen.add(p.id);
         const old = mine.find(x => x.id === p.id);
         if (old && old.mine) { if (old.pub !== p.pub) { old.status = 'pub'; await put(old); } continue; }   // a moderator's own paper stays editable
         p.cloud = true; p.status = 'pub'; await put(p);
@@ -151,9 +174,9 @@
     if (!(w === 'q' ? q.img : q.aimg)) return '';
     const k = ik(p.id, q.id, w); let d = await imgGet(k);
     if (!d && p.cloud && cloudOn()) {
-      try { const r = await fetch(`${FS()}/bankimg/${k}`); if (r.ok) { d = (await r.json()).fields.d.stringValue; await imgPut(k, d); } } catch (e) { /* offline */ }
+      try { const r = await fetch(`${FS()}/bankimg/${k}`); if (r.ok) { d = (await r.json()).fields.d.stringValue; if (typeof d === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(d)) await imgPut(k, d); else d = ''; } } catch (e) { /* offline */ }
     }
-    return d || '';
+    return typeof d === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,/.test(d) ? d : '';
   }
   async function fillImgs(host, p) {
     for (const el of host.querySelectorAll('[data-img]')) {
@@ -178,9 +201,10 @@
     if (!f) return null;
     let j; try { j = JSON.parse(await f.text()); } catch (e) { j = null; }
     if (!j || j.edulab !== 'paper' || !j.paper || !Array.isArray(j.paper.qs)) { toast(__t('This is not an EduLab paper file.', 'මෙය EduLab ප්‍රශ්න පත්‍ර ගොනුවක් නොවේ.', 'இது EduLab வினாத்தாள் கோப்பு அல்ல.')); return null; }
-    const p = j.paper; p.imported = Date.now(); p.status = 'file';
-    const old = await get(p.id); if (old && old.mine) { p.id = uid(); const map = {}; Object.entries(j.imgs || {}).forEach(([k, d]) => { map[k.replace(/^[^_]+__/, p.id + '__')] = d; }); j.imgs = map; }
-    for (const [k, d] of Object.entries(j.imgs || {})) if (d && /^data:image\//.test(d)) await imgPut(k.replace(/^[^_]+__/, p.id + '__'), d);
+    if (f.size > 25e6) { toast(__t('This file is too large.', 'මෙම ගොනුව ඉතා විශාලයි.', 'இந்தக் கோப்பு மிகப் பெரியது.')); return null; }
+    const raw = j.paper, p = clean(raw, true); p.imported = Date.now(); p.status = 'file';
+    const old = await get(p.id); if (old && (old.mine || old.builtin || p.id !== raw.id)) { p.id = uid(); const map = {}; Object.entries(j.imgs || {}).forEach(([k, d]) => { map[k.replace(/^[^_]+__/, p.id + '__')] = d; }); j.imgs = map; }
+    for (const [k, d] of Object.entries(j.imgs || {}).slice(0, 600)) if (typeof d === 'string' && d.length < 3e6 && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(d) && imgKeys(p).includes(k.replace(/^[^_]+__/, p.id + '__'))) await imgPut(k.replace(/^[^_]+__/, p.id + '__'), d);
     await put(p); toast(__t('Paper added', 'ප්‍රශ්න පත්‍රය එක් කළා', 'வினாத்தாள் சேர்க்கப்பட்டது'));
     return p;
   }

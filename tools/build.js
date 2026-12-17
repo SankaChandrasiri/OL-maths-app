@@ -22,6 +22,7 @@ for(const f of listFiles('src').filter(f=>!/(^|\/)(app|core)\.js$|(^|\/)(g11|ui)
   const r=TAM.inject(src,TA); src=r.src; taDone+=r.done; taTotal+=r.total;
   const out=f.replace(/^src/,'js'); fs.mkdirSync(path.dirname(out),{recursive:true}); fs.writeFileSync(out,src);
 }
+for(const f of ['src/boot.js','src/app-id.js'])fs.copyFileSync(f,f.replace(/^src/,'js'));
 for(const f of ['src/app.js','src/core.js',...listFiles('src/g11'),...listFiles('src/ui')]){fs.mkdirSync(path.dirname(f.replace(/^src/,'js')),{recursive:true});const r=TAM.inject(fs.readFileSync(f,'utf8'),TA);taDone+=r.done;taTotal+=r.total;fs.writeFileSync(f.replace(/^src/,'js'),r.src);}
 // Science, notes, chat and 3D: written with [en, si, ta] text, copied as they are
 for(const f of listFiles('src/sci')){const o=f.replace(/^src/,'js');fs.mkdirSync(path.dirname(o),{recursive:true});fs.copyFileSync(f,o);}

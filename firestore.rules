@@ -1,9 +1,17 @@
 rules_version = '2';
 // Each student can read and write only their own backup: /students/{their Firebase user id}.
+// The backup holds exactly two fields (body: the progress as text, saved: a time stamp) and is
+// limited in size, so an account cannot be used to store anything else.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function okBackup() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['body', 'saved']) && d.body is string && d.body.size() < 900000
+        && d.saved is int;
+    }
     match /students/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid && okBackup();
     }
     match /{document=**} {
       allow read, write: if false;

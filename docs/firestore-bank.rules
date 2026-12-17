@@ -1,6 +1,7 @@
 // Firestore rules for EduLab OL: student backups (students/{uid}) and the paper bank.
 // Anyone may read published papers; only signed-in moderators may write them.
 // Moderators are listed in the document config/moderators as { emails: ["teacher@example.com", ...] }.
+// Nobody can read that list from the app (it holds teachers' email addresses); edit it in the console.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -8,20 +9,36 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true
         && request.auth.token.email in get(/databases/$(database)/documents/config/moderators).data.emails;
     }
+    function okBackup() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['body', 'saved']) && d.body is string && d.body.size() < 900000 && d.saved is int;
+    }
+    function okPaper(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['body', 'subj', 'updated']) && d.body is string && d.body.size() < 900000
+        && d.subj in ['maths', 'sci', 'hist', 'eng'] && d.updated is int && id.matches('^[A-Za-z0-9_-]{1,80}$');
+    }
     match /students/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid && okBackup();
     }
     match /bank/{paperId} {
       allow read: if true;
-      allow write: if isModerator();
+      allow delete: if isModerator();
+      allow create, update: if isModerator() && okPaper(paperId);
     }
     match /bankimg/{imgId} {
       allow read: if true;
-      allow write: if isModerator() && request.resource.data.d.size() < 1000000;
+      allow delete: if isModerator();
+      allow create, update: if isModerator() && request.resource.data.keys().hasOnly(['d'])
+        && request.resource.data.d is string && request.resource.data.d.size() < 1000000
+        && request.resource.data.d.matches('^data:image/(png|jpeg|webp|gif);base64,.*');
     }
     match /config/{doc} {
-      allow read: if request.auth != null;
-      allow write: if false;   // edit the moderators list in the Firebase console
+      allow read, write: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

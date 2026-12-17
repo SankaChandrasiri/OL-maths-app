@@ -46,6 +46,28 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 4.4: security, privacy, progress reports and contrast
+
+Based on the research report "EduLab design login and security" (OWASP Mobile Top 10 2024, Capacitor and Firebase guidance, Sri Lanka PDPA 2022 as amended, Google Play and App Store rules, WCAG 2.2).
+
+**Security**
+- Paper files and cloud papers are cleaned before use (`clean()` in src/ui/bank.js): numbers, fixed choices, safe ids, length limits, only base64 PNG/JPEG/WebP/GIF pictures, at most 25 MB; an imported paper can no longer replace a built-in or own paper. Fixes a script injection through the `mins` field found by testing.
+- Content-Security-Policy (no inline scripts, no eval): the two inline scripts moved to js/boot.js and js/app-id.js, and lesson/practical formulas are read by a safe parser (`OL.expr`, src/ui/expr.js) instead of `new Function`. The bead-model practical uses a real function.
+- pdf.js opens PDFs with `isEvalSupported: false` and `enableScripting: false` (pdfjs-dist 6.5.438 has the 2024 and 2026 fixes).
+- Android `allowBackup="false"`; iOS privacy manifest (PrivacyInfo.xcprivacy: no tracking, UserDefaults CA92.1, data used only for app functionality).
+- Firestore rules check field names, types and sizes; the moderators list can no longer be read from the app. Deleting a profile also deletes the Firebase sign-in record for Google and Apple accounts.
+- `npm audit`: 0 vulnerabilities.
+
+**Privacy**
+- Before backup: an age question; under 16, a parent or guardian must agree (stored per student).
+- Settings → Your data and privacy: privacy notice (#privacy), Download my data (JSON, without the PIN), Delete my data. Public privacy.html with deletion steps for the store listings; `contact.email` in auth-config.js.
+
+**Reports and interaction**
+- #report: progress report for a parent or teacher (Maths and Science by topic, strengths, topics to improve, study days), print or save as PDF, share a short summary, or a small report file for the teacher. #report/class: a teacher opens many report files and sees a class table and the topics to teach again. Nothing is uploaded; no chat between students.
+
+**Look**
+- WCAG 2.2 contrast: text on the brand colour is dark in dark mode (`--on-brand`), amber markers are darker, sepia grey text and green brand are deeper; "not started" markers use the muted colour. No letter-spacing on Tamil.
+
 ## Version 4.3: 3D pointers, swipeable Science cards, progress spider graphs
 
 - **3D pointers:** in the Science 3D models each name sits outside the model with an arrow to the exact part, a marker dot and a pulsing ring. Names push apart so they never overlap and keep clear of the Hide names button; arrows follow the model as it turns.

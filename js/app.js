@@ -1446,6 +1446,7 @@
         <div class="pcard"><b>${cl.length}</b><small>${__t('cue cards revised (30 days)', 'පුනරීක්ෂණය කළ ඉඟි කාඩ්පත් (දින 30)', "மீட்டிய நினைவூட்டல் அட்டைகள் (30 நாள்)")}${cl.length ? ` · ${Math.round(cg / cl.length * 100)}% ${__t('remembered', 'මතක තිබුණි', "நினைவுகூரப்பட்டது")}` : ''}</small></div>
         <div class="pcard"><b>${st.streak}</b><small>${__t(`day streak · ${st.days} study day${st.days === 1 ? '' : 's'}`, `අඛණ්ඩ දින · අධ්‍යයන දින ${st.days}`, `தொடர் நாள்கள் · கற்ற நாள்கள் ${st.days}`)}</small></div></section>
       <section class="card mt"><div class="h3">${__t('Progress spider graph', 'ප්‍රගති මකුළු ප්‍රස්තාරය', 'முன்னேற்றச் சிலந்தி வரைபு')}</div><div id="rdrHost"></div></section>
+      <a class="card mt rp-link" href="#report"><b>${__t('Progress report for a parent or teacher', 'දෙමාපියෙකුට හෝ ගුරුවරයෙකුට ප්‍රගති වාර්තාව', 'பெற்றோர் அல்லது ஆசிரியருக்கான முன்னேற்ற அறிக்கை')}</b><small>${__t('Print it, save as PDF or share it.', 'මුද්‍රණය කරන්න, PDF ලෙස සුරකින්න හෝ බෙදාගන්න.', 'அச்சிடுக, PDF ஆகச் சேமிக்க அல்லது பகிர்க.')}</small></a>
       ${ins.length ? `<section class="card mt"><div class="h3">${__t('What your progress shows', 'ඔබේ ප්‍රගතියෙන් පෙනෙන දේ', "உங்கள் முன்னேற்றம் காட்டுவது")}</div><ul class="insights">${ins.map(([k, t]) => `<li><i>${IIC[k]}</i><span>${esc(t)}</span></li>`).join('')}</ul></section>` : ''}
       <section class="card mt" id="plan"><div class="row sb"><div class="h3" style="margin:0">${__t('Your 3-day study plan', 'ඔබේ දින 3 අධ්‍යයන සැලැස්ම', "உங்கள் 3 நாள் கற்றல் திட்டம்")}</div><span class="chip br">✦ ${__t('Smart coach', 'ස්මාර්ට් උපදේශකයා', "நுண்ணறிவு ஆலோசகர்")}</span></div>${C.planHTML()}</section>
       <div class="charts">
@@ -1461,9 +1462,7 @@
       <section class="card mt"><div class="h3">${__t('Estimated mastery by unit', 'පාඩම අනුව ඇස්තමේන්තුගත ප්‍රගුණතාව', "பாடவாரியாக மதிப்பிடப்பட்ட தேர்ச்சி")}</div>
         <p class="sub">${__t('Estimated on this device from all your answers, including cue cards, and lowered slowly over time if you do not practise.', 'ඉඟි කාඩ්පත් ද ඇතුළුව ඔබේ සියලු පිළිතුරු අනුව මෙම උපාංගයේම ඇස්තමේන්තු කෙරේ; ඔබ පුහුණු නොවන්නේ නම් කාලයත් සමඟ සෙමින් අඩු වේ.', "நினைவூட்டல் அட்டைகள் உட்பட உங்கள் எல்லா விடைகளையும் கொண்டு இச்சாதனத்திலேயே மதிப்பிடப்படுகிறது; பயிற்சி செய்யாவிடின் காலப்போக்கில் மெதுவாகக் குறையும்.")}</p>
         <div class="urows">${ub}</div></section>${paperTopicsCard()}`;
-    { const stu = new Set(C.studied().map(x => x.id)), strip = h => String(h || '').replace(/<[^>]+>/g, '');
-      OL.radar.mount($('#rdrHost'), { items: UG.map(u => { const subs = u.subs.map((s, i) => { const id = `u${u.n}-${i + 1}`, on = stu.has(id); return { label: strip(s.t), short: `${u.n}.${i + 1}`, v: on ? C.model(id).p * 100 : 0, started: on, href: '#' + id }; });
-        return { label: strip(u.t), short: String(u.n), v: subs.reduce((a, s) => a + s.v, 0) / Math.max(1, subs.length), started: subs.some(s => s.started), href: `#u${u.n}-1`, subs }; }) }); }
+    OL.radar.mount($('#rdrHost'), { items: mathsItems() });
     document.title = __t(`My progress – Grade ${GN} Maths`, `මගේ ප්‍රගතිය – ${GN} ශ්‍රේණිය ගණිතය`, `எனது முன்னேற்றம் – தரம் ${GN} கணிதம்`);
     if (sub === 'plan') setTimeout(() => { const el = $('#plan'); if (el) el.scrollIntoView({ block: 'start' }); }, 30);
   }
@@ -1509,6 +1508,12 @@
         <div class="it"><span><b>${__t('Introduction', 'හැඳින්වීම', "அறிமுகம்")}</b><small>${__t('See the welcome screens again.', 'පිළිගැනීමේ තිර නැවත බලන්න.', "வரவேற்புத் திரைகளை மீண்டும் பார்க்க.")}</small></span><button type="button" class="btn sm" id="sIntro">${__t('Show', 'පෙන්වන්න', "காட்டுக")}</button></div>
         <div class="it"><span><b>${__t('Clear my progress', 'මගේ ප්‍රගතිය මකන්න', "எனது முன்னேற்றத்தை அழிக்க")}</b><small>${__t(`Deletes Grade ${GN} scores, examples watched and review cards on this device. This cannot be undone.`, `මෙම උපාංගයේ ${GN} ශ්‍රේණියේ ලකුණු, නැරඹූ උදාහරණ සහ පුනරීක්ෂණ කාඩ්පත් මකා දමයි. මෙය ආපසු හැරවිය නොහැක.`, `இச்சாதனத்திலுள்ள தரம் ${GN} புள்ளிகள், பார்த்த உதாரணங்கள், மீட்டல் அட்டைகள் ஆகியவற்றை அழிக்கும். இதனை மீளப்பெற முடியாது.`)}</small></span><button type="button" class="btn sm danger" id="sReset">${__t('Clear', 'මකන්න', "அழிக்க")}</button></div>
       </section>
+      <section class="card mt"><div class="h3">${__t('Your data and privacy', 'ඔබේ දත්ත සහ පෞද්ගලිකත්වය', 'உங்கள் தரவும் தனியுரிமையும்')}</div>
+        <p class="sub">${__t('Your progress stays on this phone. Nothing is sent anywhere unless you turn on backup. No ads, no tracking, and your data is never sold.', 'ඔබේ ප්‍රගතිය මෙම දුරකථනයේම රැඳේ. ඔබ උපස්ථය සක්‍රිය නොකරන්නේ නම් කිසිවක් කොතැනකටවත් නොයවයි. දැන්වීම් නැත, ලුහුබැඳීම් නැත, ඔබේ දත්ත කිසිදා විකුණනු නොලැබේ.', 'உங்கள் முன்னேற்றம் இந்தத் தொலைபேசியிலேயே இருக்கும். காப்புப்பிரதியை இயக்காதவரை எதுவும் எங்கும் அனுப்பப்படாது. விளம்பரம் இல்லை, கண்காணிப்பு இல்லை, தரவு விற்கப்படாது.')}</p>
+        <div class="row mt" style="gap:8px;flex-wrap:wrap"><a class="btn sm" href="#privacy">${__t('Privacy notice', 'පෞද්ගලිකත්ව දැනුම්දීම', 'தனியுரிமை அறிவிப்பு')}</a>
+          <button type="button" class="btn sm" id="sExport">${__t('Download my data', 'මගේ දත්ත බාගන්න', 'எனது தரவைப் பதிவிறக்குக')}</button>
+          ${me ? `<button type="button" class="btn sm ghost" id="sDelMe">${__t('Delete my data', 'මගේ දත්ත මකන්න', 'எனது தரவை நீக்குக')}</button>` : ''}</div>
+      </section>
       <section class="card mt"><div class="h3">${__t('Moderator tools', 'මධ්‍යස්ථ මෙවලම්', 'நடுவர் கருவிகள்')}</div><p class="sub">${__t('For teachers: add past papers, term tests and model papers with answers for students.', 'ගුරුවරුන් සඳහා: සිසුන් සඳහා පිළිතුරු සහිත පසුගිය ප්‍රශ්න පත්‍ර, වාර පරීක්ෂණ සහ ආදර්ශ ප්‍රශ්න පත්‍ර එක් කරන්න.', 'ஆசிரியர்களுக்கு: மாணவர்களுக்காக விடைகளுடன் கடந்தகால, தவணை, மாதிரி வினாத்தாள்களைச் சேர்க்க.')}</p><a class="btn sm" href="#mod">✎ ${__t('Open moderator tools', 'මධ්‍යස්ථ මෙවලම් විවෘත කරන්න', 'நடுவர் கருவிகளைத் திறக்க')}</a></section>
       <section class="card mt"><div class="h3">${__t('About', 'පිළිබඳව', "பற்றி")}</div>
         <p class="sub">${__t('EduLab OL follows the Sri Lankan GCE O/L mathematics and science syllabuses for Grades 10 and 11. Lessons, examples, practicals and questions are written for this app; they are not copied from the textbooks or past papers. Your progress is stored only on this device.', 'EduLab OL 10 සහ 11 ශ්‍රේණි සඳහා ශ්‍රී ලංකා අ.පො.ස. සාමාන්‍ය පෙළ ගණිත සහ විද්‍යා විෂය නිර්දේශ අනුගමනය කරයි. පාඩම්, උදාහරණ, ප්‍රායෝගික සහ ප්‍රශ්න මෙම යෙදුම සඳහා ලියා ඇත; ඒවා පෙළපොත්වලින් හෝ පසුගිය ප්‍රශ්න පත්‍රවලින් පිටපත් කර නැත. ඔබේ ප්‍රගතිය සුරැකෙන්නේ මෙම උපාංගයේ පමණි.')}</p>
@@ -1534,12 +1539,115 @@
     const sOut = $('#sOut'); if (sOut) sOut.onclick = () => OL.profile.signOut();
     const sSy = $('#sSync'); if (sSy) sSy.onclick = async () => { sSy.disabled = true; sSy.textContent = __t('Syncing…', 'සමමුහුර්ත වෙමින්…', 'ஒத்திசைக்கிறது…'); await OL.account.syncNow('button'); settings(); };
     const sA = $('#sAcct'); if (sA) OL.account.buttons(sA, (acct, x) => OL.account.onAccount(acct, Object.assign({ link: true }, x)).then(() => { header(); settings(); }));
+    $('#sExport').onclick = () => {
+      /* everything this student has on this phone, as one file they can keep or give to someone */
+      const k = window.UK || '', me2 = OL.profile.cur(), data = {};
+      ['g10maths-v2', 'g11maths-v1', 'ol-tt', 'ol-papers', 'ol-sci', 'ol-consent', 'ol-lang', 'ol-grade'].forEach(x => { const v = localStorage.getItem(x + (x === 'ol-lang' || x === 'ol-grade' ? '' : k)); if (v != null) { try { data[x] = JSON.parse(v); } catch (e) { data[x] = v; } } });
+      const prof = me2 ? Object.assign({}, me2) : null; if (prof) { delete prof.pin; if (prof.acct) prof.acct = { p: prof.acct.p, email: prof.acct.email }; }
+      const blob = new Blob([JSON.stringify({ app: 'EduLab OL', exported: new Date().toISOString(), student: prof, data }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `edulab-my-data-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    };
+    const sDel = $('#sDelMe'); if (sDel) sDel.onclick = () => OL.profile.edit(() => { header(); settings(); });
     const rb = $('#sReset');
     rb.onclick = () => {
       if (rb.dataset.sure) { OL.reset(); ring(); buildTabbar('settings'); rb.textContent = __t('Cleared', 'මකා දැමිණි', "அழிக்கப்பட்டது"); rb.disabled = true; return; }
       rb.dataset.sure = 1; rb.textContent = __t('Tap again to confirm', 'තහවුරු කිරීමට නැවත ඔබන්න', "உறுதிப்படுத்த மீண்டும் தொடுக");
     };
     document.title = `${L.settings()} – OL`;
+  }
+
+  /* maths progress by unit and section (mastery from the coach model), for the spider graph and the report */
+  function mathsItems() {
+    const C = OL.coach, stu = new Set(C.studied().map(x => x.id)), strip = h => String(h || '').replace(/<[^>]+>/g, '');
+    return UG.map(u => { const subs = u.subs.map((s, i) => { const id = `u${u.n}-${i + 1}`, on = stu.has(id); return { label: strip(s.t), short: `${u.n}.${i + 1}`, v: on ? C.model(id).p * 100 : 0, started: on, href: '#' + id }; });
+      return { label: strip(u.t), short: String(u.n), v: subs.reduce((a, s) => a + s.v, 0) / Math.max(1, subs.length), started: subs.some(s => s.started), href: `#u${u.n}-1`, subs }; });
+  }
+
+  /* ---------------- progress report: for the student, a parent or a teacher ----------------
+     Made on this phone. Print it (or save as PDF), share a short text, or give the teacher a small
+     report file with only a nickname and topic percentages. Teachers open several files in the class view. */
+  const rpct = it => it.started ? Math.round(it.v) + '%' : '–';
+  function reportData() {
+    const me = OL.profile.cur(), g = String(GN), days = (OL.sci && OL.sci.studyDays ? OL.sci.studyDays(30) : 0);
+    const mdays = (() => { let c = 0; for (let i = 0; i < 30; i++) if (P().days[OL.dayKey(new Date(Date.now() - i * 864e5))]) c++; return c; })();
+    const slim = items => items.map(u => ({ n: u.short, t: u.label, v: Math.round(u.v), s: u.started, subs: u.subs.map(x => ({ n: x.short, t: x.label, v: Math.round(x.v), s: x.started })) }));
+    return { edulab: 'report', v: 1, name: me ? me.name.trim().split(/\s+/)[0] : '', grade: g, date: new Date().toISOString().slice(0, 10), days: Math.max(days, mdays),
+      maths: slim(mathsItems()), sci: OL.sci && OL.sci.topicItems ? slim(OL.sci.topicItems(g, 'sci')) : [] };
+  }
+  function rsum(list) {
+    const subs = list.flatMap(u => u.subs.length ? u.subs.map(x => Object.assign({ u: u.n }, x)) : [u]), st = subs.filter(x => x.s);
+    return { avg: st.length ? Math.round(st.reduce((a, x) => a + x.v, 0) / st.length) : null, started: st.length, all: subs.length,
+      strong: st.filter(x => x.v >= 70).sort((a, b) => b.v - a.v).slice(0, 3), weak: st.filter(x => x.v < 70).sort((a, b) => a.v - b.v).slice(0, 3) };
+  }
+  function reportHTML(d) {
+    const block = (name, list) => { const r = rsum(list); return `<section class="card mt rp-sub"><div class="h3">${name}</div>
+      <div class="pgrid"><div class="pcard"><b>${r.avg == null ? '–' : r.avg + '%'}</b><small>${__t('average in started sections', 'ආරම්භ කළ කොටස්වල සාමාන්‍යය', 'தொடங்கிய பகுதிகளின் சராசரி')}</small></div><div class="pcard"><b>${r.started}/${r.all}</b><small>${__t('sections started', 'ආරම්භ කළ කොටස්', 'தொடங்கிய பகுதிகள்')}</small></div></div>
+      ${r.strong.length ? `<p class="sub"><b>${__t('Strong', 'ශක්තිමත්', 'வலுவானவை')}:</b> ${r.strong.map(x => `${esc(x.t)} (${x.v}%)`).join(' · ')}</p>` : ''}
+      ${r.weak.length ? `<p class="sub"><b>${__t('To improve', 'වැඩිදියුණු කළ යුතු', 'மேம்படுத்த')}:</b> ${r.weak.map(x => `${esc(x.t)} (${x.v}%)`).join(' · ')}</p>` : ''}
+      <table class="rp-t"><thead><tr><th>#</th><th>${__t('Topic', 'මාතෘකාව', 'தலைப்பு')}</th><th>${__t('Progress', 'ප්‍රගතිය', 'முன்னேற்றம்')}</th></tr></thead><tbody>${list.map(u => `<tr><td>${esc(u.n)}</td><td>${esc(u.t)}</td><td><span class="bar"><i style="width:${u.s ? Math.max(3, u.v) : 0}%"></i></span> ${u.s ? u.v + '%' : '–'}</td></tr>`).join('')}</tbody></table></section>`; };
+    return `<div class="rp-head card"><div><b>${esc(d.name || __t('Student', 'සිසුවා', 'மாணவர்'))}</b><small>${__t(`Grade ${esc(d.grade)} · report of ${esc(d.date)} · studied on ${d.days} of the last 30 days`, `${esc(d.grade)} ශ්‍රේණිය · ${esc(d.date)} වාර්තාව · පසුගිය දින 30 න් දින ${d.days} ක් ඉගෙන ගත්තා`, `தரம் ${esc(d.grade)} · ${esc(d.date)} அறிக்கை · கடந்த 30 நாட்களில் ${d.days} நாட்கள் படித்தார்`)}</small></div><span class="rp-logo">EduLab OL</span></div>
+      ${block(__t('Mathematics', 'ගණිතය', 'கணிதம்'), d.maths)}${d.sci.length ? block(__t('Science', 'විද්‍යාව', 'விஞ்ஞானம்'), d.sci) : ''}
+      <p class="sub rp-note">${__t('Percentages compare the student with the syllabus, not with other students. Sections not yet started show –.', 'ප්‍රතිශත සිසුවා විෂය නිර්දේශය සමඟ සසඳයි, අනෙක් සිසුන් සමඟ නොවේ. තවම ආරම්භ නොකළ කොටස් – ලෙස පෙන්වයි.', 'சதவீதங்கள் மாணவரைப் பாடத்திட்டத்துடன் ஒப்பிடுகின்றன, மற்ற மாணவர்களுடன் அல்ல. தொடங்காத பகுதிகள் – எனக் காட்டப்படும்.')}</p>`;
+  }
+  function reportText(d) {
+    const line = (n, l) => { const r = rsum(l); return `${n}: ${r.avg == null ? '–' : r.avg + '%'} (${r.started}/${r.all})${r.weak.length ? ' · ' + __t('to improve', 'වැඩිදියුණු කළ යුතු', 'மேம்படுத்த') + ': ' + r.weak.map(x => `${x.t} ${x.v}%`).join(', ') : ''}`; };
+    return `EduLab OL · ${d.name} · ${__t('Grade', 'ශ්‍රේණිය', 'தரம்')} ${d.grade} · ${d.date}\n${line(__t('Maths', 'ගණිතය', 'கணிதம்'), d.maths)}\n${d.sci.length ? line(__t('Science', 'විද්‍යාව', 'விஞ்ஞானம்'), d.sci) : ''}`;
+  }
+  function reportPage(sub) {
+    if (sub === 'class') return classPage();
+    const d = reportData();
+    page.innerHTML = `<h1 class="title">${__t('Progress report', 'ප්‍රගති වාර්තාව', 'முன்னேற்ற அறிக்கை')}</h1>
+      <p class="sub noprint">${__t('For you, a parent or your teacher. It is made on this phone and goes only where you send it.', 'ඔබට, දෙමාපියෙකුට හෝ ඔබේ ගුරුවරයාට. එය මෙම දුරකථනයේ සාදන අතර ඔබ යවන තැනට පමණක් යයි.', 'உங்களுக்கு, பெற்றோருக்கு அல்லது ஆசிரியருக்கு. இது இந்தத் தொலைபேசியில் உருவாகி நீங்கள் அனுப்பும் இடத்துக்கு மட்டுமே செல்லும்.')}</p>
+      <div class="row noprint" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn pri sm" id="rpPrint">${__t('Print or save as PDF', 'මුද්‍රණය හෝ PDF ලෙස සුරකින්න', 'அச்சிடு அல்லது PDF ஆகச் சேமி')}</button>
+        <button type="button" class="btn sm" id="rpShare">${__t('Share a short summary', 'කෙටි සාරාංශයක් බෙදාගන්න', 'சுருக்கத்தைப் பகிர்க')}</button>
+        <button type="button" class="btn sm" id="rpFile">${__t('Report file for my teacher', 'ගුරුවරයාට වාර්තා ගොනුව', 'ஆசிரியருக்கான அறிக்கைக் கோப்பு')}</button>
+        <a class="btn sm ghost" href="#report/class">${__t('Teacher: class view', 'ගුරු: පන්ති දර්ශනය', 'ஆசிரியர்: வகுப்புப் பார்வை')}</a></div>
+      <div id="rpBody" class="mt">${reportHTML(d)}</div>`;
+    $('#rpPrint').onclick = () => window.print();
+    $('#rpShare').onclick = async () => { const t = reportText(d); try { if (navigator.share) { await navigator.share({ title: 'EduLab OL', text: t }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      try { await navigator.clipboard.writeText(t); toast(__t('Summary copied.', 'සාරාංශය පිටපත් කළා.', 'சுருக்கம் நகலெடுக்கப்பட்டது.')); } catch (e) { toast(t); } };
+    $('#rpFile').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: 'application/json' })); a.download = `edulab-report-${(d.name || 'student').replace(/[^\w-]/g, '')}-${d.date}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
+    document.title = __t('Progress report', 'ප්‍රගති වාර්තාව', 'முன்னேற்ற அறிக்கை') + ' – EduLab OL';
+  }
+  /* a report file from someone else: keep only the expected fields, as plain numbers and short text */
+  function cleanReport(j) {
+    if (!j || j.edulab !== 'report') return null;
+    const num = v => Math.max(0, Math.min(100, Math.round(+v) || 0)), str = (v, n) => String(v == null ? '' : v).slice(0, n);
+    const list = a => (Array.isArray(a) ? a : []).slice(0, 60).map(u => ({ n: str(u.n, 8), t: str(u.t, 160), v: num(u.v), s: !!u.s, subs: (Array.isArray(u.subs) ? u.subs : []).slice(0, 30).map(x => ({ n: str(x.n, 8), t: str(x.t, 160), v: num(x.v), s: !!x.s })) }));
+    return { edulab: 'report', name: str(j.name, 40), grade: ['10', '11'].includes(String(j.grade)) ? String(j.grade) : '', date: /^\d{4}-\d\d-\d\d$/.test(j.date) ? j.date : '', days: Math.max(0, Math.min(31, +j.days || 0)), maths: list(j.maths), sci: list(j.sci) };
+  }
+  let classList = [];
+  function classPage() {
+    const subjAvg = (l, key) => { const r = rsum(l[key]); return r.avg == null ? '–' : r.avg + '%'; };
+    const topics = key => { const m = new Map(); classList.forEach(d => d[key].forEach(u => { if (!u.s) return; const k = u.n + ' ' + u.t, e = m.get(k) || { t: u.t, n: u.n, sum: 0, c: 0 }; e.sum += u.v; e.c++; m.set(k, e); })); return [...m.values()].map(e => Object.assign(e, { v: Math.round(e.sum / e.c) })).sort((a, b) => a.v - b.v); };
+    const weakT = key => topics(key).filter(e => e.v < 70).slice(0, 5);
+    page.innerHTML = `<h1 class="title">${__t('Class view', 'පන්ති දර්ශනය', 'வகுப்புப் பார்வை')}</h1>
+      <p class="sub">${__t('For teachers: open the report files your students give you (on WhatsApp, email or a pen drive). Everything stays on this device; nothing is uploaded.', 'ගුරුවරුන් සඳහා: ඔබේ සිසුන් ලබා දෙන වාර්තා ගොනු විවෘත කරන්න (WhatsApp, ඊමේල් හෝ පෙන් ඩ්‍රයිව්). සියල්ල මෙම උපාංගයේම රැඳේ; කිසිවක් උඩුගත නොකෙරේ.', 'ஆசிரியர்களுக்கு: மாணவர்கள் தரும் அறிக்கைக் கோப்புகளைத் திறக்கவும் (WhatsApp, மின்னஞ்சல் அல்லது பென் டிரைவ்). எல்லாம் இந்தச் சாதனத்திலேயே; எதுவும் பதிவேற்றப்படாது.')}</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn pri sm">${__t('Open report files', 'වාර්තා ගොනු විවෘත කරන්න', 'அறிக்கைக் கோப்புகளைத் திறக்க')}<input type="file" id="clFiles" accept=".json,application/json" multiple hidden></label>
+        ${classList.length ? `<button type="button" class="btn sm ghost" id="clClear">${__t('Clear', 'ඉවත් කරන්න', 'அழி')}</button><button type="button" class="btn sm" id="clPrint">${__t('Print', 'මුද්‍රණය', 'அச்சிடு')}</button>` : ''}
+        <a class="btn sm ghost" href="#report">← ${__t('My report', 'මගේ වාර්තාව', 'எனது அறிக்கை')}</a></div>
+      ${classList.length ? `<section class="card mt"><div class="h3">${__t(`${classList.length} students`, `සිසුන් ${classList.length}`, `${classList.length} மாணவர்கள்`)}</div>
+        <div class="rp-scroll"><table class="rp-t"><thead><tr><th>${__t('Student', 'සිසුවා', 'மாணவர்')}</th><th>${__t('Maths', 'ගණිතය', 'கணிதம்')}</th><th>${__t('Science', 'විද්‍යාව', 'விஞ்ஞானம்')}</th><th>${__t('Days', 'දින', 'நாட்கள்')}</th><th>${__t('Date', 'දිනය', 'தேதி')}</th></tr></thead>
+        <tbody>${classList.map(d => `<tr><td>${esc(d.name || '?')}</td><td>${subjAvg(d, 'maths')}</td><td>${subjAvg(d, 'sci')}</td><td>${d.days}</td><td>${esc(d.date)}</td></tr>`).join('')}</tbody></table></div></section>
+        ${[['maths', __t('Maths', 'ගණිතය', 'கணிதம்')], ['sci', __t('Science', 'විද්‍යාව', 'விஞ்ஞானம்')]].map(([k, n]) => { const w = weakT(k); return w.length ? `<section class="card mt"><div class="h3">${n}: ${__t('topics to teach again', 'නැවත ඉගැන්විය යුතු මාතෘකා', 'மீண்டும் கற்பிக்க வேண்டிய தலைப்புகள்')}</div>${w.map(e => `<div class="rdr-row"><span class="rdr-n">${esc(e.n)}</span><span class="rdr-t">${esc(e.t)}</span><span class="bar"><i style="width:${Math.max(3, e.v)}%"></i></span><b>${e.v}%</b><span>${e.c}</span></div>`).join('')}<p class="sub">${__t('Class average among students who started the topic; the last number is how many started it.', 'මාතෘකාව ආරම්භ කළ සිසුන් අතර පන්ති සාමාන්‍යය; අවසන් අංකය ආරම්භ කළ ගණනයි.', 'தலைப்பைத் தொடங்கிய மாணவர்களின் வகுப்புச் சராசரி; கடைசி எண் தொடங்கியோர் எண்ணிக்கை.')}</p></section>` : ''; }).join('')}` : ''}`;
+    $('#clFiles').onchange = async e => { for (const f of [...e.target.files].slice(0, 200)) { if (f.size > 2e6) continue; try { const r = cleanReport(JSON.parse(await f.text())); if (r) classList.push(r); } catch (x) { /* not a report */ } } classPage(); };
+    const cc = $('#clClear'); if (cc) cc.onclick = () => { classList = []; classPage(); };
+    const cp = $('#clPrint'); if (cp) cp.onclick = () => window.print();
+    document.title = __t('Class view', 'පන්ති දර්ශනය', 'வகுப்புப் பார்வை') + ' – EduLab OL';
+  }
+
+  /* ---------------- privacy notice (also at privacy.html for the app stores) ---------------- */
+  function privacyPage() {
+    const C = window.EDULAB_AUTH || {}, mail = (C.contact && C.contact.email) || '';
+    const S = (h, p) => `<section class="card mt"><div class="h3">${h}</div>${p.map(x => `<p class="sub">${x}</p>`).join('')}</section>`;
+    page.innerHTML = `<h1 class="title">${__t('Privacy notice', 'පෞද්ගලිකත්ව දැනුම්දීම', 'தனியுரிமை அறிவிப்பு')}</h1>
+      ${S(__t('What the app keeps', 'යෙදුම තබා ගන්නා දේ', 'செயலி வைத்திருப்பவை'), [__t('Your name or nickname, grade, exam year, optional school and class, and your study progress (scores, lessons opened, cue cards, papers). It is kept on this phone, separately for each student, and a PIN can protect it.', 'ඔබේ නම හෝ අන්වර්ථ නාමය, ශ්‍රේණිය, විභාග වර්ෂය, අවශ්‍ය නම් පාසල සහ පන්තිය, සහ ඔබේ අධ්‍යයන ප්‍රගතිය. එය මෙම දුරකථනයේ, එක් එක් සිසුවාට වෙන වෙනම තබා ඇති අතර PIN අංකයකින් ආරක්ෂා කළ හැක.', 'உங்கள் பெயர் அல்லது புனைப்பெயர், தரம், பரீட்சை ஆண்டு, விரும்பினால் பள்ளி, வகுப்பு, உங்கள் படிப்பு முன்னேற்றம். இது இந்தத் தொலைபேசியில், ஒவ்வொரு மாணவருக்கும் தனியாக வைக்கப்படும்; PIN மூலம் பாதுகாக்கலாம்.')])}
+      ${S(__t('Backup (only if you turn it on)', 'උපස්ථය (ඔබ සක්‍රිය කළහොත් පමණි)', 'காப்புப்பிரதி (நீங்கள் இயக்கினால் மட்டும்)'), [__t('If you sign in with Google, Apple or email, your email address and progress are stored in Google Firebase so you can continue on another phone. Students under 16 need a parent or guardian to agree first.', 'ඔබ Google, Apple හෝ ඊමේල් මගින් පිවිසෙන්නේ නම්, වෙනත් දුරකථනයක දිගටම කිරීමට ඔබේ ඊමේල් ලිපිනය සහ ප්‍රගතිය Google Firebase හි ගබඩා වේ. අවු. 16 ට අඩු සිසුන්ට පළමුව දෙමාපියෙකුගේ හෝ භාරකරුවෙකුගේ එකඟතාව අවශ්‍යයි.', 'Google, Apple அல்லது மின்னஞ்சல் மூலம் உள்நுழைந்தால், வேறு தொலைபேசியில் தொடர உங்கள் மின்னஞ்சலும் முன்னேற்றமும் Google Firebase இல் சேமிக்கப்படும். 16 வயதுக்குக் குறைந்தோருக்கு முதலில் பெற்றோர் அல்லது பாதுகாவலரின் ஒப்புதல் தேவை.')])}
+      ${S(__t('What the app never does', 'යෙදුම කිසිදා නොකරන දේ', 'செயலி ஒருபோதும் செய்யாதவை'), [__t('No advertising, no tracking or analytics companies, no location, no contacts, no selling or sharing of your data. There is no chat with strangers.', 'දැන්වීම් නැත, ලුහුබැඳීම් හෝ විශ්ලේෂණ සමාගම් නැත, ස්ථානය නැත, සම්බන්ධතා නැත, ඔබේ දත්ත විකිණීම හෝ බෙදා ගැනීම නැත. නොදන්නන් සමඟ කතාබහක් නැත.', 'விளம்பரம் இல்லை, கண்காணிப்பு அல்லது பகுப்பாய்வு நிறுவனங்கள் இல்லை, இருப்பிடம் இல்லை, தொடர்புகள் இல்லை, தரவு விற்பனை அல்லது பகிர்வு இல்லை. அந்நியருடன் அரட்டை இல்லை.')])}
+      ${S(__t('Your choices', 'ඔබේ තේරීම්', 'உங்கள் தேர்வுகள்'), [__t('In Settings you can download all your data, turn backup off, or delete your profile; deleting also deletes the backup and the sign-in record. Reports you share are made on your phone and only go where you send them.', 'සැකසීම්වලදී ඔබට ඔබේ සියලු දත්ත බාගත කිරීමට, උපස්ථය අක්‍රිය කිරීමට හෝ ඔබේ පැතිකඩ මකා දැමීමට හැක; මකා දැමීමෙන් උපස්ථය සහ පිවිසුම් වාර්තාවද මැකේ. ඔබ බෙදා ගන්නා වාර්තා ඔබේ දුරකථනයේ සාදන අතර ඔබ යවන තැනට පමණක් යයි.', 'அமைப்புகளில் உங்கள் எல்லாத் தரவையும் பதிவிறக்கலாம், காப்புப்பிரதியை நிறுத்தலாம், அல்லது சுயவிவரத்தை நீக்கலாம்; நீக்கினால் காப்புப்பிரதியும் உள்நுழைவுப் பதிவும் நீங்கும். நீங்கள் பகிரும் அறிக்கைகள் உங்கள் தொலைபேசியில் உருவாகி நீங்கள் அனுப்பும் இடத்துக்கு மட்டுமே செல்லும்.'),
+        mail ? __t(`Questions or requests (also from parents): ${esc(mail)}`, `ප්‍රශ්න හෝ ඉල්ලීම් (දෙමාපියන්ගෙන්ද): ${esc(mail)}`, `கேள்விகள் அல்லது கோரிக்கைகள் (பெற்றோரிடமிருந்தும்): ${esc(mail)}`) : ''].filter(Boolean))}
+      <p class="sub mt"><a href="privacy.html" target="_blank" rel="noopener">${__t('Full privacy policy and how to delete your data', 'සම්පූර්ණ පෞද්ගලිකත්ව ප්‍රතිපත්තිය සහ දත්ත මකන ආකාරය', 'முழுத் தனியுரிமைக் கொள்கையும் தரவை நீக்கும் முறையும்')}</a> · <a href="#settings">← ${__t('Settings', 'සැකසීම්', 'அமைப்புகள்')}</a></p>`;
+    document.title = __t('Privacy notice', 'පෞද්ගලිකත්ව දැනුම්දීම', 'தனியுரிமை அறிவிப்பு') + ' – EduLab OL';
   }
 
   /* ---------------- routing ---------------- */
@@ -1576,7 +1684,7 @@
     }
     const [id, sub] = location.hash.replace('#', '').split('/');
     /* the planner and settings belong to every subject; any other address here is maths */
-    const shared = id === 'plan' || id === 'settings' || id === 'bank' || id === 'mod';
+    const shared = id === 'plan' || id === 'settings' || id === 'bank' || id === 'mod' || id === 'privacy' || id === 'report';
     if (!shared && SUBJ() !== 'maths') OL.set('ol-subj', 'maths');
     header();
     if (byId[id]) lesson(byId[id], sub);
@@ -1587,6 +1695,8 @@
     else if (id === 'review') review(sub, location.hash.split('/')[2]);
     else if (id === 'progress') progressPage(sub);
     else if (id === 'settings') settings();
+    else if (id === 'privacy') privacyPage();
+    else if (id === 'report') reportPage(sub);
     else if (id === 'bank' && OL.bank) OL.bank.page(page, sub, location.hash.split('/')[2]);
     else if (id === 'mod' && OL.bank) OL.bank.mod(page, sub, location.hash.split('/')[2]);
     else home();

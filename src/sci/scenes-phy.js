@@ -552,7 +552,7 @@
   /* ---------- a generic graph with a tracer ---------- */
   SCENES.graph = (svg, p, ctx) => {
     axes(svg, 50, 220, 320, 180, p.xl || 'x', p.yl || 'y');
-    const fns = (p.f || ['x']).map(src => new Function('x', 'k', 'return ' + src));
+    const fns = (p.f || ['x']).map(src => OL.expr(src, ['x', 'k']));
     const lines = fns.map((_, j) => el('polyline', { fill: 'none', stroke: col(['b', 'r', 'g', 'a'][j]), 'stroke-width': 3 }, svg));
     (p.labels || []).forEach((l, j) => text(svg, 360, 40 + j * 18, l, { size: 11, anchor: 'end', color: ['b', 'r', 'g', 'a'][j], bold: true }));
     const draw = k => lines.forEach((ln, j) => { const pts = []; for (let x = 0; x <= 1.0001; x += 0.02) { const y = fns[j](x, k); pts.push(`${50 + x * 300},${220 - Math.max(0, Math.min(1.05, y)) * 170}`); } ln.setAttribute('points', pts.join(' ')); });

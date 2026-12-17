@@ -210,7 +210,7 @@
       el('rect', { x: 60, y, width: 320, height: 16, rx: 8, fill: 'var(--line)' }, g);
       bars[k] = el('rect', { x: 60, y, width: 0, height: 16, rx: 8, fill: k === '__out' ? col('a') : col('b') }, g);
     });
-    const f = new Function(...(p.vars || []).map(v => v.k), 'return ' + p.f + ';');
+    const f = OL.expr(p.f, (p.vars || []).map(v => v.k));
     sliders(ctx, p.vars || [], v => {
       const out = f(...(p.vars || []).map(d => v[d.k]));
       res.textContent = `${T(p.out.l)} = ${isFinite(out) ? fmt(out, p.out.dp == null ? 2 : p.out.dp) : '—'} ${p.out.u || ''}`;

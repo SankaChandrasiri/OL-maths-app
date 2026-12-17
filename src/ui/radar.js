@@ -7,7 +7,7 @@ var OL = window.OL || {};
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const PASS = 70;
-  const col = it => !it.started ? 'var(--line2)' : it.v >= PASS ? 'var(--green)' : it.v >= 50 ? 'var(--amber)' : 'var(--red)';
+  const col = it => !it.started ? 'var(--muted)' : it.v >= PASS ? 'var(--green)' : it.v >= 50 ? 'var(--amber)' : 'var(--red)';
 
   function chart(items, clickable) {
     const n = items.length, W = 340, H = 300, cx = W / 2, cy = H / 2 + 4, R = 108;
@@ -72,7 +72,7 @@ var OL = window.OL || {};
       });
       const back = host.querySelector('.rdr-back'); if (back) back.onclick = () => { open = -1; draw(); };
     };
-    const legend = () => `<div class="legend rdr-leg"><span><i class="md" style="background:var(--green)"></i>70%+</span><span><i class="md" style="background:var(--amber)"></i>50–69%</span><span><i class="md" style="background:var(--red)"></i>${esc(__t('below 50%', '50% ට අඩු', '50% க்குக் கீழ்'))}</span><span><i class="md" style="background:var(--line2)"></i>${esc(__t('not started', 'ආරම්භ කර නැත', 'தொடங்கவில்லை'))}</span></div>`;
+    const legend = () => `<div class="legend rdr-leg"><span><i class="md" style="background:var(--green)"></i>70%+</span><span><i class="md" style="background:var(--amber)"></i>50–69%</span><span><i class="md" style="background:var(--red)"></i>${esc(__t('below 50%', '50% ට අඩු', '50% க்குக் கீழ்'))}</span><span><i class="md" style="background:var(--muted)"></i>${esc(__t('not started', 'ආරම්භ කර නැත', 'தொடங்கவில்லை'))}</span></div>`;
     draw();
   }
   OL.radar = { mount, chart };

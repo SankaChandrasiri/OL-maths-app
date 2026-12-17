@@ -11,6 +11,9 @@ window.EDULAB_AUTH = {
     clientId: '',      // Services ID for the website, e.g. lk.olapp.maths.web (the iOS app needs nothing here)
     redirectUrl: ''    // the website address registered with that Services ID, e.g. https://you.github.io/OL-maths-app/
   },
+  contact: {
+    email: ''         // where students and parents can send privacy questions and deletion requests (shown in the privacy notice)
+  },
   firebase: {
     apiKey: '',        // Firebase project settings → Web API key. With apiKey and projectId set,
     projectId: ''      // progress is backed up to the student's account and restored on any device.

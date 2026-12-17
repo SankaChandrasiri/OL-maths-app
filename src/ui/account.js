@@ -247,7 +247,7 @@ var OL = window.OL || {};
       const ukOld = window.UK; window.UK = k;
       try {
         const s = await token();
-        if (s) { await fetch(docUrl(s.uid), { method: 'DELETE', headers: { Authorization: 'Bearer ' + s.id } }); if (u.acct && u.acct.p === 'email') await idt('delete', { idToken: s.id }); }
+        if (s) { await fetch(docUrl(s.uid), { method: 'DELETE', headers: { Authorization: 'Bearer ' + s.id } }); try { await idt('delete', { idToken: s.id }); } catch (e) { OL.set('ol-del-err', 'relogin'); } }   /* removes the sign-in record too, for Google, Apple and email accounts */
       } finally { window.UK = ukOld; }
     }
     cSet(null, k); ['ol-synced', 'ol-dirty', 'ol-sync-ok', 'ol-sync-err'].forEach(x => OL.set(x + k, ''));
@@ -259,8 +259,32 @@ var OL = window.OL || {};
   const mIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
   const aIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.6-1-2.6-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>';
   /* draws the sign-in buttons into host; cb(acct) runs after a successful sign-in */
+  /* Before an account is used to back up progress: a neutral age question, and for students under 16
+     a parent or guardian's agreement (Sri Lanka PDPA: under 16 is a child). Kept on this device. */
   function buttons(host, cb) {
     if (!googleOn() && !appleOn() && !cloudOn()) { host.hidden = true; return false; }
+    if (OL.get('ol-consent' + (window.UK || ''), '')) return realButtons(host, cb);
+    const what = __t('Backing up stores your email address and your study progress in your account (Google Firebase), so you can continue on another phone. It is never used for advertising and you can delete it at any time in Settings.',
+      'උපස්ථ කිරීමේදී ඔබේ ඊමේල් ලිපිනය සහ අධ්‍යයන ප්‍රගතිය ඔබේ ගිණුමේ (Google Firebase) ගබඩා වේ, එවිට වෙනත් දුරකථනයක දිගටම කළ හැක. එය කිසිදා දැන්වීම් සඳහා භාවිත නොකරන අතර සැකසීම්වලදී ඕනෑම වේලාවක මකා දැමිය හැක.',
+      'காப்புப்பிரதி உங்கள் மின்னஞ்சல் முகவரியையும் படிப்பு முன்னேற்றத்தையும் உங்கள் கணக்கில் (Google Firebase) சேமிக்கும்; வேறு தொலைபேசியில் தொடரலாம். இது ஒருபோதும் விளம்பரத்துக்குப் பயன்படாது; அமைப்புகளில் எப்போதும் நீக்கலாம்.');
+    const ask = () => {
+      host.hidden = false;
+      host.innerHTML = `<div class="consent"><p class="sub">${what}</p><p><b>${__t('How old are you?', 'ඔබේ වයස කීයද?', 'உங்கள் வயது என்ன?')}</b></p>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-age="16">${__t('16 or older', 'අවු. 16 හෝ වැඩි', '16 அல்லது அதற்கு மேல்')}</button><button type="button" class="btn sm" data-age="15">${__t('Under 16', 'අවු. 16 ට අඩු', '16 க்குக் குறைவு')}</button></div></div>`;
+      host.querySelectorAll('[data-age]').forEach(b => b.onclick = () => b.dataset.age === '16' ? ok('16+') : parent());
+    };
+    const parent = () => {
+      host.innerHTML = `<div class="consent"><p class="sub">${__t('Please show this to your parent or guardian.', 'කරුණාකර මෙය ඔබේ මවට, පියාට හෝ භාරකරුට පෙන්වන්න.', 'இதை உங்கள் பெற்றோர் அல்லது பாதுகாவலரிடம் காட்டுக.')} ${what}</p>
+        <label class="chk"><input type="checkbox" id="pcOk"> ${__t('I am the parent or guardian and I agree.', 'මම දෙමාපියා හෝ භාරකරු වන අතර මම එකඟ වෙමි.', 'நான் பெற்றோர் அல்லது பாதுகாவலர், நான் ஒப்புக்கொள்கிறேன்.')}</label>
+        <div class="row mt" style="gap:8px"><button type="button" class="btn sm pri" id="pcGo" disabled>${__t('Continue', 'ඉදිරියට', 'தொடர்க')}</button><button type="button" class="btn sm ghost" id="pcNo">${__t('Not now', 'දැන් නොවේ', 'இப்போது வேண்டாம்')}</button></div>
+        <p class="sub">${__t('Without backup, everything still works and your progress stays on this phone.', 'උපස්ථයක් නොමැතිව වුවද සියල්ල ක්‍රියා කරන අතර ඔබේ ප්‍රගතිය මෙම දුරකථනයේ රැඳේ.', 'காப்புப்பிரதி இல்லாமலும் எல்லாம் வேலை செய்யும்; முன்னேற்றம் இந்தத் தொலைபேசியில் இருக்கும்.')}</p></div>`;
+      const c = host.querySelector('#pcOk'), go = host.querySelector('#pcGo'); c.onchange = () => { go.disabled = !c.checked; };
+      go.onclick = () => ok('parent'); host.querySelector('#pcNo').onclick = ask;
+    };
+    const ok = how => { OL.set('ol-consent' + (window.UK || ''), JSON.stringify({ how, at: new Date().toISOString().slice(0, 10) })); host.innerHTML = ''; realButtons(host, cb); };
+    ask(); return true;
+  }
+  function realButtons(host, cb) {
     const err = msg => { let e = host.querySelector('.aerr'); if (!e) { e = document.createElement('p'); e.className = 'aerr'; e.setAttribute('role', 'alert'); host.appendChild(e); } e.textContent = msg; };
     const fail = e => {
       const m = String(e && e.message || e);
