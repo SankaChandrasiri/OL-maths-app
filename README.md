@@ -46,6 +46,15 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 4.5: deeper lessons and common mistakes
+
+- **More for the exam:** 68 extra points in 41 Science lessons, for textbook topics the lessons left out (blood and lymph, kidneys, tissues, brain, mole fraction, electrolysis, DC motor, polymers, food miles and others), with 42 new questions and explanations.
+- **Common mistake boxes:** 79 in Maths (at least one in every unit) and 58 in Science, each with the wrong and the right way. Some Maths boxes show the 2010 O/L success rate.
+- **Ask EduLab** also searches the new points.
+- **Corrected:** the baking soda and bee sting claim, and its question.
+- Research and limits: `reports/EduLab lesson content review.md`. A subject teacher should still check the new Sinhala and Tamil science terms.
+- Code: `src/sci/deep10.js`, `src/sci/deep11.js`, `src/sci/mist.js`, `src/ui/mistakes.js`.
+
 ## Version 4.4: security, privacy, progress reports and contrast
 
 Based on the research report "EduLab design login and security" (OWASP Mobile Top 10 2024, Capacitor and Firebase guidance, Sri Lanka PDPA 2022 as amended, Google Play and App Store rules, WCAG 2.2).
