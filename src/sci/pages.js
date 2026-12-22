@@ -272,6 +272,8 @@
         <section class="card mt sl-notes"><ul class="kpts">${(s.p || []).map(x => `<li>${T(x)}</li>`).join('')}</ul>
           ${s.k ? `<div class="kbox"><b>${esc(__t('Remember', 'මතක තබා ගන්න', 'நினைவில் கொள்க'))}</b><div>${T(s.k)}</div></div>` : ''}
           ${(s.w || []).length ? `<div class="kterms">${s.w.map(w => `<span title="${esc(T(w[1] || ''))}"><b>${esc(T(w[0]))}</b>${w[1] ? ' – ' + esc(T(w[1])) : ''}</span>`).join('')}</div>` : ''}</section>
+        ${(s.more || []).length ? `<section class="card mt morebox"><div class="h3">${esc(__t('More for the exam', 'විභාගයට තවත් කරුණු', 'பரீட்சைக்கு மேலும்'))}</div><ul class="kpts">${s.more.map(x => `<li>${T(x)}</li>`).join('')}</ul></section>` : ''}
+        ${s.mis && OL.mistakes ? OL.mistakes.box({ wrong: esc(T(s.mis[0])), right: esc(T(s.mis[1])) }) : ''}
         ${s.tl ? timeline(s.tl) : ''}
         <div class="row mt" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="addNote">＋ ${esc(__t('Add to my short notes', 'මගේ කෙටි සටහන්වලට එක් කරන්න', 'என் சுருக்கக் குறிப்புகளில் சேர்க்க'))}</button>
           <a class="btn sm ghost" href="#ask/${s.id}">${esc(__t('Ask about this', 'මේ ගැන අසන්න', 'இதைப் பற்றிக் கேள்'))}</a>

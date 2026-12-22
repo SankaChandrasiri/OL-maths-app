@@ -19,7 +19,7 @@
     if (IDX) return IDX;
     IDX = [];
     S.list.forEach(s => {
-      const txt = [T(s.t), T(s.u.t), ...(s.p || []).map(T), T(s.k), ...(s.w || []).map(w => T(w[0]) + ' ' + T(w[1] || '')), ...(s.c || []).map(c => T(c[0]) + ' ' + T(c[1]))].map(strip).join(' ');
+      const txt = [T(s.t), T(s.u.t), ...(s.p || []).map(T), ...(s.more || []).map(T), ...(s.mis ? [T(s.mis[1])] : []), T(s.k), ...(s.w || []).map(w => T(w[0]) + ' ' + T(w[1] || '')), ...(s.c || []).map(c => T(c[0]) + ' ' + T(c[1]))].map(strip).join(' ');
       IDX.push({ kind: 'sci', s, title: strip(T(s.t)), head: words(T(s.t) + ' ' + (s.w || []).map(w => T(w[0])).join(' ')), body: words(txt), href: `#${s.u.subj}/l/${s.id}`, g: s.u.g });
     });
     (OL.UG || []).forEach(u => u.subs.forEach((s, i) => {
@@ -134,7 +134,7 @@
     let body;
     if (top.kind === 'sci') {
       const s = top.s, why = /why|ඇයි|ஏன்/i.test(q), how = /how|කොහොමද|ආකාරය|எப்படி/i.test(q);
-      const pts = (s.p || []).map(T);
+      const pts = (s.p || []).concat(s.more || []).map(T);
       const best = pts.map((p, i) => ({ p, i, sc: words(p).filter(w => words(q).includes(w)).length })).sort((a, b) => b.sc - a.sc || a.i - b.i);
       const show = (why || how ? best.slice(0, 3) : best.slice(0, 2).concat(pts.length > 2 ? [] : [])).sort((a, b) => a.i - b.i).map(x => x.p);
       body = `<p><b>${esc(T(s.t))}</b> <small class="sub">${esc(T(s.u.t))}</small></p><ul>${show.map(p => `<li>${p}</li>`).join('')}</ul>${s.k ? `<div class="kbox"><b>${esc(L('Remember', 'මතක තබා ගන්න', 'நினைவில் கொள்க'))}</b><div>${T(s.k)}</div></div>` : ''}

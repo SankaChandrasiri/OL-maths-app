@@ -2,7 +2,7 @@
    official marking schemes, Nov 2026). One record per subject and paper, so screens, timers,
    choice rules and moderators' defaults come from one place. `sure: false` marks values that
    could not be confirmed from a primary source; they are best estimates and can be edited.
-   The new curriculum (first O/L in 2029: modules, GPA, 70% school-based) will need a new profile. */
+   The new curriculum (first O/L now reported for 2030 (Circular 32/2026, seen only in a news report): modules, GPA, 70% school-based) will need a new profile. */
 (function () {
   const OL = window.OL = window.OL || {};
   const t = (e, s, ta) => [e, s, ta];

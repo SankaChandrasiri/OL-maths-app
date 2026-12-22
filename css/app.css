@@ -1331,3 +1331,11 @@ html[data-theme=dark]{--on-brand:#06262B}
 html[data-theme=sepia]{--amber:#B37410}
 html[data-theme=sepia][data-accent=green]{--brand:#256840}
 html[lang=ta] *{letter-spacing:normal!important}
+/* "More for the exam" and "Common mistake" boxes */
+.morebox{border-left:4px solid var(--brand)}
+.misbox{margin-top:14px;padding:14px 16px;border:1.5px solid var(--amber);border-radius:var(--r2,16px);background:var(--amberL);color:var(--ink)}
+.mis-h{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.mis-h span{width:22px;height:22px;border-radius:50%;background:var(--amberT);color:var(--amberL);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.mis-h b{color:var(--amberT)}.mis-h em{flex-basis:100%;font-style:normal;font-weight:600}
+.misbox p{display:grid;grid-template-columns:22px 1fr;gap:8px;margin:8px 0 0;overflow-wrap:anywhere}
+.mis-i{font-weight:800}.mis-w .mis-i{color:var(--red)}.mis-r .mis-i{color:var(--green)}
+.misbox p.mis-p{display:block;font-size:13px;color:var(--amberT)}

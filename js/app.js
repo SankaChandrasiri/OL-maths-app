@@ -369,6 +369,7 @@
       <div class="ltabs"><div class="seg" role="tablist" data-swipe>${TABS.map(([k, t], i) => `<button type="button" role="tab" data-tab="${k}"><i>${i + 1}</i>${t}</button>`).join('')}</div></div>
       <section class="panel" data-p="learn" hidden><div class="cols two"><div class="left"><div class="explain">${s.b.map(x => `<p>${x}</p>`).join('')}
           <div class="key math"><b>${__t('KEY', 'මූලික කරුණ', "முக்கிய விதி")}</b><span>${s.k}</span></div>
+          ${OL.mistakes ? OL.mistakes.maths(GN, item.id) : ''}
           <a class="btn sm cuelink" href="#cards/one/${item.id}">${icon('cards', 17)}${__t('Practise this as a cue card', 'මෙය ඉඟි කාඩ්පතක් ලෙස පුහුණු වන්න', 'இதனை நினைவூட்டல் அட்டையாகப் பயிற்சி செய்க')}</a></div></div>
         <div class="right"><section class="stage" id="mainStage" aria-label="${__t('Animation', 'සජීවිකරණය', "அசைவூட்டம்")}"></section></div></div>
         <div class="flow"><button type="button" class="btn pri" data-goto="${exs.length ? 'examples' : 'practice'}">${exs.length ? __t('Next: worked examples', 'ඊළඟට: විසඳූ උදාහරණ', "அடுத்து: செய்து காட்டப்பட்ட உதாரணங்கள்") : __t('Next: practice', 'ඊළඟට: පුහුණුව', "அடுத்து: பயிற்சி")} →</button></div></section>
