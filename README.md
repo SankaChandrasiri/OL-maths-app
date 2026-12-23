@@ -46,6 +46,12 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 4.6: Maths | Science switch in the header
+
+- One tap in the top bar changes subject and stays on the matching screen (Progress to Progress, Practice to Practice). A lesson opens the other subject's Learn page. Shared screens (Ask, notes, planner, settings, paper bank) stay open.
+- The subjects page is now in the menu under the grade badge ("All subjects").
+- Code: `switchSubj()` in `src/app.js`, `.ssel` in `css/app.css`.
+
 ## Version 4.5: deeper lessons and common mistakes
 
 - **More for the exam:** 68 extra points in 41 Science lessons, for textbook topics the lessons left out (blood and lymph, kidneys, tissues, brain, mole fraction, electrolysis, DC motor, polymers, food miles and others), with 42 new questions and explanations.

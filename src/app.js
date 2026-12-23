@@ -58,6 +58,16 @@
     $('#brandS').textContent = sname + ' · ' + __t(`Grade ${GN}`, `${GN} ශ්‍රේණිය`, `தரம் ${GN}`);
     $('#sbIc').textContent = si ? si.ic : '📐'; $('#sbT').textContent = sname;
     const sb = $('#subjBtn'); sb.style.setProperty('--sc', si ? si.col : '#0F5E6B'); sb.setAttribute('aria-label', __t('Change subject', 'විෂය වෙනස් කරන්න', 'பாடத்தை மாற்றுக') + ': ' + sname); sb.classList.toggle('cur', location.hash === '#subjects');
+    /* two subjects: a Maths | Science switch takes the place of the button that opens the subjects page */
+    const two = OL.APP === 'ms' && !!OL.sci, ss = $('#ssel'); ss.hidden = !two; sb.hidden = OL.APP === 'maths' || two;
+    if (two) {
+      ss.setAttribute('aria-label', __t('Subject', 'විෂය', 'பாடம்'));
+      ss.querySelectorAll('button').forEach(b => {
+        const k = b.dataset.sj, sub = OL.sci.SUB[k], on = k === sj && location.hash !== '#subjects', nm = sub ? OL.sci.T(sub.t) : __t('Maths', 'ගණිතය', 'கணிதம்');
+        b.querySelector('.sbt').textContent = nm; b.title = nm; b.style.setProperty('--sc', sub ? sub.col : '#0F5E6B');
+        b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = () => switchSubj(k);
+      });
+    }
     $('.brand').setAttribute('aria-label', L.home());
     $('#setBtn').setAttribute('aria-label', L.settings());
     const s = $('#search'); s.placeholder = __t('Search topics…', 'මාතෘකා සොයන්න…'); s.setAttribute('aria-label', __t('Search topics', 'මාතෘකා සොයන්න'));
@@ -68,6 +78,18 @@
   function ring() {
     const n = LIST.filter(x => OL.isDone(x.id)).length;
     $('#ringSlot').innerHTML = `<a href="#progress" class="ring-link" title="${L.progress()}"><span class="pring" style="--p:${(n / LIST.length) * 100}"></span><span><b>${n}</b>/${LIST.length}</span></a>`;
+  }
+  /* change subject and stay on the matching screen: Progress to Progress, Practice to Practice */
+  const TWIN = [['home', 'sci'], ['topics', 'sci/topics'], ['review', 'sci/practice'], ['review/daily', 'sci/mix'], ['cards', 'sci/cards'], ['papers', 'sci/paper'], ['progress', 'sci/progress']];
+  function switchSubj(k) {
+    const h = location.hash.replace('#', ''), p = h.split('/'), sci = k === 'sci', go = x => { if (location.hash === '#' + x) { if (OL.fx) OL.fx.swap(route, ''); else route(); } else location.hash = '#' + x; };
+    if (h === 'subjects' || !h) { OL.set('ol-subj', k); go(sci ? 'sci' : 'home'); return; }
+    if (k === SUBJ()) return;
+    OL.set('ol-subj', k);
+    if (['ask', 'notes', '3d', 'plan', 'settings', 'bank', 'mod', 'privacy', 'report'].includes(p[0])) { go(p[0]); return; }   // screens both subjects share
+    const from = sci ? 0 : 1, at = x => TWIN.find(t => t[from] === x), lesson = sci ? !!byId[p[0]] : p[1] === 'l';
+    const t = at(h) || (lesson ? TWIN[1] : at(sci ? p[0] : p.slice(0, 2).join('/'))) || (sci ? TWIN[0] : p.length > 1 ? TWIN[2] : TWIN[0]);
+    go(t[1 - from]);
   }
   function setGrade(g) { if (g === String(GN)) return; OL.profile.setGrade(g); }
   function setLang(l) { if (l === LANG) return; OL.set('ol-lang', l); location.reload(); }
@@ -696,6 +718,7 @@
       <div class="lm-h">${__t('Grade', 'ශ්‍රේණිය', 'தரம்')}</div>
       <div class="seg lm-g">${['10', '11'].map(g => `<button type="button" data-g="${g}" class="${g === String(GN) ? 'on' : ''}" aria-pressed="${g === String(GN)}">${OL.profile.gradeName(g)}</button>`).join('')}</div>
       <div class="lm-links">
+        ${OL.APP === 'maths' ? '' : `<a href="#subjects">${icon('subjects', 18)}${L.subjects()}</a>`}
         <a href="#plan">${icon('plan', 18)}${L.plan()}</a>
         <a href="#papers">${icon('papers', 18)}${L.papers()}</a>
         ${me ? `<button type="button" id="lmEdit">${icon('user', 18)}${__t('My details', 'මගේ විස්තර', 'எனது விவரங்கள்')}</button>` : `<button type="button" id="lmNew">${icon('user', 18)}${__t('Create my profile', 'මගේ පැතිකඩ සාදන්න', 'எனது சுயவிவரத்தை உருவாக்குக')}</button>`}

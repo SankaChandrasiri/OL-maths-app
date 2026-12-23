@@ -1339,3 +1339,20 @@ html[lang=ta] *{letter-spacing:normal!important}
 .misbox p{display:grid;grid-template-columns:22px 1fr;gap:8px;margin:8px 0 0;overflow-wrap:anywhere}
 .mis-i{font-weight:800}.mis-w .mis-i{color:var(--red)}.mis-r .mis-i{color:var(--green)}
 .misbox p.mis-p{display:block;font-size:13px;color:var(--amberT)}
+
+/* ---------- 4.6: Maths | Science switch in the header ---------- */
+.ssel[hidden]{display:none!important}
+.ssel{order:0}
+.ssel button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.ssel .sbic{font-size:16px;line-height:1}
+.top .ssel button.on{color:var(--ink);box-shadow:var(--sh1),inset 0 -3px 0 var(--sc,var(--brand))}
+@media (max-width:480px){
+  .ssel{flex:1 1 auto!important;min-width:0;margin-left:0}
+  .ssel button{flex:1 1 auto;min-width:44px;padding:0 6px;gap:4px;font-size:13px}
+  .ssel .sbic{display:none}
+  .top .ssel{margin-left:5px}
+  html[lang=ta] .ssel button{font-size:11.5px;padding:0 4px}
+}
+@media (max-width:370px){html[lang=ta] .ssel button{font-size:10.5px;padding:0 2px}.top .ssel button{min-width:40px}}
+@media (min-width:900px) and (max-width:1439px){.ssel .sbic{display:none}.ssel button{min-width:0;padding:0 12px}.top .search{flex:1 1 120px;min-width:0}.top .brand{flex-shrink:0}}
+@media (min-width:900px) and (max-width:1099px){.top .ring-link{display:none}}
