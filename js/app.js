@@ -28,6 +28,7 @@
     ask: '<path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/>',
     notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/>',
     subjects: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    play: '<rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4M15.5 11.5h.01M18 13.5h.01"/>',
     '3d': '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
   };
@@ -38,7 +39,7 @@
     ask: () => __t('Ask', 'අසන්න', 'கேள்'), notes: () => __t('Short notes', 'කෙටි සටහන්', 'சுருக்கக் குறிப்புகள்'),
     subjects: () => __t('All subjects', 'සියලු විෂයයන්', 'எல்லாப் பாடங்களும்'), '3d': () => __t('3D solids', '3D ඝන වස්තු', '3D திண்மங்கள்'),
     progress: () => __t('Progress', 'ප්‍රගතිය', "முன்னேற்றம்"), settings: () => __t('Settings', 'සැකසීම්', "அமைப்புகள்"),
-    cards: () => __t('Cards', 'කාඩ්පත්', 'அட்டைகள்'),
+    play: () => __t('Games', 'ක්‍රීඩා', 'விளையாட்டுகள்'), cards: () => __t('Cards', 'කාඩ්පත්', 'அட்டைகள்'),
     plan: () => __t('Study planner', 'අධ්‍යයන සැලසුම', 'கற்றல் திட்டமிடல்'),
     papers: () => __t('Papers', 'ප්‍රශ්න පත්‍ර', 'வினாத்தாள்கள்')
   };
@@ -86,7 +87,7 @@
     if (h === 'subjects' || !h) { OL.set('ol-subj', k); go(sci ? 'sci' : 'home'); return; }
     if (k === SUBJ()) return;
     OL.set('ol-subj', k);
-    if (['ask', 'notes', '3d', 'plan', 'settings', 'bank', 'mod', 'privacy', 'report'].includes(p[0])) { go(p[0]); return; }   // screens both subjects share
+    if (['ask', 'notes', '3d', 'play', 'plan', 'settings', 'bank', 'mod', 'privacy', 'report'].includes(p[0])) { go(p[0]); return; }   // screens both subjects share
     const from = sci ? 0 : 1, at = x => TWIN.find(t => t[from] === x), lesson = sci ? !!byId[p[0]] : p[1] === 'l';
     const t = at(h) || (lesson ? TWIN[1] : at(sci ? p[0] : p.slice(0, 2).join('/'))) || (sci ? TWIN[0] : p.length > 1 ? TWIN[2] : TWIN[0]);
     go(t[1 - from]);
@@ -96,14 +97,14 @@
 
   const NAV = ['home', 'topics', 'review', 'ask', 'progress'];   // same five places in Maths and Science
   const cueDueN = () => Object.values(OL.st.P.cue || {}).filter(c => c.due <= Date.now()).length;
-  function navCur(r) { return byId[r] ? 'topics' : r === 'settings' ? r : ['cards', 'papers', 'plan', 'notes', '3d', 'bank', 'mod'].includes(r) ? 'review' : NAV.includes(r) ? r : 'home'; }
+  function navCur(r) { return byId[r] ? 'topics' : r === 'settings' ? r : ['cards', 'papers', 'plan', 'notes', '3d', 'play', 'bank', 'mod'].includes(r) ? 'review' : NAV.includes(r) ? r : 'home'; }
   function buildTabbar(r) {
     const cur = navCur(r), due = OL.dueCards().length;
     tabbar.innerHTML = NAV.map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}"${cur === k ? ' aria-current="page"' : ''}><span class="ic">${icon(k, 22)}</span>${L[k]()}${k === 'review' && due + cueDueN() ? `<span class="cnt">${due + cueDueN()}</span>` : ''}</a>`).join('');
   }
   function buildSide(curId, filter = '') {
     const f = filter.trim().toLowerCase(), cur = navCur(curId), due = OL.dueCards().length;
-    let h = `<div class="nav1">${[...(OL.APP === 'maths' ? [] : ['subjects']), ...NAV, 'cards', 'papers', '3d', 'plan', 'notes', 'settings'].filter(k => k !== 'topics').map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}">${icon(k, 19)}${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}${k === 'cards' && cueDueN() ? `<span class="cnt">${cueDueN()}</span>` : ''}</a>`).join('')}</div>`;
+    let h = `<div class="nav1">${[...(OL.APP === 'maths' ? [] : ['subjects']), ...NAV, 'play', 'cards', 'papers', '3d', 'plan', 'notes', 'settings'].filter(k => k !== 'topics').map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}">${icon(k, 19)}${L[k]()}${k === 'review' && due ? `<span class="cnt">${due}</span>` : ''}${k === 'cards' && cueDueN() ? `<span class="cnt">${cueDueN()}</span>` : ''}</a>`).join('')}</div>`;
     PARTS.forEach(part => {
       let block = '';
       UG.filter(u => u.part === part).forEach(u => {
@@ -428,10 +429,10 @@
       history.replaceState(null, '', `#${item.id}${k === 'learn' ? '' : '/' + k}`);
       if (!opened[k]) {
         opened[k] = 1;
-        if (k === 'learn') mainPlayer = mountPlayer($('#mainStage'), s.v);
+        if (k === 'learn') { mainPlayer = mountPlayer($('#mainStage'), s.v); if (OL.play) OL.play.maths($('#mainStage'), `m${GN}:${item.id}`, s.v, LIST.filter(x => x.u === u && x !== item).map(x => x.s.v), () => { if (mainPlayer.playing) mainPlayer.toggle(); }); }
         if (k === 'examples' && exs.length) examples();
         if (k === 'practice') test(item);
-        if (k === '3d' && m3) OL.sci.three.mount($('#m3d'), m3);
+        if (k === '3d' && m3) OL.sci.show3d($('#m3d'), m3);
       }
       tabState();
       if (scroll) { const t = page.querySelector('.ltabs'); const y = t.getBoundingClientRect().top + window.scrollY - 70; if (window.scrollY > y) window.scrollTo({ top: y, behavior: motionOK() ? 'smooth' : 'auto' }); }
@@ -1399,6 +1400,7 @@
         <p>${studied ? __t(`${dc.length ? `Mistakes to fix: ${Math.min(4, dc.length)}. ` : ''}Questions from ${Math.min(studied, 6)} different sections. Mixing topics and spacing practice over days helps you remember until the exam.`, `නිවැරදි කිරීමට වැරදි ${Math.min(4, dc.length)} ක් සහ විවිධ කොටස් ${Math.min(studied, 6)} කින් ප්‍රශ්න. මාතෘකා මිශ්‍ර කිරීම සහ දින ගණනක් පුරා පුහුණුව බෙදීම විභාගය දක්වා මතකය රැක ගැනීමට උපකාරී වේ.`, `திருத்த ${Math.min(4, dc.length)} தவறுகளும் ${Math.min(studied, 6)} வெவ்வேறு பகுதிகளின் வினாக்களும். தலைப்புகளைக் கலந்து நாள்களுக்கு இடைவெளி விட்டுப் பயிற்சி செய்வது தேர்வு வரை நினைவில் வைக்க உதவும்.`) : __t('Study a section first. Then a short mixed session appears here every day.', 'පළමුව කොටසක් අධ්‍යයනය කරන්න. ඉන්පසු සෑම දිනකම කෙටි මිශ්‍ර සැසියක් මෙහි දිස් වේ.', 'முதலில் ஒரு பகுதியைப் படியுங்கள். பின் ஒவ்வொரு நாளும் குறுகிய கலப்பு அமர்வு இங்கு தோன்றும்.')}</p></div>
         ${studied || dc.length ? `<a class="btn amber" href="#review/daily">${today ? __t('Another mix', 'තවත් මිශ්‍රණයක්', 'மற்றொரு கலவை') : __t('Start', 'අරඹන්න', 'தொடங்கு')} →</a>` : `<a class="btn amber" href="#topics">${L.topics()} →</a>`}</section>
       <div class="ptiles">
+        <a href="#play">${icon('play', 22)}<span><b>${L.play()}</b><small>${__t('Play every animation and 3D model for stars', 'සෑම සජීවිකරණයක් සහ 3D ආකෘතියක් ම ක්‍රීඩා කර තරු දිනන්න', 'ஒவ்வோர் அசைவூட்டத்தையும் 3D மாதிரியையும் விளையாடி நட்சத்திரங்களை வெல்லுங்கள்')}</small></span></a>
         <a href="#papers">${icon('papers', 22)}<span><b>${L.papers()}</b><small>${__t('Past papers and timed tests', 'පසුගිය ප්‍රශ්න පත්‍ර සහ කාලය සහිත පරීක්ෂණ', 'கடந்த வினாத்தாள்களும் நேர வரம்புத் தேர்வுகளும்')}</small></span></a>
         <a href="#cards">${icon('cards', 22)}<span><b>${__t('Cue cards', 'ඉඟි කාඩ්පත්', "நினைவூட்டல் அட்டைகள்")}</b><small>${__t('Every key rule, by unit', 'සියලු මූලික රීති, පාඩම අනුව', 'அனைத்து முக்கிய விதிகளும், அலகு வாரியாக')}</small></span></a>
         <a href="#notes">${icon('notes', 22)}<span><b>${L.notes()}</b><small>${__t('Make revision notes to print', 'මුද්‍රණය සඳහා පුනරීක්ෂණ සටහන් සාදන්න', 'அச்சிட மீள்பார்வைக் குறிப்புகள்')}</small></span></a>

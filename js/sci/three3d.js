@@ -257,7 +257,7 @@
       labBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/>${on ? '' : '<path d="M3 3l18 18"/>'}</svg><span>${esc(on ? __t('Hide names', 'නම් සඟවන්න', 'பெயர்களை மறை') : __t('Show names', 'නම් පෙන්වන්න', 'பெயர்களைக் காட்டு'))}</span>`;
     };
     labBtn.onclick = e => { e.stopPropagation(); localStorage.setItem('ol-3dnames', namesOn() ? '0' : '1'); labelsEl.querySelectorAll('.t3-lab.off').forEach(x => x.classList.remove('off')); paintLab(); };
-    labelsEl.addEventListener('click', e => { const l = e.target.closest('.t3-lab'); if (l) { l.classList.add('off'); if (!labelsEl.querySelector('.t3-lab:not(.off)')) { localStorage.setItem('ol-3dnames', '0'); labelsEl.querySelectorAll('.t3-lab.off').forEach(x => x.classList.remove('off')); paintLab(); } } });
+    labelsEl.addEventListener('click', e => { const l = e.target.closest('.t3-lab'); if (l && stage.classList.contains('gaming')) { if (game) game(labels.findIndex(x => x.el === l), l); return; } if (l) { l.classList.add('off'); if (!labelsEl.querySelector('.t3-lab:not(.off)')) { localStorage.setItem('ol-3dnames', '0'); labelsEl.querySelectorAll('.t3-lab.off').forEach(x => x.classList.remove('off')); paintLab(); } } });
     paintLab();
     /* pointer lines: each name sits outside the model with an arrow to the part it names */
     const lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); lines.setAttribute('class', 't3-lines'); lines.setAttribute('aria-hidden', 'true');
@@ -268,10 +268,10 @@
     stage.querySelector('.t3-msg').remove();
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     const scene = new TH.Scene(), cam = new TH.PerspectiveCamera(40, 1, 0.1, 200);
-    cam.position.set(7, 6, 9);
+    cam.position.set(...(m.view ? m.view.map(x => x * 10) : [7, 6, 9]));
     const controls = new TH.OrbitControls(cam, canvas); controls.enableDamping = true; controls.autoRotate = false; controls.autoRotateSpeed = 1.2;   /* the model stays still until the student turns it */
     /* realistic look: filmic tone mapping, studio reflections, a key light with soft shadows and a rim light */
-    renderer.toneMapping = TH.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+    renderer.toneMapping = TH.ACESFilmicToneMapping; renderer.toneMappingExposure = m.view ? 0.66 : 0.95;
     if (TH.SRGBColorSpace) renderer.outputColorSpace = TH.SRGBColorSpace;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = TH.PCFSoftShadowMap;
     try { const pm = new TH.PMREMGenerator(renderer); scene.environment = pm.fromScene(new TH.RoomEnvironment(), 0.04).texture; pm.dispose(); } catch (e) { /* no reflections */ }
@@ -301,6 +301,7 @@
       p.userData.rl = 1; o.material = p; a.dispose();
       const solid = !p.transparent || p.opacity >= 0.6 || look === 'glass'; o.castShadow = solid; o.receiveShadow = true;
     });
+    let last = null, defsNow = [], valsNow = {}, game = null, trailOn = false;
     let anims = [], labels = [], fillMesh = null, fillT = 0, fillOn = false, netOn = false, curGeo = null;
     const add = (mesh, y0 = 0) => { root.add(mesh); return mesh; };
     const ctx = {
@@ -323,7 +324,7 @@
       tube(pts, r, c, op = 1) { const cv = new TH.CatmullRomCurve3(pts.map(p => new TH.Vector3(...p))); const m = add(new TH.Mesh(new TH.TubeGeometry(cv, Math.max(48, pts.length * 16), r, 20, false), new TH.MeshStandardMaterial({ color: c, roughness: 0.5, transparent: op < 1, opacity: op }))); m._cv = cv; return m; },
       mover(pts, c, r = 0.12, sp = 0.15, n = 1) { const cv = new TH.CatmullRomCurve3(pts.map(p => new TH.Vector3(...p))); for (let j = 0; j < n; j++) { const m = ctx.ball(c, r, [0, 0, 0]); anims.push(t => { m.position.copy(cv.getPointAt(((t * sp + j / n) % 1 + 1) % 1)); }); } },
       pulse(m, amp = 0.08, sp = 6) { const s0 = m.scale.clone(); anims.push(t => { const k = 1 + amp * Math.max(0, Math.sin(t * sp)); m.scale.set(s0.x * k, s0.y * k, s0.z * k); }); },
-      label(p, txt) { const el = document.createElement('span'); el.className = 't3-lab'; el.textContent = T(txt); labelsEl.appendChild(el); stage.classList.add('haslab'); el.title = __t('Tap to hide this name', 'මෙම නම සැඟවීමට තට්ටු කරන්න', 'இந்தப் பெயரை மறைக்கத் தட்டவும்'); const ln = document.createElementNS('http://www.w3.org/2000/svg', 'g'); ln.setAttribute('class', 't3-ptr'); ln.innerHTML = '<line marker-end="url(#t3ah)"/><circle r="5" class="t3-ring"/><circle r="2.6" class="t3-dot"/>'; lines.appendChild(ln); labels.push({ p: new TH.Vector3(...p), el, ln }); },
+      label(p, txt) { const el = document.createElement('span'); el.className = 't3-lab'; el.textContent = T(txt); labelsEl.appendChild(el); stage.classList.add('haslab'); el.title = __t('Tap to hide this name', 'මෙම නම සැඟවීමට තට්ටු කරන්න', 'இந்தப் பெயரை மறைக்கத் தட்டவும்'); const ln = document.createElementNS('http://www.w3.org/2000/svg', 'g'); ln.setAttribute('class', 't3-ptr'); ln.innerHTML = '<line marker-end="url(#t3ah)"/><circle r="5" class="t3-ring"/><circle r="2.6" class="t3-dot"/>'; lines.appendChild(ln); labels.push({ p: new TH.Vector3(...p), el, ln, txt: T(txt) }); },
       cell(plant) {
         const blob = (r, c, p, sx = 1, sy = 1, sz = 1, op = 0.35) => { const m = add(new TH.Mesh(new TH.SphereGeometry(r, 64, 40), new TH.MeshStandardMaterial({ color: c, transparent: true, opacity: op, roughness: 0.6 }))); m.position.set(...p); m.scale.set(sx, sy, sz); return m; };
         if (plant) { const w = add(new TH.Mesh(new TH.BoxGeometry(6, 4, 4), new TH.MeshStandardMaterial({ color: 0x7cb342, transparent: true, opacity: 0.18 }))); edges(new TH.BoxGeometry(6, 4, 4), w); ctx.label([3, 2, 2], tri('cell wall (cellulose)', 'සෛල බිත්තිය (සෙලියුලෝස්)', 'கலச்சுவர் (செலுலோசு)')); blob(1.4, 0x81d4fa, [0.6, 0, 0], 1.4, 1, 1, 0.45); ctx.label([0.6, 1.3, 0], tri('large central vacuole', 'විශාල මධ්‍ය රික්තකය', 'பெரிய மையப் புன்வெற்றிடம்'));
@@ -340,7 +341,7 @@
         const v = {}; defs.forEach(d => v[d[0]] = d[4]);
         ctrl.innerHTML = defs.map(d => `<label class="sa-sl"><span>${esc(T(d[1]))}</span><input type="range" min="${d[2]}" max="${d[3]}" step="0.5" value="${d[4]}" data-k="${d[0]}"><b data-o="${d[0]}">${d[4]}</b></label>`).join('')
           + `<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${opt2.fill ? `<button type="button" class="btn sm" data-x="fill">💧 ${esc(__t('Fill it', 'පුරවන්න', 'நிரப்பு'))}</button>` : ''}${opt2.three ? `<button type="button" class="btn sm" data-x="three">⅓ ${esc(__t('Why one third?', 'තුනෙන් එක ඇයි?', 'ஏன் மூன்றில் ஒன்று?'))}</button>` : ''}${opt2.net ? `<button type="button" class="btn sm" data-x="net">📐 ${esc(__t('Unfold the net', 'දැල දිග හරින්න', 'வலையை விரி'))}</button>` : ''}<button type="button" class="btn sm ghost" data-x="spin">⟳ ${esc(__t('Spin', 'කරකවන්න', 'சுழற்று'))}</button></div>`;
-        const redraw = () => { const r = draw(v) || {}; fit(); info.innerHTML = r.V ? `<div class="vrow"><b>${esc(__t('Volume', 'පරිමාව', 'கனவளவு'))}</b> <span>${esc(r.V[0])}</span> = <b class="big">${r.V[1].toFixed(2)}</b> ${esc(__t('cubic units', 'ඝන ඒකක', 'கன அலகுகள்'))}</div><div class="vrow"><b>${esc(__t('Surface area', 'පෘෂ්ඨ වර්ගඵලය', 'மேற்பரப்பளவு'))}</b> <span>${esc(r.A[0])}</span> = <b>${r.A[1].toFixed(2)}</b> ${esc(__t('square units', 'වර්ග ඒකක', 'சதுர அலகுகள்'))}</div>` : (r.info ? `<p>${esc(r.info)}</p>` : ''); fillOn = false; netOn = false; };
+        const redraw = () => { const r = draw(v) || {}; last = r; defsNow = defs; valsNow = v; fit(); info.innerHTML = r.V ? `<div class="vrow"><b>${esc(__t('Volume', 'පරිමාව', 'கனவளவு'))}</b> <span>${esc(r.V[0])}</span> = <b class="big">${r.V[1].toFixed(2)}</b> ${esc(__t('cubic units', 'ඝන ඒකක', 'கன அலகுகள்'))}</div><div class="vrow"><b>${esc(__t('Surface area', 'පෘෂ්ඨ වර්ගඵලය', 'மேற்பரப்பளவு'))}</b> <span>${esc(r.A[0])}</span> = <b>${r.A[1].toFixed(2)}</b> ${esc(__t('square units', 'වර්ග ඒකක', 'சதுர அலகுகள்'))}</div>` : (r.info ? `<p>${esc(r.info)}</p>` : ''); fillOn = false; netOn = false; };
         ctrl.querySelectorAll('input').forEach(inp => inp.oninput = () => { v[inp.dataset.k] = +inp.value; ctrl.querySelector(`[data-o="${inp.dataset.k}"]`).textContent = inp.value; redraw(); });
         ctrl.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
           if (b.dataset.x === 'spin') controls.autoRotate = !controls.autoRotate;
@@ -397,7 +398,7 @@
       else if (g.kind === 'tri') { const s = Math.sqrt((g.b / 2) ** 2 + g.h ** 2); face(g.b, g.l, 0, 0); face(s, g.l, -(g.b + s) / 2, 0); face(s, g.l, (g.b + s) / 2, 0); [-1, 1].forEach(sg => { const sh = new TH.Shape(); sh.moveTo(-g.b / 2, 0); sh.lineTo(g.b / 2, 0); sh.lineTo(0, g.h); const m = new TH.Mesh(new TH.ShapeGeometry(sh), flat); m.rotation.x = -PI / 2 * sg; m.position.set(0, 0.01, sg * g.l / 2); if (sg < 0) m.rotation.x = PI / 2; root.add(m); }); }
       cam.position.set(0, 14, 0.01); controls.update();
     }
-    const resize = () => { const w = stage.clientWidth, h = Math.max(240, Math.min(440, w * 0.72)); renderer.setSize(w, h, false); canvas.style.width = '100%'; canvas.style.height = h + 'px'; cam.aspect = w / h; cam.updateProjectionMatrix(); };
+    const resize = () => { const w = stage.clientWidth, h = Math.max(240, Math.min(m.view ? 480 : 440, w * (m.view ? 0.92 : 0.72))); renderer.setSize(w, h, false); canvas.style.width = '100%'; canvas.style.height = h + 'px'; cam.aspect = w / h; cam.updateProjectionMatrix(); };
     const ro = new ResizeObserver(resize); ro.observe(stage); resize();
     /* keep the whole model in view: aim at its centre and step back to fit it */
     function fit() {
@@ -405,6 +406,11 @@
       const c = box.getCenter(new TH.Vector3()), sz = box.getSize(new TH.Vector3()).length();
       const dir = cam.position.clone().sub(controls.target).normalize();
       controls.target.copy(c); cam.position.copy(c.clone().add(dir.multiplyScalar(Math.max(4, m.kind === 'sci' ? sz / 2 / Math.sin(cam.fov * Math.PI / 360) : sz * 1.25 / Math.tan(cam.fov * Math.PI / 360) * 0.55))));
+      if (m.view) {   /* fit what is really seen from this side, leaving room for the names */
+        const s3 = box.getSize(new TH.Vector3()), tn = Math.tan(cam.fov * Math.PI / 360), a = Math.atan2(dir.x, dir.z), wide = Math.abs(s3.x * Math.cos(a)) + Math.abs(s3.z * Math.sin(a)), deep = Math.abs(s3.z * Math.cos(a)) + Math.abs(s3.x * Math.sin(a));
+        const el = Math.asin(Math.min(1, dir.clone().normalize().y)), tall = s3.y * Math.cos(el) + deep * Math.abs(Math.sin(el));
+        cam.position.copy(c.clone().add(dir.clone().normalize().multiplyScalar(Math.max(tall / 2 / tn, wide / 2 / tn / cam.aspect * 1.25) / (m.zoom || 0.85) + deep / 2)));
+      }
       cam.near = 0.05; cam.far = sz * 20 + 50; cam.updateProjectionMatrix(); controls.update();
       ground.position.set(c.x, box.min.y - 0.01, c.z); ground.scale.setScalar(sz * 0.9);
       const sh = dl.shadow.camera, hs = sz * 0.8; sh.left = sh.bottom = -hs; sh.right = sh.top = hs; sh.near = 0.1; sh.far = sz * 6 + 20; sh.updateProjectionMatrix();
@@ -447,11 +453,12 @@
         ring.setAttribute('cx', o.ax); ring.setAttribute('cy', o.ay); dot.setAttribute('cx', o.ax); dot.setAttribute('cy', o.ay);
       });
     }
-    m.build(ctx); fit();
+    const first = m.build(ctx); if (first && first.info && !info.innerHTML) info.innerHTML = `<p>${esc(first.info)}</p>`;
+    anims.forEach(f => f(0)); fit();
     let on = true; const t0 = performance.now();
     const frame = now => {
       if (!on) return;
-      const t = (now - t0) / 1000;
+      const t = Math.max(0, now - t0) / 1000;   /* a frame can start before t0 */
       anims.forEach(f => f(t)); realize();
       if (fillOn) { fillT = Math.min(1, fillT + 0.006); fillFrame(fillT); if (fillT >= 1) fillOn = false; }
       controls.update(); renderer.render(scene, cam);
@@ -462,7 +469,24 @@
     requestAnimationFrame(frame);
     const stop = () => { on = false; ro.disconnect(); renderer.dispose(); };
     live.push(stop);
-    return { stop };
+    /* what Play mode may do with this model: numbered pins, covered answers, set sizes, trace a route */
+    const face = (l, t, c) => { l.el.className = 't3-lab' + (c ? ' ' + c : ''); l.el.textContent = t; l.bw = 0; };
+    const inp = k => ctrl.querySelector(`[data-k="${k}"]`);
+    const api = {
+      key, kind: m.kind, get labels() { return labels; }, defs: () => defsNow, result: () => last || {}, get: k => valsNow[k],
+      set(k, x) { const e = inp(k); if (e) { e.value = x; e.dispatchEvent(new Event('input')); } if (stage.classList.contains('gaming')) labels.forEach(l => { l.el.style.visibility = l.ln.style.visibility = 'hidden'; }); },
+      lock(ks) { ctrl.querySelectorAll('input').forEach(e => { e.disabled = ks.includes(e.dataset.k); e.closest('label').classList.toggle('lock', e.disabled); }); },
+      cover(on) { stage.classList.add('gaming'); host.classList.toggle('covered', on); if (on) netOn = false; },
+      fill: () => startFill(), picks: () => [...ctrl.querySelectorAll('.mpick button')].map(b => b.dataset.k), pick: k => { const b = ctrl.querySelector(`.mpick [data-k="${k}"]`); if (b) b.click(); },
+      show(f) { stage.classList.add('gaming'); stage.classList.remove('nolab'); labels.forEach((l, j) => { const v = f(j); l.el.style.visibility = l.ln.style.visibility = v ? '' : 'hidden'; }); },
+      pins(cb) { game = cb; api.show(() => !!cb); if (cb) labels.forEach((l, j) => { face(l, j + 1, 'pin'); l.el.setAttribute('role', 'button'); l.el.tabIndex = 0; l.el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cb(j, l.el); } }; }); },
+      only(k) { game = null; api.show(j => j === k); face(labels[k], '?', 'pin ask'); },
+      mark(k, t, c) { const l = labels[k]; l.el.style.visibility = l.ln.style.visibility = ''; face(l, t, 'pin ' + c); },
+      names() { labels.forEach(l => { face(l, l.txt); l.el.style.visibility = l.ln.style.visibility = ''; }); },
+      trail(r) { if (trailOn) return; trailOn = true; ctx.mover(r.map(j => labels[j].p.toArray()), '#FFB300', 0.2, 0.18, 2); },
+      rest() { game = null; stage.classList.remove('gaming'); host.classList.remove('covered'); labels.forEach(l => { face(l, l.txt); l.el.style.visibility = l.ln.style.visibility = ''; l.el.removeAttribute('tabindex'); l.el.onkeydown = null; }); ctrl.querySelectorAll('input').forEach(e => { e.disabled = false; e.closest('label').classList.remove('lock'); }); paintLab(); }
+    };
+    return { stop, api };
   }
   function stopAll() { live.forEach(f => f()); live = []; }
 
@@ -470,7 +494,7 @@
     if (key && M[key]) {
       page.innerHTML = `<div class="crumb"><a href="#3d">${esc(__t('3D models', '3D ආකෘති', '3D மாதிரிகள்'))}</a></div><h1 class="title">${esc(T(M[key].t))}</h1><div id="t3"></div>
         <p class="sub mt">${esc(__t('Drag to turn, pinch or scroll to zoom.', 'කරකවීමට අදින්න, විශාලනයට ඇඟිලි දෙකෙන් හෝ අනුචලනයෙන්.', 'சுழற்ற இழுக்கவும், பெரிதாக்க விரல்களால் கிள்ளவும் அல்லது உருட்டவும்.'))}</p>`;
-      mount(document.getElementById('t3'), key);
+      S.show3d(document.getElementById('t3'), key);
       return;
     }
     const ICO = { atom: '⚛️', dna: '🧬', molecule: '🧪', nacl: '🧪', solenoid: '🧲', heart: '❤️', lungs: '🫁', digestive: '🍽️', urinary: '🫘', nephron: '🫘', eye: '👁️', neuron: '🧠', flower: '🌸' };

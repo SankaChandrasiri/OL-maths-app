@@ -56,7 +56,7 @@
   let P = null;
   function load() {
     try { P = JSON.parse(localStorage.getItem(KEY()) || 'null'); } catch (e) { P = null; }
-    P = Object.assign({ best: {}, viewed: {}, done: {}, labs: {}, log: {}, cue: {}, days: {}, notes: [], mist: {}, hist: [], mix: {} }, P || {});
+    P = Object.assign({ best: {}, viewed: {}, done: {}, labs: {}, log: {}, cue: {}, days: {}, notes: [], mist: {}, hist: [], mix: {}, play: {} }, P || {});
     if (typeof P.mixDay === 'string') { P.mix.sci = P.mixDay; delete P.mixDay; }
     return P;
   }
@@ -124,7 +124,7 @@
     if (!A) return B; if (!B) return A;
     const mx = (x, y) => { const r = Object.assign({}, x || {}); for (const k in (y || {})) r[k] = r[k] === undefined ? y[k] : Math.max(r[k], y[k]); return r; };
     const o = Object.assign({}, B, A);
-    ['best', 'viewed', 'done', 'labs', 'days'].forEach(k => { o[k] = mx(A[k], B[k]); });
+    ['best', 'viewed', 'done', 'labs', 'days', 'play'].forEach(k => { o[k] = mx(A[k], B[k]); });
     o.mist = Object.assign({}, B.mist || {}, A.mist || {}); o.mix = Object.assign({}, B.mix || {}, A.mix || {});
     const hm = new Map(); [...(B.hist || []), ...(A.hist || [])].forEach(h => hm.set(h.t + (h.id || ''), h)); o.hist = [...hm.values()].sort((a, b) => a.t - b.t).slice(-400);
     o.log = {}; new Set([...Object.keys(A.log || {}), ...Object.keys(B.log || {})]).forEach(id => { const m = new Map(); [...((A.log || {})[id] || []), ...((B.log || {})[id] || [])].forEach(e => m.set(e[0], e)); o.log[id] = [...m.values()].sort((a, b) => a[0] - b[0]).slice(-40); });

@@ -17,13 +17,14 @@
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const motionOK = () => !document.documentElement.classList.contains('calm') && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('motion'));
   let players = [], timer = null;
-  const clean = () => { players.forEach(p => p && p.destroy && p.destroy()); players = []; if (S.three) S.three.stopAll(); if (timer) { clearInterval(timer); timer = null; } };
+  const clean = () => { players.forEach(p => p && p.destroy && p.destroy()); players = []; if (S.three) S.three.stopAll(); if (OL.play) OL.play.stop(); if (timer) { clearInterval(timer); timer = null; } };
 
   /* ---------- the five places on the bottom bar, the same as Maths ---------- */
   const NAVK = ['home', 'topics', 'practice', 'ask', 'progress'];
-  const href = k => k === 'home' ? '#' + R() : ['ask', 'notes', '3d', 'plan'].includes(k) ? '#' + k : `#${R()}/${k}`;
+  const href = k => k === 'home' ? '#' + R() : ['ask', 'notes', '3d', 'plan', 'play'].includes(k) ? '#' + k : `#${R()}/${k}`;
   const NAVL = {
     home: tri('Home', 'මුල් පිටුව', 'முகப்பு'), topics: tri('Learn', 'ඉගෙනීම', 'கற்க'), practice: tri('Practice', 'පුහුණුව', 'பயிற்சி'), ask: tri('Ask', 'අසන්න', 'கேள்'), progress: tri('Progress', 'ප්‍රගතිය', 'முன்னேற்றம்'),
+    play: tri('Games', 'ක්‍රීඩා', 'விளையாட்டுகள்'),
     cards: tri('Cue cards', 'ඉඟි කාඩ්පත්', 'நினைவூட்டல் அட்டைகள்'), labs: tri('Practicals', 'ප්‍රායෝගික', 'செய்முறைகள்'), notes: tri('Short notes', 'කෙටි සටහන්', 'சுருக்கக் குறிப்புகள்'), '3d': tri('3D models', '3D ආකෘති', '3D மாதிரிகள்'),
     mist: tri('My mistakes', 'මගේ වැරදි', 'என் தவறுகள்'), paper: tri('Model papers', 'ආදර්ශ ප්‍රශ්න පත්‍ර', 'மாதிரி வினாத்தாள்கள்'), test: tri('Topic tests', 'මාතෘකා පරීක්ෂණ', 'தலைப்புத் தேர்வுகள்'), plan: tri('Study planner', 'අධ්‍යයන සැලසුම', 'கற்றல் திட்டம்'), subjects: tri('All subjects', 'සියලු විෂයයන්', 'எல்லாப் பாடங்களும்')
   };
@@ -36,6 +37,7 @@
     notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/>',
     ask: '<path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/>',
     '3d': '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+    play: '<rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4M15.5 11.5h.01M18 13.5h.01"/>',
     cards: '<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3"/>',
     mist: '<path d="M6 3h12v18l-6-4-6 4z"/><path d="M10 8l4 4M14 8l-4 4"/>',
     paper: '<path d="M6 3h9l4 4v14H6z"/><circle cx="12" cy="14" r="3.5"/><path d="M12 12.5V14l1 1"/>',
@@ -49,7 +51,7 @@
   function navCur(h) {
     const p = h.replace('#', '').split('/');
     if (p[0] === 'ask') return 'ask';
-    if (['notes', '3d', 'plan', 'bank', 'mod'].includes(p[0])) return 'practice';
+    if (['notes', '3d', 'play', 'plan', 'bank', 'mod'].includes(p[0])) return 'practice';
     if (p[1] === 'l' || p[1] === 'topics') return 'topics';
     if (PRACT.includes(p[1])) return 'practice';
     if (p[1] === 'progress') return 'progress';
@@ -60,7 +62,7 @@
     const cur = navCur(location.hash), due = dueN();
     tb.innerHTML = NAVK.map(k => `<a href="${href(k)}" class="${cur === k ? 'cur' : ''}"${cur === k ? ' aria-current="page"' : ''}><span class="ic">${ic(k, 22)}</span>${esc(L(k))}${k === 'practice' && due ? `<span class="cnt">${due}</span>` : ''}</a>`).join('');
   }
-  const extras = () => ['cards', 'mist', 'test', 'paper'].concat(R() === 'sci' ? ['labs'] : []).concat(['notes']).concat(R() === 'sci' ? ['3d'] : []).concat(['plan']);
+  const extras = () => ['play', 'cards', 'mist', 'test', 'paper'].concat(R() === 'sci' ? ['labs'] : []).concat(['notes']).concat(R() === 'sci' ? ['3d'] : []).concat(['plan']);
   function side(sd, filter = '') {
     const f = filter.trim().toLowerCase(), cur = location.hash;
     let h = `<div class="nav1"><a href="#subjects">${ic('subjects', 19)}${esc(L('subjects'))}</a>${NAVK.filter(k => k !== 'topics').concat(extras()).map(k => `<a href="${href(k)}" class="${cur === href(k) || cur.startsWith(href(k) + '/') ? 'cur' : ''}">${ic(k, 19)}${esc(L(k))}</a>`).join('')}</div>`;
@@ -279,13 +281,13 @@
           <a class="btn sm ghost" href="#ask/${s.id}">${esc(__t('Ask about this', 'මේ ගැන අසන්න', 'இதைப் பற்றிக் கேள்'))}</a>
           ${exOf(s).length ? `<a class="btn sm" href="#${R()}/l/${s.id}/ex">${esc(__t('Worked examples', 'විසඳූ නිදසුන්', 'தீர்க்கப்பட்ட உதாரணங்கள்'))}</a>` : ''}
           <a class="btn sm pri" href="#${R()}/l/${s.id}/quiz">${esc(__t('Check yourself', 'ඔබම පරීක්ෂා කරන්න', 'உங்களைச் சரிபார்க்கவும்'))} →</a></div>`;
-      if (s.a) players.push(S.anim.mount($('#sanim'), s.a));
+      if (s.a) { players.push(S.anim.mount($('#sanim'), s.a)); if (OL.play) OL.play.sci($('#sanim'), s); }
       $('#addNote').onclick = () => { if (S.notes) S.notes.addSection(s.id); toast(__t('Added to your notes', 'ඔබේ සටහන්වලට එක් කළා', 'உங்கள் குறிப்புகளில் சேர்க்கப்பட்டது')); };
     } else if (tab === 'ex') examples(body, s);
     else if (tab === '3d') {
       body.innerHTML = `${m3.length > 1 ? `<div class="seg sa-seg mt" id="m3pick">${m3.map((k, i) => `<button type="button" data-k="${k}" class="${i ? '' : 'on'}">${esc(T(S.three.M[k].t))}</button>`).join('')}</div>` : ''}<div class="three-host mt" id="t3"></div><p class="sub mt">${esc(__t('Drag to turn, pinch or scroll to zoom. Use the controls to change the model.', 'කරකවීමට අදින්න, විශාලනයට ඇඟිලි දෙකෙන් හෝ අනුචලනයෙන්. ආකෘතිය වෙනස් කිරීමට පාලක භාවිත කරන්න.', 'சுழற்ற இழுக்கவும், பெரிதாக்க விரல்களால் கிள்ளவும் அல்லது உருட்டவும்.'))}</p>`;
-      S.three.mount($('#t3'), m3[0]);
-      body.querySelectorAll('#m3pick button').forEach(b => b.onclick = () => { S.three.stopAll(); body.querySelectorAll('#m3pick button').forEach(x => x.classList.toggle('on', x === b)); S.three.mount($('#t3'), b.dataset.k); });
+      S.show3d($('#t3'), m3[0]);
+      body.querySelectorAll('#m3pick button').forEach(b => b.onclick = () => { S.three.stopAll(); body.querySelectorAll('#m3pick button').forEach(x => x.classList.toggle('on', x === b)); const h = $('#t3').cloneNode(false); body.querySelectorAll('.pg-bar,.pg-panel').forEach(x => x.remove()); $('#t3').replaceWith(h); S.show3d(h, b.dataset.k); });
     } else if (tab === 'lab') {
       body.innerHTML = labs.map(l => `<a class="lrow mt" href="#sci/lab/${l.id}"><span class="lic">🧪</span><span><b>${esc(T(l.t))}</b><small>${esc(T(l.aim || ''))}</small></span>${S.P().labs[l.id] ? '<span class="chip ok">✓</span>' : ''}</a>`).join('');
     } else {
@@ -352,6 +354,7 @@
         <p>${esc(opened ? __t('8 questions from different lessons you have opened. Mixing topics and spacing practice over days helps you remember until the exam.', 'ඔබ විවෘත කළ විවිධ පාඩම්වලින් ප්‍රශ්න 8 ක්. මාතෘකා මිශ්‍ර කිරීම සහ දින ගණනක් පුරා පුහුණුව බෙදීම විභාගය දක්වා මතකය රැක ගැනීමට උපකාරී වේ.', 'நீங்கள் திறந்த வெவ்வேறு பாடங்களிலிருந்து 8 வினாக்கள். தலைப்புகளைக் கலந்து பல நாள்களில் பயிற்சி செய்வது தேர்வு வரை நினைவில் வைக்க உதவும்.') : __t('Open your first lesson, then a mixed set of questions appears here every day.', 'ඔබේ පළමු පාඩම විවෘත කරන්න; ඉන්පසු සෑම දිනකම මිශ්‍ර ප්‍රශ්න කට්ටලයක් මෙහි දිස් වේ.', 'உங்கள் முதல் பாடத்தைத் திறக்கவும்; பின் ஒவ்வொரு நாளும் கலப்பு வினாக்கள் இங்கு தோன்றும்.'))}</p></div>
         <a class="btn amber" href="${opened ? href('mix') : href('topics')}">${esc(opened ? (today ? __t('Another mix', 'තවත් මිශ්‍රණයක්', 'மற்றொரு கலவை') : __t('Start', 'අරඹන්න', 'தொடங்கு')) : L('topics'))} →</a></section>
       <div class="ptiles">
+        ${tile('play', __t('Play every animation and 3D model for stars', 'සෑම සජීවිකරණයක් සහ 3D ආකෘතියක් ම ක්‍රීඩා කර තරු දිනන්න', 'ஒவ்வோர் அசைவூட்டத்தையும் 3D மாதிரியையும் விளையாடி நட்சத்திரங்களை வெல்லுங்கள்'))}
         ${tile('cards', cd ? __t(`${cd} due now`, `දැන් ${cd} ක් නියමිතයි`, `இப்போது ${cd} உள்ளன`) : __t('Nothing due now', 'දැන් නියමිත කිසිවක් නැත', 'இப்போது எதுவுமில்லை'), cd)}
         ${tile('mist', mAll ? __t(`${mAll} saved · ${md} due`, `සුරැකි ${mAll} · නියමිත ${md}`, `${mAll} சேமிப்பு · ${md} உரியவை`) : __t('Wrong answers are saved here', 'වැරදි පිළිතුරු මෙහි සුරැකේ', 'தவறான விடைகள் இங்கு சேமிக்கப்படும்'), md)}
         ${tile('test', __t('10 fresh questions on one chapter', 'එක් පරිච්ඡේදයකින් නව ප්‍රශ්න 10', 'ஒரு அத்தியாயத்தில் 10 புதிய வினாக்கள்'))}
@@ -516,6 +519,7 @@
     if (p[0] === 'notes') return S.notes.page(page, p[1]);
     if (p[0] === 'ask') return S.ask.page(page, p[1]);
     if (p[0] === '3d') return S.three.gallery(page, p[1]);
+    if (p[0] === 'play') return OL.play.hub(page);
     try { localStorage.setItem('ol-subj', p[0]); } catch (e) { /* ignore */ }
     if (p[1] === 'topics') return topics(page);
     if (p[1] === 'l' && S.byId[p[2]]) return lesson(page, S.byId[p[2]], p[3]);
@@ -530,7 +534,8 @@
     if (p[0] === 'sci' && p[1] === 'lab' && S.labs.byId[p[2]]) return S.labs.run(page, S.labs.byId[p[2]]);
     return home(page);
   }
-  const owns = h => new RegExp(`^#(${Object.keys(S.SUB).join('|')}|notes|ask|3d)(\\/|$)`).test(h);
+  const owns = h => new RegExp(`^#(${Object.keys(S.SUB).join('|')}|notes|ask|3d|play)(\\/|$)`).test(h);
   const navList = () => NAVK.map(href);
+  S.show3d = (h, k) => OL.play ? OL.play.three(h, k) : S.three.mount(h, k);
   Object.assign(S, { route, owns, tabbar, side, toast, navList, clean, dot, areaChip, hub, run, allQs, cardQs, calcQs, subjInfo, chosen });
 })();

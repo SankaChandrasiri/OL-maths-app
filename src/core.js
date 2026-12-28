@@ -214,7 +214,7 @@ class Player {
   get n() { return this.caps.length - 1; }
   render() {
     let out = '';
-    try { out = this.def.draw(this.t, this.p); } catch (e) { out = S.text(320, 200, 'Drawing error: ' + e.message, { fill: C.coral }); console.error(e); }
+    try { const b = Math.floor(this.t), k = this.t - b; out = this.def.draw(b + k * k * (3 - 2 * k), this.p); /* each step starts and stops gently */ } catch (e) { out = S.text(320, 200, 'Drawing error: ' + e.message, { fill: C.coral }); console.error(e); }
     this.svg.innerHTML = out;
     const caps = this.caps;
     const i = Math.min(caps.length - 1, Math.ceil(this.t - 1e-6));

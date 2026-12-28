@@ -192,7 +192,7 @@
     const stop = dotsG.length ? loop((dt, t) => dotsG.forEach(g => { if (g.style.opacity === '0') return; const L = g._dot.path.getTotalLength(); const k = ((t / g._dot.T) % 1); const pt = g._dot.path.getPointAtLength(k * L); g._dot.c.setAttribute('cx', pt.x); g._dot.c.setAttribute('cy', pt.y); })) : null;
     return {
       n: p.n,
-      go(i) { groups.forEach(g => { const s = +g.dataset.s; g.style.opacity = s <= i ? 1 : 0; g.classList.toggle('hl', s === i && i > 0 && !p.noGlow); g.classList.toggle('dim', !!p.dim && s < i); }); },
+      go(i, now) { groups.forEach(g => { const s = +g.dataset.s; g.style.opacity = s <= i ? 1 : 0; g.classList.toggle('hl', s === i && i > 0 && !p.noGlow); g.classList.toggle('pop', s === i && i > 0 && !g._dot && !now); g.classList.toggle('dim', !!p.dim && s < i); }); },
       destroy() { if (stop) stop(); }
     };
   };
