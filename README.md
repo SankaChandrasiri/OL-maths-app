@@ -46,6 +46,14 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 4.8
+
+- **Human body models** are now the detailed ones from EduLab Quest: heart, lungs, digestive system, urinary system, nephron, eye and neuron, and the flower too. Names, arrows and Play mode point to the new parts.
+- **Molecules:** every atom has its symbol on the ball and its own name tag (hydrogen 1, hydrogen 2, oxygen …). Bonds show as single, double or triple. The salt lattice and DNA also carry symbols.
+- **New look, the same family as EduLab Quest:** sky and peach background, rounded type (Gabarito), white cards and chunky buttons. It is the new default colour; other colours are still in Settings.
+- **Login:** the welcome logo is drawn in, the first profile needs only a name (the rest is under "More details"), and "Study without a profile" is possible. On a computer the topic islands sit beside the login card.
+- **Home:** topic islands show finished lessons for each area of Maths and Science. Tap an island for its chapters; the boat waits at the next lesson.
+
 ## Version 4.7: play every animation and 3D model
 
 - **Watch | Play** on every Science and Maths animation and every 3D model. Play is 3 to 5 short rounds: hit the target, find the number, name it, find it, follow the route, put in order, what happens next. First try 1 point, with a hint or second try half. No timers, no lives; stars never change a quiz mark.

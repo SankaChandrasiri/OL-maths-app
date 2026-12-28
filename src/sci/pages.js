@@ -181,7 +181,7 @@
   const ALL = () => ['maths'].concat(Object.keys(S.SUB));
   function chosen() { try { const v = JSON.parse(OL.get(chosenKey, 'null')); return Array.isArray(v) && v.length ? v.filter(k => ALL().includes(k)) : null; } catch (e) { return null; } }
   function subjInfo(k, mi) {
-    if (k === 'maths') return Object.assign({ k, t: __t('Maths', 'ගණිතය', 'கணிதம்'), ic: '📐', col: '#0F5E6B', home: '#home' }, mi || {});
+    if (k === 'maths') return Object.assign({ k, t: __t('Maths', 'ගණිතය', 'கணிதம்'), ic: '📐', col: '#2F67CF', home: '#home' }, mi || {});
     const P = S.P(), secs = S.secsOf(G(), k), done = secs.filter(s => P.done[s.id]).length;
     const last = Object.entries(P.viewed).sort((a, b) => b[1] - a[1]).map(e => S.byId[e[0]]).find(s => s && s.u.subj === k && String(s.u.g) === G());
     const due = S.cueDue(k).filter(c => String(c.s.u.g) === G()).length + S.dueMistakes(k).length;
@@ -224,12 +224,15 @@
     const cont = nextSec(), weak = S.weak(G(), 3);
     const areas = SB().areas.map(a => { const ss = secs.filter(s => s.u.area === a); return { a, d: ss.filter(s => P.done[s.id]).length, n: ss.length }; }).filter(x => x.n);
     page.innerHTML = `<div class="hello"><div><h1>${esc(__t(`Grade ${G()} ${NM()}`, `${G()} ශ්‍රේණිය ${NM()}`, `தரம் ${G()} ${NM()}`))}</h1><p>${esc(__t(`${done} of ${secs.length} lessons complete`, `පාඩම් ${secs.length} න් ${done} ක් සම්පූර්ණයි`, `${secs.length} பாடங்களில் ${done} முடிந்தன`))}</p></div></div>
-      ${cont ? `<section class="hero sci-hero sj-${R()}"><div style="position:relative;z-index:1"><small>${esc(P.viewed[cont.id] ? __t('CONTINUE', 'දිගටම කරන්න', 'தொடர்க') : __t('START HERE', 'මෙතැනින් අරඹන්න', 'இங்கே தொடங்குக'))} · ${esc(T(cont.u.t))}</small>
-        <h2>${cont.code} ${esc(T(cont.t))}</h2>${areaChip(cont.u.area)}</div><a class="btn amber" href="#${R()}/l/${cont.id}">${esc(P.viewed[cont.id] ? __t('Continue', 'දිගටම කරන්න', 'தொடர்க') : __t('Start', 'අරඹන්න', 'தொடங்கு'))} →</a></section>` : ''}
+      ${cont && R() === 'sci' ? '<section id="lagoon"></section>' : ''}
       ${todayPlan(cont)}
       <section class="card mt"><div class="h3">${esc(__t('Your progress by area', 'ක්ෂේත්‍රය අනුව ප්‍රගතිය', 'துறைவாரியாக முன்னேற்றம்'))}</div>
         ${areas.map(x => `<div class="arow">${areaChip(x.a)}<div class="bar"><i style="width:${x.n ? x.d / x.n * 100 : 0}%"></i></div><b>${x.d}/${x.n}</b></div>`).join('')}</section>
       ${weak.length ? `<section class="card mt"><div class="h3">${esc(__t('Study these again', 'මේවා නැවත පාඩම් කරන්න', 'இவற்றை மீண்டும் படிக்கவும்'))}</div><div class="wlist">${weak.map(s => `<a href="#${R()}/l/${s.id}">${dot(s.id)}<span>${s.code} ${esc(T(s.t))}</span><small>${esc(T(s.u.t))}</small></a>`).join('')}</div></section>` : ''}`;
+    if ($('#lagoon')) OL.lagoon.mount($('#lagoon'), {
+      areas: OL.lagoon.order.sci.map(k => ({ k, units: S.ofGrade(G()).filter(u => u.area === k).map(u => ({ n: u.n, t: T(u.t), done: u.s.filter(x => P.done[x.id]).length, total: u.s.length, href: `#sci/l/${(u.s.find(x => !P.done[x.id]) || u.s[0]).id}` })) })),
+      next: { k: cont.u.area, href: `#sci/l/${cont.id}`, t: `${cont.code} ${esc(T(cont.t))}`, small: P.viewed[cont.id] ? __t('Continue', 'දිගටම කරන්න', 'தொடர்க') : __t('Your next lesson', 'ඔබේ ඊළඟ පාඩම', 'உங்கள் அடுத்த பாடம்'), cta: P.viewed[cont.id] ? __t('Continue', 'දිගටම කරන්න', 'தொடர்க') : __t('Start', 'අරඹන්න', 'தொடங்கு') }
+    });
     document.title = `${NM()} – EduLab OL`;
   }
   function todayPlan(cont) {

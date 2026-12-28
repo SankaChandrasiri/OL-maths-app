@@ -84,7 +84,7 @@
   const MOL = {
     H2O: [['O', 0, 0, 0], ['H', 0.76, 0.58, 0], ['H', -0.76, 0.58, 0]], CO2: [['C', 0, 0, 0], ['O', 1.16, 0, 0], ['O', -1.16, 0, 0]],
     CH4: [['C', 0, 0, 0], ['H', 0.63, 0.63, 0.63], ['H', -0.63, -0.63, 0.63], ['H', -0.63, 0.63, -0.63], ['H', 0.63, -0.63, -0.63]],
-    NH3: [['N', 0, 0, 0], ['H', 0.94, -0.33, 0], ['H', -0.47, -0.33, 0.81], ['H', -0.47, -0.33, -0.81]],
+    NH3: [['N', 0, 0, 0], ['H', 0.8, -0.33, -0.5], ['H', -0.83, -0.33, -0.44], ['H', 0.03, -0.33, 0.94]],
     C2H4: [['C', 0.67, 0, 0], ['C', -0.67, 0, 0], ['H', 1.23, 0.92, 0], ['H', 1.23, -0.92, 0], ['H', -1.23, 0.92, 0], ['H', -1.23, -0.92, 0]],
     C2H6: [['C', 0.77, 0, 0], ['C', -0.77, 0, 0], ['H', 1.15, 1.0, 0], ['H', 1.15, -0.5, 0.87], ['H', 1.15, -0.5, -0.87], ['H', -1.15, -1.0, 0], ['H', -1.15, 0.5, 0.87], ['H', -1.15, 0.5, -0.87]],
     C3H8: [['C', 0, 0.4, 0], ['C', 1.27, -0.4, 0], ['C', -1.27, -0.4, 0], ['H', 0, 1.05, 0.88], ['H', 0, 1.05, -0.88], ['H', 2.15, 0.25, 0], ['H', 1.3, -1.05, 0.88], ['H', 1.3, -1.05, -0.88], ['H', -2.15, 0.25, 0], ['H', -1.3, -1.05, 0.88], ['H', -1.3, -1.05, -0.88]],
@@ -271,7 +271,7 @@
     cam.position.set(...(m.view ? m.view.map(x => x * 10) : [7, 6, 9]));
     const controls = new TH.OrbitControls(cam, canvas); controls.enableDamping = true; controls.autoRotate = false; controls.autoRotateSpeed = 1.2;   /* the model stays still until the student turns it */
     /* realistic look: filmic tone mapping, studio reflections, a key light with soft shadows and a rim light */
-    renderer.toneMapping = TH.ACESFilmicToneMapping; renderer.toneMappingExposure = m.view ? 0.66 : 0.95;
+    renderer.toneMapping = TH.ACESFilmicToneMapping; renderer.toneMappingExposure = m.glow || (m.view ? 0.66 : 0.95);
     if (TH.SRGBColorSpace) renderer.outputColorSpace = TH.SRGBColorSpace;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = TH.PCFSoftShadowMap;
     try { const pm = new TH.PMREMGenerator(renderer); scene.environment = pm.fromScene(new TH.RoomEnvironment(), 0.04).texture; pm.dispose(); } catch (e) { /* no reflections */ }
@@ -324,7 +324,8 @@
       tube(pts, r, c, op = 1) { const cv = new TH.CatmullRomCurve3(pts.map(p => new TH.Vector3(...p))); const m = add(new TH.Mesh(new TH.TubeGeometry(cv, Math.max(48, pts.length * 16), r, 20, false), new TH.MeshStandardMaterial({ color: c, roughness: 0.5, transparent: op < 1, opacity: op }))); m._cv = cv; return m; },
       mover(pts, c, r = 0.12, sp = 0.15, n = 1) { const cv = new TH.CatmullRomCurve3(pts.map(p => new TH.Vector3(...p))); for (let j = 0; j < n; j++) { const m = ctx.ball(c, r, [0, 0, 0]); anims.push(t => { m.position.copy(cv.getPointAt(((t * sp + j / n) % 1 + 1) % 1)); }); } },
       pulse(m, amp = 0.08, sp = 6) { const s0 = m.scale.clone(); anims.push(t => { const k = 1 + amp * Math.max(0, Math.sin(t * sp)); m.scale.set(s0.x * k, s0.y * k, s0.z * k); }); },
-      label(p, txt) { const el = document.createElement('span'); el.className = 't3-lab'; el.textContent = T(txt); labelsEl.appendChild(el); stage.classList.add('haslab'); el.title = __t('Tap to hide this name', 'මෙම නම සැඟවීමට තට්ටු කරන්න', 'இந்தப் பெயரை மறைக்கத் தட்டவும்'); const ln = document.createElementNS('http://www.w3.org/2000/svg', 'g'); ln.setAttribute('class', 't3-ptr'); ln.innerHTML = '<line marker-end="url(#t3ah)"/><circle r="5" class="t3-ring"/><circle r="2.6" class="t3-dot"/>'; lines.appendChild(ln); labels.push({ p: new TH.Vector3(...p), el, ln, txt: T(txt) }); },
+      label(p, txt, r = 0) { const el = document.createElement('span'); el.className = 't3-lab'; el.textContent = T(txt); labelsEl.appendChild(el); stage.classList.add('haslab'); el.title = __t('Tap to hide this name', 'මෙම නම සැඟවීමට තට්ටු කරන්න', 'இந்தப் பெயரை மறைக்கத் தட்டவும்'); const ln = document.createElementNS('http://www.w3.org/2000/svg', 'g'); ln.setAttribute('class', 't3-ptr'); ln.innerHTML = '<line marker-end="url(#t3ah)"/><circle r="5" class="t3-ring"/><circle r="2.6" class="t3-dot"/>'; lines.appendChild(ln); labels.push({ p: new TH.Vector3(...p), el, ln, txt: T(txt), r }); },
+      turn(z) { root.rotation.z = z; root.updateMatrixWorld(true); },
       cell(plant) {
         const blob = (r, c, p, sx = 1, sy = 1, sz = 1, op = 0.35) => { const m = add(new TH.Mesh(new TH.SphereGeometry(r, 64, 40), new TH.MeshStandardMaterial({ color: c, transparent: true, opacity: op, roughness: 0.6 }))); m.position.set(...p); m.scale.set(sx, sy, sz); return m; };
         if (plant) { const w = add(new TH.Mesh(new TH.BoxGeometry(6, 4, 4), new TH.MeshStandardMaterial({ color: 0x7cb342, transparent: true, opacity: 0.18 }))); edges(new TH.BoxGeometry(6, 4, 4), w); ctx.label([3, 2, 2], tri('cell wall (cellulose)', 'සෛල බිත්තිය (සෙලියුලෝස්)', 'கலச்சுவர் (செலுலோசு)')); blob(1.4, 0x81d4fa, [0.6, 0, 0], 1.4, 1, 1, 0.45); ctx.label([0.6, 1.3, 0], tri('large central vacuole', 'විශාල මධ්‍ය රික්තකය', 'பெரிய மையப் புன்வெற்றிடம்'));
@@ -336,6 +337,13 @@
         ctx.label([-1.75, -1.4, plant ? -1.2 : 1.1], tri('mitochondria: respiration', 'මයිටොකොන්ඩ්‍රියා: ශ්වසනය', 'இழைமணிகள்: சுவாசம்'));
         for (let k = 0; k < 40; k++) ctx.ball('#5d4037', 0.05, ctx.rndBall(plant ? 1.8 : 2.4).map((v, j) => v * (j === 0 ? 1.3 : 0.9)));
         ctx.label(plant ? [1.6, -1.6, 1] : [1.8, -1.2, -0.8], tri('ribosomes and cytoplasm', 'රයිබොසෝම සහ සෛලප්ලාස්මය', 'இரைபோசோம்களும் குழியவுருவும்'));
+      },
+      /* the chemical symbol printed on an atom or ion; it always faces the student */
+      sym(p, r, txt, dark) {
+        const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = cv.height = 128; g.font = `800 ${txt.length > 2 ? 48 : txt.length > 1 ? 62 : 82}px Jakarta, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = dark ? '#13203F' : '#fff'; g.fillText(txt, 64, 68);
+        const t = new TH.CanvasTexture(cv); if (TH.SRGBColorSpace) t.colorSpace = TH.SRGBColorSpace; const s = new TH.Sprite(new TH.SpriteMaterial({ map: t, depthTest: false, transparent: true, toneMapped: false })), at = new TH.Vector3(...p), d = new TH.Vector3(); s.scale.setScalar(r * 1.7); s.renderOrder = 9; root.add(s);
+        /* sit on the near side of the ball, and fade when another atom is in front */
+        const ray = new TH.Raycaster(); let n = 0; anims.push(() => { d.copy(cam.position).sub(at).normalize(); s.position.copy(at).addScaledVector(d, r * 1.02); if (n++ % 12) return; const far = cam.position.distanceTo(at) - r * 1.1; ray.set(cam.position, d.clone().negate()); ray.far = Math.max(0.1, far); s.visible = !ray.intersectObjects(root.children.filter(o => o.isMesh && o.userData.atom), false).length; }); return s;
       },
       param(defs, draw, opt2 = {}) {
         const v = {}; defs.forEach(d => v[d[0]] = d[4]);
@@ -426,7 +434,7 @@
         const p = l.p.clone().applyMatrix4(root.matrixWorld).project(cam), ax = (p.x + 1) / 2 * w, ay = (1 - p.y) / 2 * h;
         if (!l.bw) { l.bw = l.el.offsetWidth || 80; l.bh = l.el.offsetHeight || 20; }
         let dx = ax - cx, dy = ay - cy, d = Math.hypot(dx, dy); if (d < 1) { dx = 1; dy = -0.4; d = Math.hypot(dx, dy); }
-        const off = ptrOn ? 46 : 0, x = ax + dx / d * off, y = ay + dy / d * off;
+        const off = ptrOn ? (l.r ? 40 : 46) : 0, x = ax + dx / d * off, y = ay + dy / d * off;
         return { l, ax, ay, vis: p.z < 1, right: dx >= 0, x: ptrOn ? (dx >= 0 ? x : x - l.bw) : ax + 6, y: y - l.bh / 2 };
       });
       /* names push each other apart (and keep off the Hide names button), then stay inside the picture */
@@ -449,7 +457,10 @@
         const hide = !o.vis || !ptrOn || o.l.el.classList.contains('off'); o.l.ln.style.display = hide ? 'none' : '';
         if (hide) return;
         const ex = Math.max(o.x, Math.min(o.x + o.l.bw, o.ax)), ey = Math.max(o.y, Math.min(o.y + o.l.bh, o.ay)), [ln, ring, dot] = o.l.ln.children;
-        ln.setAttribute('x1', ex); ln.setAttribute('y1', ey); ln.setAttribute('x2', o.ax); ln.setAttribute('y2', o.ay);
+        /* on an atom the arrow stops at the edge of the ball, so its symbol stays readable */
+        let tx = o.ax, ty = o.ay; if (o.l.r) { const q = o.l.p.clone().applyMatrix4(root.matrixWorld), k = h / (2 * Math.tan(cam.fov * PI / 360) * cam.position.distanceTo(q)), dx = ex - o.ax, dy = ey - o.ay, d = Math.hypot(dx, dy) || 1, R = Math.min(d, o.l.r * k + 1); tx += dx / d * R; ty += dy / d * R; }
+        ring.style.display = dot.style.display = o.l.r ? 'none' : '';
+        ln.setAttribute('x1', ex); ln.setAttribute('y1', ey); ln.setAttribute('x2', tx); ln.setAttribute('y2', ty);
         ring.setAttribute('cx', o.ax); ring.setAttribute('cy', o.ay); dot.setAttribute('cx', o.ax); dot.setAttribute('cy', o.ay);
       });
     }
@@ -508,5 +519,5 @@
     document.title = `${__t('3D models', '3D ආකෘති', '3D மாதிரிகள்')} – EduLab OL`;
   }
 
-  S.three = { mount, gallery, stopAll, mathsModel, M };
+  S.three = { mount, gallery, stopAll, mathsModel, M, mol: { MOL, DOUBLE, TRIPLE } };
 })();

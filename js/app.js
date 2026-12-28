@@ -58,14 +58,14 @@
     const sj = SUBJ(), si = OL.sci && sj !== 'maths' ? OL.sci.SUB[sj] : null, sname = si ? OL.sci.T(si.t) : __t('Maths', 'ගණිතය', 'கணிதம்');
     $('#brandS').textContent = sname + ' · ' + __t(`Grade ${GN}`, `${GN} ශ්‍රේණිය`, `தரம் ${GN}`);
     $('#sbIc').textContent = si ? si.ic : '📐'; $('#sbT').textContent = sname;
-    const sb = $('#subjBtn'); sb.style.setProperty('--sc', si ? si.col : '#0F5E6B'); sb.setAttribute('aria-label', __t('Change subject', 'විෂය වෙනස් කරන්න', 'பாடத்தை மாற்றுக') + ': ' + sname); sb.classList.toggle('cur', location.hash === '#subjects');
+    const sb = $('#subjBtn'); sb.style.setProperty('--sc', si ? si.col : '#2F67CF'); sb.setAttribute('aria-label', __t('Change subject', 'විෂය වෙනස් කරන්න', 'பாடத்தை மாற்றுக') + ': ' + sname); sb.classList.toggle('cur', location.hash === '#subjects');
     /* two subjects: a Maths | Science switch takes the place of the button that opens the subjects page */
     const two = OL.APP === 'ms' && !!OL.sci, ss = $('#ssel'); ss.hidden = !two; sb.hidden = OL.APP === 'maths' || two;
     if (two) {
       ss.setAttribute('aria-label', __t('Subject', 'විෂය', 'பாடம்'));
       ss.querySelectorAll('button').forEach(b => {
         const k = b.dataset.sj, sub = OL.sci.SUB[k], on = k === sj && location.hash !== '#subjects', nm = sub ? OL.sci.T(sub.t) : __t('Maths', 'ගණිතය', 'கணிதம்');
-        b.querySelector('.sbt').textContent = nm; b.title = nm; b.style.setProperty('--sc', sub ? sub.col : '#0F5E6B');
+        b.querySelector('.sbt').textContent = nm; b.title = nm; b.style.setProperty('--sc', sub ? sub.col : '#2F67CF');
         b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = () => switchSubj(k);
       });
     }
@@ -166,10 +166,7 @@
       ${tItem(mixed, '#review/daily', __t('3. Mix it up', '3. මිශ්‍ර කරන්න', '3. கலந்து பயிற்சி'), __t('Questions from different sections, like in the exam', 'විභාගයේ මෙන් විවිධ කොටස්වලින් ප්‍රශ්න', 'தேர்வில் போல வெவ்வேறு பகுதிகளிலிருந்து வினாக்கள்'))}
     </section>`;
     let html = installBanner() + termStrip() + `<div class="hello"><div><h1>${greet}${first ? ', ' + esc(first) : ''}!</h1><p>${__t(`Grade ${GN} Mathematics · ${st.done} of ${LIST.length} sections complete`, `${GN} ශ්‍රේණිය ගණිතය · කොටස් ${LIST.length} න් ${st.done} ක් සම්පූර්ණයි`, `தரம் ${GN} கணிதம் · ${LIST.length} பகுதிகளில் ${st.done} நிறைவு`)}</p></div>${weekStrip()}</div>
-      <section class="hero"><div style="position:relative;z-index:1"><small>${p.best[cont.id] !== undefined || p.viewed[cont.id] ? __t('CONTINUE', 'දිගටම කරන්න', "தொடர்க") : __t('START HERE', 'මෙතැනින් අරඹන්න', "இங்கே தொடங்குக")} · ${__t('UNIT', 'පාඩම', "பாடம்")} ${cont.u.n}</small>
-        <h2>${cont.code} ${esc(cont.s.t)}</h2><div class="row" style="gap:10px;font-size:13px;color:#CDE6EA">${mdot(cont.id)}<span>${OL.MNAME()[OL.mastery(cont.id)]}</span><span>·</span><span>${__t(`Unit ${uDone}/${cont.u.subs.length} done`, `පාඩම ${uDone}/${cont.u.subs.length} නිමයි`, `பாடம் ${uDone}/${cont.u.subs.length} நிறைவு`)}</span></div>
-        <div class="bar" style="margin-top:10px"><i style="width:${(uDone / cont.u.subs.length) * 100}%"></i></div></div>
-        <a class="btn amber" href="#${cont.id}">${p.best[cont.id] !== undefined || p.viewed[cont.id] ? __t('Continue', 'දිගටම කරන්න', "தொடர்க") : __t('Start', 'අරඹන්න', "தொடங்குக")} →</a></section>
+      <section id="lagoon"></section>
       ${todayHTML}
       <section class="card mt"><div class="row sb"><div class="goal"><div class="gring" style="--p:${Math.min(100, (st.todaySecs / goal) * 100)}"><b>${Math.min(st.todaySecs, goal)}/${goal}</b></div>
         <div><div class="h3">${__t('Today', 'අද', "இன்று")}</div><b>${st.todaySecs >= goal ? __t('Daily goal reached. Well done!', 'දෛනික ඉලක්කය සපුරා ඇත. ඉතා හොඳයි!', "நாளாந்த இலக்கை அடைந்துவிட்டீர்கள். சிறப்பு!") : __t(`Practise ${goal} section${goal > 1 ? 's' : ''} today`, `අද කොටස් ${goal} ක් පුහුණු වන්න`, `இன்று ${goal} பகுதி(கள்) பயிற்சி செய்க`)}</b>
@@ -182,6 +179,11 @@
         <div class="stat"><b>${OL.dueCards().length}</b><small>${__t('cards to review', 'පුනරීක්ෂණයට කාඩ්පත්', "மீட்ட வேண்டிய அட்டைகள்")}</small></div></div>
 `;
     page.innerHTML = html + tnote();
+    const AR = OL.lagoon.UNIT[GN], begun = p.best[cont.id] !== undefined || p.viewed[cont.id];
+    OL.lagoon.mount($('#lagoon'), {
+      areas: OL.lagoon.order.maths.map(k => ({ k, units: UG.filter(u => AR[u.n - 1] === k).map(u => { const ids = u.subs.map((x, i) => `u${u.n}-${i + 1}`), nx = ids.find(x => !OL.isDone(x)) || ids[0]; return { n: u.n, t: strip(u.t), done: ids.filter(x => OL.isDone(x)).length, total: ids.length, href: '#' + nx }; }) })),
+      next: { k: AR[cont.u.n - 1], href: '#' + cont.id, t: `${cont.code} ${esc(strip(cont.s.t))}`, small: `${begun ? __t('Continue', 'දිගටම කරන්න', "தொடர்க") : __t('Your next lesson', 'ඔබේ ඊළඟ පාඩම', 'உங்கள் அடுத்த பாடம்')} · ${__t('Unit', 'පාඩම', "பாடம்")} ${cont.u.n}`, sub: `<div class="row lg-sub">${mdot(cont.id)}<span>${OL.MNAME()[OL.mastery(cont.id)]} · ${__t(`Unit ${uDone}/${cont.u.subs.length} done`, `පාඩම ${uDone}/${cont.u.subs.length} නිමයි`, `பாடம் ${uDone}/${cont.u.subs.length} நிறைவு`)}</span></div>`, cta: begun ? __t('Continue', 'දිගටම කරන්න', "தொடர்க") : __t('Start', 'අරඹන්න', "தொடங்குக") }
+    });
     wireTermStrip();
     document.title = __t(`Grade ${GN} Mathematics – EduLab OL`, `${GN} ශ්‍රේණිය ගණිතය – EduLab OL`);
     wireAI(); wireInstall();
@@ -1494,18 +1496,18 @@
   }
 
   /* ---------------- settings ---------------- */
-  const ACCENTS = { teal: '#1F6F78', blue: '#2F5FA7', green: '#2E7D4F', purple: '#6A4CA8', rose: '#A8456A', brown: '#8A5A1E' };
+  const ACCENTS = { sky: '#2F67CF', teal: '#1F6F78', blue: '#2F5FA7', green: '#2E7D4F', purple: '#6A4CA8', rose: '#A8456A', brown: '#8A5A1E' };
   function applyLook() {
     const de = document.documentElement, th = OL.get('ol-theme', 'system');
     const dark = th === 'dark' || (th === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     de.dataset.theme = th === 'sepia' ? 'sepia' : dark ? 'dark' : 'light';
-    de.dataset.accent = OL.get('ol-accent', 'teal');
+    de.dataset.accent = OL.get('ol-accent', 'sky');
     de.dataset.size = OL.get('ol-size', 'm');
     const m = document.querySelector('meta[name=theme-color]:not([media])') || document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'theme-color' }));
-    m.content = getComputedStyle(de).getPropertyValue(de.dataset.theme === 'light' ? '--brand' : '--bg').trim() || '#1F6F78';
+    m.content = getComputedStyle(de).getPropertyValue(de.dataset.theme === 'light' ? (de.dataset.accent === 'sky' ? '--sky' : '--brand') : '--bg').trim() || '#1F6F78';
   }
   function settings() {
-    const th = OL.get('ol-theme', 'system'), mo = OL.get('ol-motion', 'auto'), goal = OL.get('ol-goal', '1'), ac = OL.get('ol-accent', 'teal'), sz = OL.get('ol-size', 'm');
+    const th = OL.get('ol-theme', 'system'), mo = OL.get('ol-motion', 'auto'), goal = OL.get('ol-goal', '1'), ac = OL.get('ol-accent', 'sky'), sz = OL.get('ol-size', 'm');
     const seg = (name, cur, opts) => `<div class="seg" data-set="${name}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${v === cur ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     const canI = OL.pwa && OL.pwa.canInstall();
     const THEMES = [['system', __t('Auto', 'ස්වයං', "தானியங்கி"), 'linear-gradient(90deg,#FCFCFB 50%,#1A222D 50%)'], ['light', __t('Soft light', 'මෘදු ආලෝක', "மென் ஒளி"), '#FCFCFB'], ['sepia', __t('Eye comfort', 'ඇස් සුවය', "கண் இதம்"), '#FBF6EC'], ['dark', __t('Dark', 'අඳුරු', "இருள்"), '#1A222D']];

@@ -4,7 +4,7 @@
   var th = g('ol-theme') || 'system', de = document.documentElement;
   var dark = th === 'dark' || (th === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   de.dataset.theme = th === 'sepia' ? 'sepia' : dark ? 'dark' : 'light';
-  de.dataset.accent = g('ol-accent') || 'teal';
+  de.dataset.accent = g('ol-accent') || 'sky';
   de.dataset.size = g('ol-size') || 'm';
   var mo = g('ol-motion');
   if (mo === 'calm') document.documentElement.classList.add('calm');

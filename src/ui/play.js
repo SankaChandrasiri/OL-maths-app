@@ -258,7 +258,7 @@
     const M = S.missions, key = api.key, out = [], L = api.labels, names = L.map(l => short(l.txt)), esc1 = k => esc(names[k]);
     const own = M.three[key]; if (own) out.push(...own(api, { LAB, choices, mix, pick, rnd, T, esc }));
     else if (api.kind === 'maths') out.push(...M.solid(api, { LAB, mix, pick, rnd, T, esc }));
-    if (L.length < 4) return out.slice(0, 5);
+    if (L.length < 4 || key === 'molecule') return out.slice(0, 5);
     const ids = mix(names.map((_, k) => k).filter(k => names.filter(n => n === names[k]).length === 1));
     const find = k => ({
       label: LAB.find, q: `<b>${esc(__t(`Tap the number that points to the ${names[k]}.`, `${names[k]} පෙන්වන අංකය තට්ටු කරන්න.`, `${names[k]} ஐக் காட்டும் எண்ணைத் தட்டவும்.`))}</b>`, why: esc(L[k].txt), hint: esc(__t('Turn the model to look from another side.', 'වෙනත් පැත්තකින් බැලීමට ආකෘතිය කරකවන්න.', 'வேறு பக்கத்திலிருந்து பார்க்க மாதிரியைத் திருப்புங்கள்.')),

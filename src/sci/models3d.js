@@ -36,7 +36,7 @@
 
   /* new shape, same names and text: the first edition is replayed with its drawing switched off */
   function redo(key, view, pos, build, zoom) {
-    const old = M[key].build; M[key].view = view; if (zoom) M[key].zoom = zoom;
+    const old = M[key].build; M[key].text = old; M[key].view = view; if (zoom) M[key].zoom = zoom;
     M[key].build = c => {
       let k = 0; const TH = c.TH, dummy = () => new TH.Mesh(); build(c, kit(c));
       return old({ TH, add: m => m, anim() {}, blob: dummy, ball: dummy, tube: dummy, rod: dummy, line: dummy, ring: dummy, mover: dummy, pulse() {}, rndBall: c.rndBall, label: (p, t) => c.label(pos[k++] || p, t) });
@@ -188,7 +188,7 @@
     const n = 17, H = 8.2, R = 1.25, g = 2.35, turn = 1.65 * 2 * PI, at = (t, ph) => [R * Math.cos(t * turn + ph), (t - 0.5) * H, R * Math.sin(t * turn + ph)];
     [0, g].forEach((ph, k) => K.duct(Array.from({ length: 60 }, (_, i) => at(i / 59, ph)), 0.17, k ? 0xf2a33a : 0x3f7fd0, { n: 220, cap: 0.01 }));
     const col = { A: 0xe5484d, T: 0xf6c945, G: 0x2fa36b, C: 0x7e57c2 }, seq = 'ATGCCATGATCGGATCA', pr = { A: 'T', T: 'A', G: 'C', C: 'G' };
-    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, a = at(t, 0), b = at(t, g), m = a.map((x, k) => (x + b[k]) / 2), s = seq[i]; [[a, s], [b, pr[s]]].forEach(([p, q]) => { K.duct([p, p.map((x, k) => x + (m[k] - x) * 0.94)], 0.13, col[q], { n: 3, k: 12 }); K.egg(0.24, p, [1, 1, 1], p === a ? 0x3f7fd0 : 0xf2a33a, { nu: 18, nv: 12 }); }); }
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, a = at(t, 0), b = at(t, g), m = a.map((x, k) => (x + b[k]) / 2), s = seq[i]; [[a, s], [b, pr[s]]].forEach(([p, q]) => { K.duct([p, p.map((x, k) => x + (m[k] - x) * 0.94)], 0.13, col[q], { n: 3, k: 12 }); c.sym(p.map((x, k) => x + (m[k] - x) * 0.6), 0.2, q, q === 'T'); K.egg(0.24, p, [1, 1, 1], p === a ? 0x3f7fd0 : 0xf2a33a, { nu: 18, nv: 12 }); }); }
   }, 0.9);
 
   /* ---------- coil: copper wire, iron-free core space and a smooth field ---------- */
@@ -203,7 +203,7 @@
 
   /* ---------- salt crystal and atom ---------- */
   redo('nacl', [0.75, 0.5, 1], [[1.7, 1.7, 1.7], [1.7, 0, 1.7]], (c, K) => {
-    const s = 1.7, na = new K.TH.SphereGeometry(0.5, 28, 20), cl = new K.TH.SphereGeometry(0.86, 32, 24); for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) { const o = (x + y + z + 3) % 2 === 0; K.put(o ? na : cl, o ? 0x9b4fd6 : 0x58b947, { at: [x * s, y * s, z * s], coat: 0.9, rough: 0.25 }); [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach(d => { if (x + d[0] < 2 && y + d[1] < 2 && z + d[2] < 2) K.duct([[x * s, y * s, z * s], [(x + d[0]) * s, (y + d[1]) * s, (z + d[2]) * s]], 0.05, 0x8a97a3, { n: 2, k: 8 }); }); }
+    const s = 1.7, na = new K.TH.SphereGeometry(0.5, 28, 20), cl = new K.TH.SphereGeometry(0.86, 32, 24); for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) { const o = (x + y + z + 3) % 2 === 0; K.put(o ? na : cl, o ? 0x9b4fd6 : 0x58b947, { at: [x * s, y * s, z * s], coat: 0.9, rough: 0.25 }).userData.atom = 1; c.sym([x * s, y * s, z * s], o ? 0.5 : 0.86, o ? 'Na⁺' : 'Cl⁻'); [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach(d => { if (x + d[0] < 2 && y + d[1] < 2 && z + d[2] < 2) K.duct([[x * s, y * s, z * s], [(x + d[0]) * s, (y + d[1]) * s, (z + d[2]) * s]], 0.05, 0x8a97a3, { n: 2, k: 8 }); }); }
   }, 0.92);
   M.atom.view = [0.25, 0.45, 1]; M.atom.zoom = 0.92; M.atom.build = c => c.param([['Z', tri('atomic number', 'පරමාණුක ක්‍රමාංකය', 'அணுவெண்'), 1, 20, 11]], v => {
     c.clear(); const K = kit(c), Z = Math.round(v.Z), sh = S.chem.shells(Z), N = S.chem.MASS[Z - 1] - Z, A = Z + N, r = 0.27, g = new K.TH.SphereGeometry(r, 20, 14), pm = K.mat(RED, { coat: 1 }), nm = K.mat(0x9aa8b4, { coat: 1 });
@@ -212,5 +212,20 @@
     c.label([0, r * Math.cbrt(A), 0], tri('nucleus: protons + neutrons', 'න්‍යෂ්ටිය: ප්‍රෝටෝන + නියුට්‍රෝන', 'கரு: புரோத்தன்கள் + நியூத்திரன்கள்')); c.label([1.9 + (sh.length - 1) * 0.95, 0, 0], tri('electron shell', 'ඉලෙක්ට්‍රෝන කවචය', 'இலத்திரன் கூடு'));
     return { info: `${S.chem.EL[Z - 1]} · ${T(S.chem.NAMES[S.chem.EL[Z - 1]])} · ${sh.join(', ')}` };
   });
-  M.molecule.view = [0.3, 0.3, 1];
+  /* ---------- molecules: a symbol on every atom, and a name tag for every atom ---------- */
+  const AT = { H: [0xf4f6f8, 0.36, 1], C: [0x3b4654, 0.52], O: [0xe23b3b, 0.52], N: [0x2f67cf, 0.52], Cl: [0x3fae49, 0.62] };
+  M.molecule.view = [0.62, 0.42, 1]; M.molecule.zoom = 0.72; M.molecule.build = c => {
+    const { MOL, DOUBLE, TRIPLE } = S.three.mol, big = x => String(x).replace(/(\d)/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
+    return c.pick(Object.keys(MOL).filter(k => MOL[k]), 'H2O', k => {
+      c.clear(); const K = kit(c), s = 1.75, at = MOL[k].map(([e, x, y, z]) => [e, [x * s, y * s, z * s]]), count = {}, seen = {}; at.forEach(([e]) => { count[e] = (count[e] || 0) + 1; });
+      at.forEach(([e, p]) => { const [col, r, dark] = AT[e], m = K.put(new K.TH.SphereGeometry(r, 40, 28), col, { at: p, coat: 1, rough: 0.22 }); m.userData.atom = 1; c.sym(p, r, e, dark); });
+      /* bonds: each half has the colour of its own atom; double and triple bonds are drawn as two and three rods */
+      for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) { const [a, p] = at[i], [b, q] = at[j], d = Math.hypot(...p.map((x, n) => x - q[n])) / s; if (d >= 1.7 || (a === 'H' && b === 'H')) continue;
+        const has = (L, n) => (L[k] || []).some(x => x[0] === i && x[1] === j) ? n : 0, n = has(DOUBLE, 2) || has(TRIPLE, 3) || 1, dir = q.map((x, m) => x - p[m]), side = Math.abs(dir[0]) + Math.abs(dir[1]) < 0.01 ? [1, 0, 0] : [-dir[1], dir[0], 0], l = Math.hypot(...side), mid = p.map((x, m) => (x + q[m]) / 2);
+        for (let w = 0; w < n; w++) { const o = side.map(x => x / l * (w - (n - 1) / 2) * 0.27), sh = v => v.map((x, m) => x + o[m]); K.duct([sh(p), sh(mid)], n > 1 ? 0.075 : 0.11, AT[a][0], { n: 2, k: 14, coat: 0.8 }); K.duct([sh(mid), sh(q)], n > 1 ? 0.075 : 0.11, AT[b][0], { n: 2, k: 14, coat: 0.8 }); } }
+      at.forEach(([e, p]) => { const nm = S.chem.NAMES[e]; seen[e] = (seen[e] || 0) + 1; c.label(p, nm.map(x => count[e] > 1 ? `${x} ${seen[e]}` : x), AT[e][1]); });
+      const parts = Object.keys(count).map(e => `${T(S.chem.NAMES[e])} (${e}) × ${count[e]}`).join(' · ');
+      return { info: `${big(k)} · ${parts}` };
+    });
+  };
 })();

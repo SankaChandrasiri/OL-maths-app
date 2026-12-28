@@ -18,7 +18,7 @@
   };
   /* subjects that use this engine (Maths has its own). pre = first letter of section ids */
   const SUB = {
-    sci: { pre: 's', t: ['Science', 'විද්‍යාව', 'விஞ்ஞானம்'], ic: '🔬', col: '#2E7D4F', areas: ['bio', 'phy', 'chem'], book: ['Chapters follow the order of the Science textbooks.', 'පරිච්ඡේද විද්‍යා පෙළපොත්වල අනුපිළිවෙළ අනුගමනය කරයි.', 'அத்தியாயங்கள் விஞ்ஞானப் பாடநூல்களின் வரிசையைப் பின்பற்றுகின்றன.'] },
+    sci: { pre: 's', t: ['Science', 'විද්‍යාව', 'விஞ்ஞானம்'], ic: '🔬', col: '#D9572B', areas: ['bio', 'phy', 'chem'], book: ['Chapters follow the order of the Science textbooks.', 'පරිච්ඡේද විද්‍යා පෙළපොත්වල අනුපිළිවෙළ අනුගමනය කරයි.', 'அத்தியாயங்கள் விஞ்ஞானப் பாடநூல்களின் வரிசையைப் பின்பற்றுகின்றன.'] },
     hist: { pre: 'h', t: ['History', 'ඉතිහාසය', 'வரலாறு'], ic: '🏛️', col: '#8D5524', areas: ['sl', 'world'], book: ['Chapters follow the order of the History syllabus.', 'පරිච්ඡේද ඉතිහාස විෂය නිර්දේශයේ අනුපිළිවෙළ අනුගමනය කරයි.', 'அத்தியாயங்கள் வரலாற்றுப் பாடத்திட்டத்தின் வரிசையைப் பின்பற்றுகின்றன.'] },
     eng: { pre: 'e', t: ['English', 'ඉංග්‍රීසි', 'ஆங்கிலம்'], ic: '🔤', col: '#2F5FA7', areas: ['gram', 'write', 'read'], book: ['Grammar, writing and reading skills from the English syllabus.', 'ඉංග්‍රීසි විෂය නිර්දේශයේ ව්‍යාකරණ, ලේඛන සහ කියවීමේ කුසලතා.', 'ஆங்கிலப் பாடத்திட்டத்தின் இலக்கண, எழுத்து, வாசிப்புத் திறன்கள்.'] }
   };
