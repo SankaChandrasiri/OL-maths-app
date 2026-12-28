@@ -46,6 +46,14 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 4.7: play every animation and 3D model
+
+- **Watch | Play** on every Science and Maths animation and every 3D model. Play is 3 to 5 short rounds: hit the target, find the number, name it, find it, follow the route, put in order, what happens next. First try 1 point, with a hint or second try half. No timers, no lives; stars never change a quiz mark.
+- **Games** page (`#play`) under Practice, with stars per lesson. Stars are saved in `ol-sci` as `play` and sync with the account.
+- **3D models:** 15 Science models rebuilt (`src/sci/models3d.js`), with cutaway heart, eye, kidney, ovary and cells. Simplified, not to scale.
+- Code: `src/ui/play.js` (runner and general games), `src/sci/missions.js` (targets, routes and model questions; numbers must match the scene formulas).
+- A subject teacher should still check the new Sinhala and Tamil wording.
+
 ## Version 4.6: Maths | Science switch in the header
 
 - One tap in the top bar changes subject and stays on the matching screen (Progress to Progress, Practice to Practice). A lesson opens the other subject's Learn page. Shared screens (Ask, notes, planner, settings, paper bank) stay open.
