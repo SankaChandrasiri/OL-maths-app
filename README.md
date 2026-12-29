@@ -46,6 +46,16 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 5.0
+
+- **Five cue cards for every lesson** (`#set/<lesson>`): Learn, Picture, 3D model, Remember, Try it, for all 327 lessons in three languages. **Today's cards** (`#today`): about 12 a day, due cards first, then weak lessons, then new ones, each with its reason. Files: `src/ui/cardset.js`.
+- **3D Explorer** (`#explore`, `#see/<key>`): 130 models from EduLab Quest. Names with arrows, a sentence for each part, and a find-the-parts game with stars. Every lesson now has a 3D tab; 22 Science lessons ask for a prediction first, then show what happens.
+- `js/quest3d.js` is made by `node tools/quest3d.mjs /path/to/edulab-quest-app`. Run it again when Quest's models change. It loads only when a 3D view opens.
+- **Corrected drawings** (`src/sci/picfix.js`, `src/sci/scenes-phy.js`): blood from the lungs returns to the left side of the heart; one magnesium atom balances two carbon atoms; the voltmeter is connected in parallel; labels are no longer cut off at the edge.
+- **Faster:** `tools/pack-web.js` joins 74 scripts into 3 smaller files. 3D chooses its quality from the phone, stops when it is out of view and rests when nothing moves. The Android release build is minified.
+- **Android:** each GitHub build makes an APK and an AAB on the Releases page, with a higher version number each time, and opens the app on an emulator. The web app is a zip on Releases.
+- **Google Play:** pictures, texts, form answers and an upload guide in `store/play/` (`tools/play-assets.py` makes the pictures).
+
 ## Version 4.8
 
 - **Human body models** are now the detailed ones from EduLab Quest: heart, lungs, digestive system, urinary system, nephron, eye and neuron, and the flower too. Names, arrows and Play mode point to the new parts.

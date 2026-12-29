@@ -433,7 +433,7 @@
   /* ---------- electric circuits ---------- */
   SCENES.circuit = (svg, p, ctx) => {
     const mode = p.mode || 'ohm', g = el('g', {}, svg);
-    const info = text(svg, 200, 20, '', { size: 13, bold: true }), info2 = text(svg, 200, 42, '', { size: 12, color: 'b' });
+    const info = text(svg, 200, 4, '', { size: 13, bold: true }), info2 = text(svg, 200, 22, '', { size: 12, color: 'b' });
     const wire = d => el('path', { d, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
     const resistor = (x, y, lab, vert) => { const r = el('rect', vert ? { x: x - 9, y: y - 24, width: 18, height: 48, rx: 3 } : { x: x - 24, y: y - 9, width: 48, height: 18, rx: 3 }, g); r.setAttribute('fill', 'var(--paper)'); r.setAttribute('stroke', 'var(--ink)'); r.setAttribute('stroke-width', 2.5); text(g, x + (vert ? 22 : 0), y + (vert ? 0 : -18), lab, { size: 11, bold: true }); return r; };
     const meter = (x, y, l) => { el('circle', { cx: x, cy: y, r: 13, fill: 'var(--paper)', stroke: 'var(--ink)', 'stroke-width': 2.5 }, g); text(g, x, y, l, { size: 12, bold: true }); return text(g, x, y + 24, '', { size: 11, color: 'a', bold: true }); };
@@ -457,17 +457,17 @@
       return { n: 2, go() {}, destroy: stop };
     }
     /* Ohm's law: cell, bulb or resistor, ammeter and voltmeter, plus a V–I graph */
-    wire('M64 140 H60 V60 H220 V220 H60 V148'); cell(60, 140); const lamp = mode === 'flow' ? bulb(220, 140) : resistor(220, 140, 'R', true); const am = meter(140, 60, 'A'), vm = meter(140, 220, 'V');
-    if (mode !== 'flow') { el('path', { d: 'M220 100 H250 V180 H220', fill: 'none', stroke: 'var(--muted)', 'stroke-width': 2, 'stroke-dasharray': '4 3' }, g); }
-    flow(['M60 140 V60 H220 V220 H60 Z'], 18);
-    const gx = 270, gy = 220; if (mode === 'ohm') axes(svg, gx, gy, 110, 130, 'I / A', 'V / V');
+    wire('M64 140 H60 V60 H220 V220 H60 V148'); cell(60, 140); const lamp = mode === 'flow' ? bulb(220, 140) : resistor(220, 140, 'R', true); const am = meter(140, 60, 'A'); let vm = null;
+    { el('path', { d: mode === 'flow' ? 'M220 100 H290 V180 H220' : 'M220 100 H262 V180 H220', fill: 'none', stroke: 'var(--muted)', 'stroke-width': 2, 'stroke-dasharray': '4 3' }, g); }
+    vm = meter(mode === 'flow' ? 290 : 262, 140, 'V'); flow(['M60 140 V60 H220 V220 H60 Z'], 18);
+    const gx = 302, gy = 220; if (mode === 'ohm') axes(svg, gx, gy, 90, 130, 'I / A', 'V / V');
     const pl = el('polyline', { fill: 'none', stroke: col('b'), 'stroke-width': 2.5 }, svg), pts = [];
     sliders(ctx, [{ k: 'V', l: tri('voltage', 'වෝල්ටීයතාව', 'வோல்ற்றளவு'), min: 0, max: 12, v: 6, u: 'V', dp: 0 }].concat(mode === 'ohm' ? [{ k: 'R', l: tri('resistance', 'ප්‍රතිරෝධය', 'தடை'), min: 2, max: 20, v: 6, u: 'Ω', dp: 0 }] : []), v => {
       const R = v.R || 6, I = v.V / R; speed = I * 2.5; am.textContent = `${fmt(I, 2)} A`; vm.textContent = `${v.V} V`;
       if (mode === 'flow') { lamp.setAttribute('fill-opacity', Math.min(1, I)); info.textContent = T(tri('Electrons flow from − to + ; conventional current flows from + to −', 'ඉලෙක්ට්‍රෝන − සිට + දක්වා ගලයි; සම්මත ධාරාව + සිට − දක්වා ගලයි', 'இலத்திரன்கள் − இலிருந்து + க்குப் பாய்கின்றன; வழக்கமான ஓட்டம் + இலிருந்து − க்கு')); info2.textContent = `I = ${fmt(I, 2)} A`; return; }
       info.textContent = `V = I R → I = ${v.V} ÷ ${R} = ${fmt(I, 2)} A`; info2.textContent = T(tri('The V–I graph is a straight line through the origin', 'V–I ප්‍රස්තාරය මූල ලක්ෂ්‍යය හරහා යන සරල රේඛාවකි', 'V–I வரைபு உற்பத்தி வழியாகச் செல்லும் நேர்கோடு'));
       pl.setAttribute('points', `${gx},${gy} ${gx + Math.min(110, 12 / R * 30)},${gy - 12 * 10}`.replace(/,(\d+)$/, ',$1'));
-      pl.setAttribute('points', `${gx},${gy} ${gx + Math.min(110, (12 / R) * 50)},${gy - 120}`);
+      pl.setAttribute('points', `${gx},${gy} ${gx + Math.min(88, (12 / R) * 14)},${gy - 120}`);
     });
     return { n: (ctx.caps || []).length || 2, go() {}, destroy: stop };
   };
@@ -555,7 +555,7 @@
     const fns = (p.f || ['x']).map(src => OL.expr(src, ['x', 'k']));
     const lines = fns.map((_, j) => el('polyline', { fill: 'none', stroke: col(['b', 'r', 'g', 'a'][j]), 'stroke-width': 3 }, svg));
     (p.labels || []).forEach((l, j) => text(svg, 360, 40 + j * 18, l, { size: 11, anchor: 'end', color: ['b', 'r', 'g', 'a'][j], bold: true }));
-    const draw = k => lines.forEach((ln, j) => { const pts = []; for (let x = 0; x <= 1.0001; x += 0.02) { const y = fns[j](x, k); pts.push(`${50 + x * 300},${220 - Math.max(0, Math.min(1.05, y)) * 170}`); } ln.setAttribute('points', pts.join(' ')); });
+    const draw = k => lines.forEach((ln, j) => { const pts = []; for (let x = 0; x <= 1.0001; x += 0.02) { const y = fns[j](x, k); if (y > 1.06) break; pts.push(`${50 + x * 300},${220 - Math.max(0, Math.min(1.05, y)) * 170}`); } ln.setAttribute('points', pts.join(' ')); });
     if (p.sl) sliders(ctx, [p.sl], v => draw(v[p.sl.k])); else draw(1);
     return { n: (ctx.caps || []).length || 1, go(i) { lines.forEach((ln, j) => { ln.style.opacity = j <= i || !p.stepLines ? 1 : 0; }); } };
   };

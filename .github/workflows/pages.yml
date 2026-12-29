@@ -1,5 +1,5 @@
-# Publishes EduLab OL as a website on GitHub Pages every time main changes.
-# One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# The website: tests that it builds, puts a zip of it on the Releases page, and publishes it on GitHub Pages
+# once Pages is switched on (Settings → Pages → Build and deployment → Source: "GitHub Actions").
 name: Publish website
 
 on:
@@ -7,35 +7,41 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
+concurrency: { group: pages, cancel-in-progress: true }
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions: { contents: write, pages: read }
+    outputs: { pages: '${{ steps.on.outputs.pages }}' }
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - name: Build the app
-        run: node tools/build.js && node tools/pack-web.js
-      - uses: actions/configure-pages@v6
+        with: { node-version: 24, cache: npm }
+      - name: Build the web app
+        run: npm ci && node tools/build.js && node tools/pack-web.js
+      - name: Put the web app on the Releases page
+        if: github.ref == 'refs/heads/main'
+        run: |
+          (cd www && zip -qr ../EduLab-OL-web.zip .)
+          gh release view web-app >/dev/null 2>&1 || gh release create web-app --target "$GITHUB_SHA" --prerelease --title "Web app (newest build)" --notes "Unzip and upload to any web host."
+          gh release upload web-app EduLab-OL-web.zip --clobber
+      - name: Is GitHub Pages switched on?
+        id: on
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then echo "pages=yes" >> "$GITHUB_OUTPUT"
+          else echo "pages=no" >> "$GITHUB_OUTPUT"; echo "::notice::GitHub Pages is off. Switch it on under Settings, Pages, Source: GitHub Actions, then run this again."; fi
       - uses: actions/upload-pages-artifact@v5
-        with:
-          path: www
+        if: steps.on.outputs.pages == 'yes'
+        with: { path: www }
 
   deploy:
     needs: build
+    if: needs.build.outputs.pages == 'yes'
     runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

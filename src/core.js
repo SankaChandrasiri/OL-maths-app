@@ -5,9 +5,9 @@
 const VIZ = {};
 
 const C = {
-  ink: '#16213A', teal: '#0F5E6B', blue: '#2F6FDE', orange: '#F2A93B', coral: '#D2553A',
+  ink: '#16213A', teal: '#1F4FBF', blue: '#2F6FDE', orange: '#F2A93B', coral: '#D2553A',
   green: '#1F9D63', purple: '#7A4FD8', grid: '#E3E7EF', muted: '#6A7590', paper: '#FFFFFF',
-  blueL: '#DCE7FB', orangeL: '#FDEBCB', tealL: '#D5ECEF', greenL: '#D8F2E5', coralL: '#FBE0D9', purpleL: '#E9E1FA',
+  blueL: '#DCE7FB', orangeL: '#FDEBCB', tealL: '#DCE7FB', greenL: '#D8F2E5', coralL: '#FBE0D9', purpleL: '#E9E1FA',
   soft: '#F4F6FA'
 };
 

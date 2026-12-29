@@ -1,58 +1,99 @@
-# Builds the Android app.
-# - Always: a test APK (debug). Download it from the run's "Artifacts" section on the Actions tab.
-# - When the signing secrets are set (see docs/sign-in-setup.md): a signed release APK and an AAB for the Play Store.
-#   Google sign-in only works in builds signed with a key whose SHA-1 is registered in Google Cloud,
-#   so use the signed release build to test sign-in.
 name: Build Android app
 
+# Builds EduLab OL for Android: an APK to install on a phone and an AAB to upload to Google Play.
+# Runs when main changes, or when you press "Run workflow".
+# Signing: add 4 repository secrets (Settings > Secrets and variables > Actions):
+#   KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_PASSWORD, KEY_ALIAS   (see store/play/HOW-TO-UPLOAD.md)
+# Without them the files are signed with a test key: fine to install and test, not accepted by Google Play.
+# Download the files from Releases > "Android app (newest build)", or from this run > Artifacts.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
+concurrency: { group: android-build, cancel-in-progress: true }
+
 jobs:
-  apk:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions: { contents: write }
     env:
-      KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
+        with: { node-version: 24, cache: npm }
       - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
-      - run: npm ci
+        with: { distribution: temurin, java-version: 21, cache: gradle }
       - name: Build the web app and copy it into Android
-        run: node tools/build.js && node tools/pack-web.js && npx cap sync android
-      - name: Build the test APK
-        working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v7
-        with:
-          name: EduLab-OL-Maths-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Build the signed release (APK and AAB)
-        if: env.KS != ''
-        working-directory: android
+        run: npm ci && node tools/build.js && node tools/pack-web.js && npx cap sync android
+      - name: Put the signing key in place and check its password
         env:
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
         run: |
-          echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
-          ./gradlew assembleRelease bundleRelease --no-daemon \
-            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.jks" \
-            -Pandroid.injected.signing.store.password="$KS_PASS" \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASS"
+          tidy() { printf '%s' "$1" | tr -d ' \t\r\n'; }
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No KEYSTORE_BASE64 secret: building with a test key (fine for testing, not for Google Play)."
+            echo "SIGNED=test-key" >> "$GITHUB_ENV"; exit 0
+          fi
+          PASS=$(tidy "$KEYSTORE_PASSWORD"); KPASS=$(tidy "$KEY_PASSWORD"); ALIAS=$(tidy "$KEY_ALIAS")
+          [ -n "$KPASS" ] || KPASS="$PASS"; [ -n "$ALIAS" ] || ALIAS=upload
+          echo "::add-mask::$PASS"; echo "::add-mask::$KPASS"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 -d > android/app/upload.keystore 2>/dev/null || true
+          fail() { echo "::error::$1 See store/play/HOW-TO-UPLOAD.md."; exit 1; }
+          [ -s android/app/upload.keystore ] || fail "KEYSTORE_BASE64 is not a valid key file."
+          keytool -list -keystore android/app/upload.keystore -storepass "$PASS" -alias "$ALIAS" >/dev/null 2>&1 || fail "The password or the alias does not match the key file."
+          { echo "KEYSTORE_PASSWORD=$PASS"; echo "KEY_PASSWORD=$KPASS"; echo "KEY_ALIAS=$ALIAS"; echo "SIGNED=upload-key"; } >> "$GITHUB_ENV"
+      - name: Build (APK to install, AAB for Google Play)
+        run: chmod +x android/gradlew && bash tools/ci/gradle.sh assembleRelease bundleRelease
+      - name: Name the files with the build number
+        run: |
+          N=${{ github.run_number }}; S=""; [ "$SIGNED" = upload-key ] || S="-test-key"
+          cp android/app/build/outputs/apk/release/app-release.apk "EduLab-OL-$N$S.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "EduLab-OL-$N$S.aab"
+          rm -f android/app/upload.keystore
+          echo "FILES=EduLab-OL-$N$S" >> "$GITHUB_ENV"
+          ls -l EduLab-OL-*
+          { echo "## Android build $N"; echo "Version 5.0.$N (version code $((1000 + N))), signed with the **$SIGNED**."; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
-        if: env.KS != ''
+        continue-on-error: true
+        with: { name: EduLab-OL-android, retention-days: 14, path: 'EduLab-OL-*' }
+      - name: Put them on the Releases page (newest build only)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          T=android-build
+          gh release view $T >/dev/null 2>&1 || gh release create $T --target "$GITHUB_SHA" --prerelease --title "Android app (newest build)" --notes "APK to install on a phone. AAB for Google Play once the signing secrets are added (a file with test-key in its name is for testing only)."
+          for a in $(gh release view $T --json assets --jq '.assets[].name'); do gh release delete-asset $T "$a" -y; done
+          gh release upload $T "$FILES.apk" "$FILES.aab" --clobber
+
+  try:
+    # opens the finished app on an Android emulator: it must start, show the welcome screen and stay open
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: EduLab-OL-android }
+      - name: Turn on KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
         with:
-          name: EduLab-OL-Maths-release
-          path: |
-            android/app/build/outputs/apk/release/*.apk
-            android/app/build/outputs/bundle/release/*.aab
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash tools/ci/android-try.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        continue-on-error: true
+        with: { name: android-try, retention-days: 14, path: try }

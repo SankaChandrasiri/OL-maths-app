@@ -264,16 +264,18 @@
     lines.innerHTML = '<defs><marker id="t3ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>';
     labelsEl.prepend(lines);
     let ptrOn = localStorage.getItem('ol-3dptr') !== '0';
-    try { renderer = new TH.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { stage.querySelector('.t3-msg').textContent = __t('3D needs WebGL, which this browser has turned off.', '3D සඳහා WebGL අවශ්‍යයි, එය මෙම බ්‍රව්සරයේ අක්‍රියයි.', '3D க்கு WebGL தேவை; இந்த உலாவியில் அது முடக்கப்பட்டுள்ளது.'); return; }
+    const tier = S.three.tier();
+    try { renderer = new TH.WebGLRenderer({ canvas, antialias: tier > 0, alpha: true, powerPreference: 'low-power' }); } catch (e) { stage.querySelector('.t3-msg').textContent = __t('3D needs WebGL, which this browser has turned off.', '3D සඳහා WebGL අවශ්‍යයි, එය මෙම බ්‍රව්සරයේ අක්‍රියයි.', '3D க்கு WebGL தேவை; இந்த உலாவியில் அது முடக்கப்பட்டுள்ளது.'); return; }
     stage.querySelector('.t3-msg').remove();
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.debug.checkShaderErrors = false;   /* asking for errors makes the phone wait for every shader */
+    let pr = Math.min(tier ? 2 : 1.25, window.devicePixelRatio || 1); renderer.setPixelRatio(pr);
     const scene = new TH.Scene(), cam = new TH.PerspectiveCamera(40, 1, 0.1, 200);
     cam.position.set(...(m.view ? m.view.map(x => x * 10) : [7, 6, 9]));
     const controls = new TH.OrbitControls(cam, canvas); controls.enableDamping = true; controls.autoRotate = false; controls.autoRotateSpeed = 1.2;   /* the model stays still until the student turns it */
     /* realistic look: filmic tone mapping, studio reflections, a key light with soft shadows and a rim light */
     renderer.toneMapping = TH.ACESFilmicToneMapping; renderer.toneMappingExposure = m.glow || (m.view ? 0.66 : 0.95);
     if (TH.SRGBColorSpace) renderer.outputColorSpace = TH.SRGBColorSpace;
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = TH.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = tier > 0; renderer.shadowMap.type = TH.PCFSoftShadowMap;
     try { const pm = new TH.PMREMGenerator(renderer); scene.environment = pm.fromScene(new TH.RoomEnvironment(), 0.04).texture; pm.dispose(); } catch (e) { /* no reflections */ }
     scene.add(new TH.HemisphereLight(0xffffff, 0x3a4652, 0.55));
     const dl = new TH.DirectionalLight(0xfff4e6, 2.4); dl.position.set(5, 10, 7); dl.castShadow = true; dl.shadow.mapSize.set(1024, 1024); dl.shadow.bias = -0.0004; dl.shadow.normalBias = 0.02; dl.shadow.radius = 4; scene.add(dl); scene.add(dl.target);
@@ -294,6 +296,7 @@
     const realize = () => root.traverse(o => {
       if (!o.isMesh || !o.material || o.material.userData.rl || !o.material.isMeshStandardMaterial) return;
       const a = o.material, look = o.userData.look || (m.kind === 'maths' ? 'glass' : 'tissue');
+      if (!tier) { a.userData.rl = 1; if (look !== 'glass') a.roughness = Math.min(a.roughness, 0.45); return; }   /* weak phones keep the light material */
       const p = new TH.MeshPhysicalMaterial({ color: a.color, transparent: a.transparent, opacity: a.opacity, side: a.side, depthWrite: a.depthWrite, envMapIntensity: 1 });
       if (look === 'glass') Object.assign(p, { roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.3 });
       else if (look === 'gloss') Object.assign(p, { roughness: 0.28, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.15 });
@@ -466,19 +469,25 @@
     }
     const first = m.build(ctx); if (first && first.info && !info.innerHTML) info.innerHTML = `<p>${esc(first.info)}</p>`;
     anims.forEach(f => f(0)); fit();
-    let on = true; const t0 = performance.now();
+    let on = true, seenNow = true, lastT = 0, act = performance.now(), kids = -1, n = 0, sum = 0, cnt = 0, slow = 0; const t0 = performance.now();
+    /* the model is drawn only while it can be seen, and rests when nothing moves: cooler phone, longer battery */
+    const io = window.IntersectionObserver ? new IntersectionObserver(e => { seenNow = e[e.length - 1].isIntersecting; }) : null; if (io) io.observe(stage);
+    const wake = () => { act = performance.now(); }; const EV = ['pointerdown', 'pointermove', 'wheel', 'input', 'click', 'keydown']; EV.forEach(k => document.addEventListener(k, wake, { passive: true })); controls.addEventListener('change', wake);
     const frame = now => {
-      if (!on) return;
+      if (!on) return; requestAnimationFrame(frame);
+      if (!seenNow || now - lastT < 10) { if (!seenNow) lastT = 0; return; }   /* 60 pictures a second are enough */
+      if (!anims.length && !fillOn && !controls.autoRotate && now - act > 1500 && n > 90 && root.children.length === kids) { controls.update(); lastT = 0; return; }
+      const dt = lastT ? now - lastT : 0; lastT = now; n++;
       const t = Math.max(0, now - t0) / 1000;   /* a frame can start before t0 */
-      anims.forEach(f => f(t)); realize();
+      anims.forEach(f => f(t)); if (root.children.length !== kids || n % 15 === 0 || n < 5) { kids = root.children.length; realize(); }
       if (fillOn) { fillT = Math.min(1, fillT + 0.006); fillFrame(fillT); if (fillT >= 1) fillOn = false; }
       controls.update(); renderer.render(scene, cam);
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      if (labels.length) placeLabels(w, h);
-      requestAnimationFrame(frame);
+      if (labels.length) placeLabels(canvas.clientWidth, canvas.clientHeight);
+      /* a slow phone: first drop the shadows, then some sharpness */
+      if (dt && dt < 250) { sum += dt; if (++cnt === 50) { const a = sum / 50; sum = cnt = 0; if (a > 34 && slow < 3) { slow++; if (dl.castShadow && tier) dl.castShadow = false; else { pr = Math.max(0.75, pr * 0.8); renderer.setPixelRatio(pr); resize(); } } } }
     };
     requestAnimationFrame(frame);
-    const stop = () => { on = false; ro.disconnect(); renderer.dispose(); };
+    const stop = () => { if (!on) return; on = false; EV.forEach(k => document.removeEventListener(k, wake)); ro.disconnect(); if (io) io.disconnect(); renderer.dispose(); renderer.forceContextLoss(); };
     live.push(stop);
     /* what Play mode may do with this model: numbered pins, covered answers, set sizes, trace a route */
     const face = (l, t, c) => { l.el.className = 't3-lab' + (c ? ' ' + c : ''); l.el.textContent = t; l.bw = 0; };
@@ -513,11 +522,22 @@
     const BODY = ['heart', 'lungs', 'digestive', 'urinary', 'nephron', 'eye', 'neuron'];
     const maths = OL.get ? OL.get('ol-subj', 'maths') === 'maths' : false;
     page.innerHTML = `<h1 class="title">${esc(__t('3D models', '3D ආකෘති', '3D மாதிரிகள்'))}</h1><p class="sub">${esc(__t('Turn them, change their size and watch them fill. Seeing a solid from every side makes volume and surface area much easier.', 'ඒවා කරකවා, ප්‍රමාණය වෙනස් කර, පිරෙන අයුරු බලන්න. ඝන වස්තුවක් සෑම පැත්තකින්ම දැකීමෙන් පරිමාව සහ පෘෂ්ඨ වර්ගඵලය වඩා පහසු වේ.', 'அவற்றைச் சுழற்றி, அளவை மாற்றி, நிரம்புவதைப் பாருங்கள். திண்மத்தை எல்லாப் பக்கங்களிலிருந்தும் பார்ப்பது கனவளவையும் மேற்பரப்பையும் எளிதாக்கும்.'))}</p>
+      ${OL.cardset ? OL.cardset.xBtn() : ''}
       ${maths ? `<section class="card mt"><div class="h3">${esc(__t('Solids, surface area and volume', 'ඝන වස්තු, පෘෂ්ඨ වර්ගඵලය සහ පරිමාව', 'திண்மங்கள், மேற்பரப்பளவு, கனவளவு'))}</div><div class="m3grid">${grp('maths')}</div></section>`
         : `<section class="card mt"><div class="h3">${esc(__t('Human body systems', 'මිනිස් දේහ පද්ධති', 'மனித உடல் தொகுதிகள்'))}</div><div class="m3grid">${grp('sci', x => BODY.includes(x))}</div></section>
       <section class="card mt"><div class="h3">${esc(__t('Cells, atoms and molecules', 'සෛල, පරමාණු සහ අණු', 'கலங்கள், அணுக்கள், மூலக்கூறுகள்'))}</div><div class="m3grid">${grp('sci', x => !BODY.includes(x))}</div></section>`}`;
     document.title = `${__t('3D models', '3D ආකෘති', '3D மாதிரிகள்')} – EduLab OL`;
   }
 
-  S.three = { mount, gallery, stopAll, mathsModel, M, mol: { MOL, DOUBLE, TRIPLE } };
+  /* picture quality 0 to 2, from the graphics chip, memory and cores (the same rule as js/quest3d.js) */
+  let TIER = -1;
+  function tier() {
+    if (TIER >= 0) return TIER; const f = /[?&]tier=(\d)/.exec(location.search); if (f) return TIER = +f[1];
+    const ua = navigator.userAgent, ios = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); if (ios) { const v = /OS (\d+)_/.exec(ua); return TIER = v && +v[1] <= 16 ? 0 : 1; }
+    let g = {}; try { g = JSON.parse(localStorage.getItem('ol-gfx') || '{}'); } catch (e) { /* ignore */ }
+    if (g.gpu === undefined) { g.gpu = ''; try { const c = document.createElement('canvas').getContext('webgl'), x = c && c.getExtension('WEBGL_debug_renderer_info'); g.gpu = c ? String(c.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : c.RENDERER)).slice(0, 90) : ''; const l = c && c.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); localStorage.setItem('ol-gfx', JSON.stringify(g)); } catch (e) { /* no WebGL */ } }
+    const m = navigator.deviceMemory || 4, c = navigator.hardwareConcurrency || 4, weak = /Mali-(4|T\d|G31|G5[12])|PowerVR|Adreno[^\d]*([345]\d\d|6[01]\d)|VideoCore|SwiftShader|llvmpipe|Basic Render/i.test(g.gpu);
+    return TIER = weak || m <= 3 || c <= 4 ? 0 : m <= 4 ? 1 : 2;
+  }
+  S.three = { tier, mount, gallery, stopAll, mathsModel, M, mol: { MOL, DOUBLE, TRIPLE } };
 })();

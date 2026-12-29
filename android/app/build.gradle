@@ -1,5 +1,17 @@
 apply plugin: 'com.android.application'
 
+/* Signing for Google Play. The upload key is never in the repository.
+   On GitHub, "Build Android app" writes it to android/app/upload.keystore from the KEYSTORE_BASE64 secret.
+   On your computer, android/keystore.properties (storeFile, storePassword, keyAlias, keyPassword) does the same.
+   With neither, release builds are signed with a test key: fine to install, not accepted by Google Play. See store/play/HOW-TO-UPLOAD.md. */
+def ks = new Properties()
+def ksFile = rootProject.file('keystore.properties')
+if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+def ciKey = file('upload.keystore')
+def ksPath = ks.getProperty('storeFile') ?: (ciKey.exists() && System.getenv('KEYSTORE_PASSWORD') ? ciKey.path : null)
+// Google Play needs a new number for every upload, so each "Build Android app" run on GitHub gets a higher one.
+def run = System.getenv('GITHUB_WORKFLOW') == 'Build Android app' ? (System.getenv('GITHUB_RUN_NUMBER') ?: '0').toInteger() : 0
+
 android {
     namespace = "lk.olapp.maths"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +19,8 @@ android {
         applicationId "lk.olapp.maths"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 26
-        versionName "4.8"
+        versionCode run ? 1000 + run : 27
+        versionName run ? "5.0." + run : "5.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,10 +28,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (ksPath) {
+                storeFile file(ksPath)
+                storePassword ks.getProperty('storePassword') ?: System.getenv('KEYSTORE_PASSWORD')
+                keyAlias ks.getProperty('keyAlias') ?: (System.getenv('KEY_ALIAS') ?: 'upload')
+                keyPassword ks.getProperty('keyPassword') ?: (System.getenv('KEY_PASSWORD') ?: System.getenv('KEYSTORE_PASSWORD'))
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            signingConfig ksPath ? signingConfigs.release : signingConfigs.debug
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

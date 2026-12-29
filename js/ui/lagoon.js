@@ -49,5 +49,5 @@
       const r = list.getBoundingClientRect(), low = innerHeight - 90; if (r.top > low - 120) window.scrollBy({ top: r.top - low + 260, behavior: OL.fx && OL.fx.calm() ? 'auto' : 'smooth' });
     });
   }
-  OL.lagoon = { mount, scene, mark, UNIT, order: { maths: ['num', 'alg', 'geo', 'mea', 'sta'], sci: ['bio', 'phy', 'chem'] } };
+  OL.lagoon = { name: k => T(AREA[k]), mount, scene, mark, UNIT, order: { maths: ['num', 'alg', 'geo', 'mea', 'sta'], sci: ['bio', 'phy', 'chem'] } };
 })();

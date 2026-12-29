@@ -132,7 +132,10 @@
     };
     host.tabIndex = 0;
     host.onkeydown = e => { if (e.target.closest('input')) return; if (e.key === 'ArrowRight') { stopPlay(); go(i + 1); } if (e.key === 'ArrowLeft') { stopPlay(); go(i - 1); } };
-    go(0, true);
+    /* the frame grows to hold the whole drawing, so no label is cut off at the edge */
+    const grow = () => { try { const v = svg.viewBox.baseVal, b = svg.getBBox(), p = 6; if (!b.width) return; const x = Math.max(v.x - 90, Math.min(v.x, b.x - p)), y = Math.max(v.y - 60, Math.min(v.y, b.y - p)), X = Math.min(v.x + v.width + 90, Math.max(v.x + v.width, b.x + b.width + p)), Y = Math.min(v.y + v.height + 60, Math.max(v.y + v.height, b.y + b.height + p)); if (x < v.x || y < v.y || X > v.x + v.width || Y > v.y + v.height) svg.setAttribute('viewBox', [x, y, X - x, Y - y].map(q => q.toFixed(1)).join(' ')); } catch (e) { /* hidden for now */ } };
+    if (svg.isConnected && n > 1) { go(n - 1, true); grow(); }
+    go(0, true); grow();
     return { destroy() { stopPlay(); if (sc.destroy) sc.destroy(); }, go, get step() { return i; }, n };
   }
   /* sliders under the picture; onChange(values) */
