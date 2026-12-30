@@ -28,7 +28,7 @@ Five cue cards for every lesson
 Learn the idea, watch the picture, turn a 3D model, recall it, then try a question. Every day the app chooses about 12 cards for you: what is due, what is weak and what comes next.
 
 3D models you can turn
-The 3D Explorer has 130 models: a beating heart, a plant cell, a circuit, a cone and more. Tap a part to read what it does, then play and find the parts. In many experiments you predict first, then watch what happens. Every atom in a molecule has its own name tag.
+The 3D Explorer has 176 models: a beating heart, a plant cell, a circuit, a cone and more. Tap a part to read what it does, then play and find the parts. In many experiments you predict first, then watch what happens. Every atom in a molecule has its own name tag.
 
 129 virtual practicals
 Do the steps, take readings, fill in the table and see the graph.
@@ -56,7 +56,7 @@ All explanations, questions and pictures were written for this app. EduLab OL is
 
 ```
 <en-GB>
-Version 5.0: five cue cards for every lesson with a picture, a 3D model and a recall check, and about 12 cards chosen for you each day. New 3D Explorer with 130 models to turn and name. New home screen with topic islands. Corrected science drawings. The app opens faster, and 3D is lighter on slow phones.
+Version 5.0: five cue cards for every lesson with a picture, a 3D model and a recall check, and about 12 cards chosen for you each day. New 3D Explorer with 176 models to turn and name. New home screen with topic islands. Corrected science drawings. The app opens faster, and 3D is lighter on slow phones.
 </en-GB>
 ```
 
@@ -86,7 +86,7 @@ EduLab OL මගින් අ.පො.ස. සාමාන්‍ය පෙළ ග
 අදහස ඉගෙන, රූපය බලා, 3D ආකෘතියක් කරකවා, මතක් කර, ප්‍රශ්නයක් උත්සාහ කරන්න. ඔබේ ප්‍රගතිය අනුව දිනකට කාඩ්පත් 12ක් පමණ යෙදුම තෝරයි.
 
 කරකවා බැලිය හැකි 3D ආකෘති
-3D ගවේෂකයේ ආකෘති 130ක් ඇත: හදවත, ශාක සෛලය, පරිපථය, කේතුව සහ තවත් බොහෝ දේ. කොටසක් තට්ටු කර එය කරන දේ කියවන්න, ඉන්පසු ක්‍රීඩා කර කොටස් සොයන්න. බොහෝ පරීක්ෂණවලදී පළමුව සිදුවන දේ සිතා, පසුව බලන්න. අණුවල සෑම පරමාණුවකටම නමක් ඇත.
+3D ගවේෂකයේ ආකෘති 176ක් ඇත: හදවත, ශාක සෛලය, පරිපථය, කේතුව සහ තවත් බොහෝ දේ. කොටසක් තට්ටු කර එය කරන දේ කියවන්න, ඉන්පසු ක්‍රීඩා කර කොටස් සොයන්න. බොහෝ පරීක්ෂණවලදී පළමුව සිදුවන දේ සිතා, පසුව බලන්න. අණුවල සෑම පරමාණුවකටම නමක් ඇත.
 
 ප්‍රායෝගික ක්‍රියාකාරකම් 129ක්
 පියවර අනුගමනය කර, පාඨාංක ගෙන, වගුව පුරවා ප්‍රස්තාරය බලන්න.
@@ -114,7 +114,7 @@ EduLab OL මගින් අ.පො.ස. සාමාන්‍ය පෙළ ග
 
 ```
 <si-LK>
-5.0 අනුවාදය: සෑම පාඩමකටම රූපයක්, 3D ආකෘතියක් සහ මතක් කිරීමක් සහිත කාඩ්පත් පහක්; දිනකට කාඩ්පත් 12ක් පමණ ඔබට තෝරා දෙයි. ආකෘති 130ක් සහිත නව 3D ගවේෂකය. මාතෘකා දූපත් සහිත නව මුල් පිටුව. විද්‍යා රූප නිවැරදි කළා. යෙදුම වේගයෙන් විවෘත වන අතර වේගය අඩු දුරකථනවල 3D සැහැල්ලුයි.
+5.0 අනුවාදය: සෑම පාඩමකටම රූපයක්, 3D ආකෘතියක් සහ මතක් කිරීමක් සහිත කාඩ්පත් පහක්; දිනකට කාඩ්පත් 12ක් පමණ ඔබට තෝරා දෙයි. ආකෘති 176ක් සහිත නව 3D ගවේෂකය. මාතෘකා දූපත් සහිත නව මුල් පිටුව. විද්‍යා රූප නිවැරදි කළා. යෙදුම වේගයෙන් විවෘත වන අතර වේගය අඩු දුරකථනවල 3D සැහැල්ලුයි.
 </si-LK>
 ```
 
@@ -144,7 +144,7 @@ EduLab OL மூலம் க.பொ.த. சாதாரண தர கணித
 கருத்தைக் கற்று, படத்தைப் பார்த்து, 3D மாதிரியைச் சுழற்றி, நினைவுபடுத்தி, ஒரு வினாவை முயலுங்கள். உங்கள் முன்னேற்றத்தைப் பார்த்து நாளுக்குச் சுமார் 12 அட்டைகளைச் செயலி தெரிவு செய்யும்.
 
 சுழற்றிப் பார்க்கும் 3D மாதிரிகள்
-3D ஆய்வகத்தில் 130 மாதிரிகள் உள்ளன: இதயம், தாவரக் கலம், சுற்று, கூம்பு மற்றும் பல. ஒரு பகுதியைத் தட்டி அது செய்வதைப் படியுங்கள்; பின்னர் விளையாடிப் பகுதிகளைக் கண்டுபிடியுங்கள். பல பரிசோதனைகளில் முதலில் ஊகித்து, பின் நடப்பதைப் பாருங்கள். மூலக்கூறின் ஒவ்வோர் அணுவுக்கும் பெயர் உண்டு.
+3D ஆய்வகத்தில் 176 மாதிரிகள் உள்ளன: இதயம், தாவரக் கலம், சுற்று, கூம்பு மற்றும் பல. ஒரு பகுதியைத் தட்டி அது செய்வதைப் படியுங்கள்; பின்னர் விளையாடிப் பகுதிகளைக் கண்டுபிடியுங்கள். பல பரிசோதனைகளில் முதலில் ஊகித்து, பின் நடப்பதைப் பாருங்கள். மூலக்கூறின் ஒவ்வோர் அணுவுக்கும் பெயர் உண்டு.
 
 129 செய்முறைப் பயிற்சிகள்
 படிகளைச் செய்து, அளவீடுகளை எடுத்து, அட்டவணையை நிரப்பி, வரைபைப் பாருங்கள்.
@@ -172,6 +172,6 @@ EduLab OL மூலம் க.பொ.த. சாதாரண தர கணித
 
 ```
 <ta-IN>
-பதிப்பு 5.0: ஒவ்வொரு பாடத்திற்கும் படம், 3D மாதிரி, நினைவுபடுத்தல் கொண்ட ஐந்து அட்டைகள்; நாளுக்குச் சுமார் 12 அட்டைகள் உங்களுக்காகத் தெரிவு செய்யப்படும். 130 மாதிரிகள் கொண்ட புதிய 3D ஆய்வகம். தலைப்புத் தீவுகளுடன் புதிய முகப்பு. விஞ்ஞானப் படங்கள் திருத்தப்பட்டன. செயலி வேகமாகத் திறக்கும்; மெதுவான தொலைபேசிகளில் 3D இலகுவானது.
+பதிப்பு 5.0: ஒவ்வொரு பாடத்திற்கும் படம், 3D மாதிரி, நினைவுபடுத்தல் கொண்ட ஐந்து அட்டைகள்; நாளுக்குச் சுமார் 12 அட்டைகள் உங்களுக்காகத் தெரிவு செய்யப்படும். 176 மாதிரிகள் கொண்ட புதிய 3D ஆய்வகம். தலைப்புத் தீவுகளுடன் புதிய முகப்பு. விஞ்ஞானப் படங்கள் திருத்தப்பட்டன. செயலி வேகமாகத் திறக்கும்; மெதுவான தொலைபேசிகளில் 3D இலகுவானது.
 </ta-IN>
 ```

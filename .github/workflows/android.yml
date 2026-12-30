@@ -58,7 +58,7 @@ jobs:
           rm -f android/app/upload.keystore
           echo "FILES=EduLab-OL-$N$S" >> "$GITHUB_ENV"
           ls -l EduLab-OL-*
-          { echo "## Android build $N"; echo "Version 5.0.$N (version code $((1000 + N))), signed with the **$SIGNED**."; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "## Android build $N"; echo "Version 5.1.$N (version code $((1000 + N))), signed with the **$SIGNED**."; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         continue-on-error: true
         with: { name: EduLab-OL-android, retention-days: 14, path: 'EduLab-OL-*' }

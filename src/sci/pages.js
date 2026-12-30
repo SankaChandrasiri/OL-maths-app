@@ -51,7 +51,7 @@
   function navCur(h) {
     const p = h.replace('#', '').split('/');
     if (p[0] === 'ask') return 'ask';
-    if (['notes', '3d', 'play', 'plan', 'bank', 'mod', 'set', 'today', 'explore', 'see'].includes(p[0])) return 'practice';
+    if (['notes', '3d', 'play', 'plan', 'bank', 'mod', 'set', 'today', 'explore', 'see', 'bonds', 'bond'].includes(p[0])) return 'practice';
     if (p[1] === 'l' || p[1] === 'topics') return 'topics';
     if (PRACT.includes(p[1])) return 'practice';
     if (p[1] === 'progress') return 'progress';
@@ -449,7 +449,7 @@
         ${opt('weak', weakC.length, __t('My weak cards', 'මගේ දුර්වල කාඩ්', 'என் பலவீன அட்டைகள்'), __t('Cards you marked Again or Hard', 'ඔබ නැවත හෝ අපහසු ලෙස සලකුණු කළ කාඩ්', 'மீண்டும் அல்லது கடினம் எனக் குறித்தவை'))}
         ${opt('all', allC.length, __t('All cards', 'සියලු කාඩ්', 'எல்லா அட்டைகளும்'), __t('A random set of 20 from the whole grade', 'මුළු ශ්‍රේණියෙන් අහඹු 20 ක්', 'முழுத் தரத்திலிருந்து தற்செயலான 20'))}</div></section>
       <section class="card mt"><div class="h3">${esc(__t('By chapter', 'පරිච්ඡේදය අනුව', 'அத்தியாயவாரியாக'))}</div><div class="clist">${S.ofGrade(G()).map(u => { const n = allC.filter(x => x.s.u === u).length; return n ? opt('u' + u.id, u.n, T(u.t), __t(`${n} cards`, `කාඩ් ${n}`, `${n} அட்டைகள்`)) : ''; }).join('')}</div></section>`;
-    if (R() === 'sci') { page.insertAdjacentHTML('beforeend', `<section class="card mt"><div class="h3">${esc(__t('Five cards for every lesson', 'සෑම පාඩමකටම කාඩ්පත් පහක්', 'ஒவ்வொரு பாடத்திற்கும் ஐந்து அட்டைகள்'))}</div><div class="clib">${S.ofGrade(G()).map(u => `<details><summary><span><b>${u.n}</b> ${esc(T(u.t))}</span></summary><ul>${u.s.map(x => `<li><a href="#set/${x.id}"><span class="code">${x.code}</span><span class="nm">${esc(T(x.t))}</span>${dot(x.id)}</a></li>`).join('')}</ul></details>`).join('')}</div></section>`); OL.cardset.thumbs(page); }
+    if (R() === 'sci') { page.insertAdjacentHTML('beforeend', `<section class="card mt"><div class="h3">${esc(__t('Cards for every lesson', 'සෑම පාඩමකටම කාඩ්පත්', 'ஒவ்வொரு பாடத்திற்கும் அட்டைகள்'))}</div><div class="clib">${S.ofGrade(G()).map(u => `<details><summary><span><b>${u.n}</b> ${esc(T(u.t))}</span></summary><ul>${u.s.map(x => `<li><a href="#set/${x.id}"><span class="code">${x.code}</span><span class="nm">${esc(T(x.t))}</span>${dot(x.id)}</a></li>`).join('')}</ul></details>`).join('')}</div></section>`); OL.cardset.thumbs(page); }
     document.title = `${L('cards')} · ${NM()} – EduLab OL`;
   }
   function session(page, list) {
@@ -524,7 +524,7 @@
     if (p[0] === 'ask') return S.ask.page(page, p[1]);
     if (p[0] === '3d') return S.three.gallery(page, p[1]);
     if (p[0] === 'play') return OL.play.hub(page);
-    if (['set', 'today', 'explore', 'see'].includes(p[0])) return OL.cardset.page(page, p);
+    if (['set', 'today', 'explore', 'see', 'bonds', 'bond'].includes(p[0])) return OL.cardset.page(page, p);
     try { localStorage.setItem('ol-subj', p[0]); } catch (e) { /* ignore */ }
     if (p[1] === 'topics') return topics(page);
     if (p[1] === 'l' && S.byId[p[2]]) return lesson(page, S.byId[p[2]], p[3]);
@@ -539,7 +539,7 @@
     if (p[0] === 'sci' && p[1] === 'lab' && S.labs.byId[p[2]]) return S.labs.run(page, S.labs.byId[p[2]]);
     return home(page);
   }
-  const owns = h => new RegExp(`^#(${Object.keys(S.SUB).join('|')}|notes|ask|3d|play|set|today|explore|see)(\\/|$)`).test(h);
+  const owns = h => new RegExp(`^#(${Object.keys(S.SUB).join('|')}|notes|ask|3d|play|set|today|explore|see|bonds|bond)(\\/|$)`).test(h);
   const navList = () => NAVK.map(href);
   S.show3d = (h, k) => OL.play ? OL.play.three(h, k) : S.three.mount(h, k);
   Object.assign(S, { route, owns, tabbar, side, toast, navList, clean, dot, areaChip, hub, run, allQs, cardQs, calcQs, subjInfo, chosen });

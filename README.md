@@ -46,6 +46,14 @@ The interface was redesigned using research on learning apps. The findings and s
 - **Accessibility.** Touch targets are at least 44 px, keyboard focus is visible, `prefers-reduced-motion` is respected, and lessons keep a light background in dark mode.
 - **Fonts are bundled** (Plus Jakarta Sans, Noto Sans Sinhala and Noto Sans Tamil, all OFL), so Sinhala and Tamil display correctly offline.
 
+## Version 5.1
+
+Learning content from EduLab Quest 1.12, which compared the lessons with the NIE teacher's guides.
+- **58 new exam points and 21 new questions** in 55 lessons of Maths and Science, in three languages. They show under "More for the exam" in the lesson, and Maths lessons now have this box too. File: `src/sci/guide.js`, made by `node tools/quest-guide.mjs /path/to/edulab-quest-app` (wording corrections in `tools/quest-guide-fixes.json`).
+- **"For the exam" and "Watch out" cue cards** follow the 3D card wherever a lesson has exam points or a common mistake. Weak lessons in "Today's cards" now bring these cards.
+- **Bonds in 3D** (`#bonds`, `#bond/<compound>`): 33 compounds with shape, shared electrons, polarity, electron transfer, crystal and Lewis structure, and five short games.
+- **20 new 3D models**, such as the blast furnace, DC motor, AC generator, transformer, barometer, virus and reflex arc. 13 of them have named parts. The 3D Explorer now has 176 models.
+
 ## Version 5.0
 
 - **Five cue cards for every lesson** (`#set/<lesson>`): Learn, Picture, 3D model, Remember, Try it, for all 327 lessons in three languages. **Today's cards** (`#today`): about 12 a day, due cards first, then weak lessons, then new ones, each with its reason. Files: `src/ui/cardset.js`.

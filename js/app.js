@@ -5,6 +5,9 @@
   const side = $('#side'), page = $('#page'), tabbar = $('#tabbar');
   const { G11, UG, LIST, byId, PASS, DAY } = OL;
   const EXG = G11 ? EX11 : EX, QBG = G11 ? QB11 : QB;
+  /* questions and exam points added from the teacher's guides (sci/guide.js) */
+  Object.entries(OL.guide || {}).forEach(([id, g]) => { const m = /^m(1[01])-(.+)$/.exec(id), B = m && (m[1] === '11' ? QB11 : QB), f = B && B['u' + m[2]]; if (!f || !g.q) return; B['u' + m[2]] = () => { const T = OL.sci.T, L = f(), n = Math.min(9, L.length); return [...L.slice(0, n), ...g.q.map(q => mc(T(q.q), T(q.o[0]), q.o.slice(1).map(T), [T(q.e)])), ...L.slice(n)]; }; });
+  const morePts = id => { const g = (OL.guide || {})[`m${G11 ? 11 : 10}-${id.slice(1)}`]; return g && g.p ? `<section class="card mt morebox"><div class="h3">${__t('More for the exam', 'විභාගයට තවත් කරුණු', 'பரீட்சைக்கு மேலும்')}</div><ul class="kpts">${g.p.map(x => `<li>${OL.sci.T(x)}</li>`).join('')}</ul></section>` : ''; };
   const GN = G11 ? 11 : 10;
   const PARTS = [...new Set(UG.map(u => u.part))];
   const ROMAN = ['', 'I', 'II', 'III'];
@@ -97,7 +100,7 @@
 
   const NAV = ['home', 'topics', 'review', 'ask', 'progress'];   // same five places in Maths and Science
   const cueDueN = () => Object.values(OL.st.P.cue || {}).filter(c => c.due <= Date.now()).length;
-  function navCur(r) { return byId[r] ? 'topics' : r === 'settings' ? r : ['cards', 'papers', 'plan', 'notes', '3d', 'play', 'bank', 'mod', 'set', 'today', 'explore', 'see'].includes(r) ? 'review' : NAV.includes(r) ? r : 'home'; }
+  function navCur(r) { return byId[r] ? 'topics' : r === 'settings' ? r : ['cards', 'papers', 'plan', 'notes', '3d', 'play', 'bank', 'mod', 'set', 'today', 'explore', 'see', 'bonds', 'bond'].includes(r) ? 'review' : NAV.includes(r) ? r : 'home'; }
   function buildTabbar(r) {
     const cur = navCur(r), due = OL.dueCards().length;
     tabbar.innerHTML = NAV.map(k => `<a href="#${k}" class="${cur === k ? 'cur' : ''}"${cur === k ? ' aria-current="page"' : ''}><span class="ic">${icon(k, 22)}</span>${L[k]()}${k === 'review' && due + cueDueN() ? `<span class="cnt">${due + cueDueN()}</span>` : ''}</a>`).join('');
@@ -395,6 +398,7 @@
       <div class="ltabs"><div class="seg" role="tablist" data-swipe>${TABS.map(([k, t], i) => `<button type="button" role="tab" data-tab="${k}"><i>${i + 1}</i>${t}</button>`).join('')}</div></div>
       <section class="panel" data-p="learn" hidden><div class="cols two"><div class="left"><div class="explain">${s.b.map(x => `<p>${x}</p>`).join('')}
           <div class="key math"><b>${__t('KEY', 'මූලික කරුණ', "முக்கிய விதி")}</b><span>${s.k}</span></div>
+          ${morePts(item.id)}
           ${OL.mistakes ? OL.mistakes.maths(GN, item.id) : ''}
           ${OL.cardset.link(OL.cardset.qid(item))}</div></div>
         <div class="right"><section class="stage" id="mainStage" aria-label="${__t('Animation', 'සජීවිකරණය', "அசைவூட்டம்")}"></section></div></div>

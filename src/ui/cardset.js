@@ -1,5 +1,7 @@
 /* Learning cards and the 3D Explorer, with the options of EduLab Quest.
    Every lesson has five cards: Learn, Picture, 3D model, Remember, Try it (#set/<lesson>).
+   Where the teacher's guides or past papers ask for more, "For the exam" and "Watch out" cards follow the 3D card.
+   #bonds and #bond/<compound>: bonds in 3D with shared electrons, polarity, electron transfer and the Lewis structure.
    "Today's cards" (#today) are chosen from the student's progress: due, weak and new, each with its reason.
    #explore lists every 3D model as small pictures; #see/<key> opens one: turn it, tap its names, then predict or find the parts.
    Lesson ids here are m10-1-1 (Maths) and s10-1-1 (Science). The 3D scenes (js/quest3d.js) load the first time they are needed. */
@@ -15,6 +17,10 @@
   const NO3 = () => `<p class="cs-no3">${esc(__t('The 3D model did not open on this phone. Read the idea and carry on.', 'මෙම දුරකථනයේ 3D ආකෘතිය විවෘත නොවීය. අදහස කියවා ඉදිරියට යන්න.', 'இந்தத் தொலைபேசியில் 3D மாதிரி திறக்கவில்லை. கருத்தைப் படித்துத் தொடருங்கள்.'))}</p>`;
 
   /* ---------- one lesson, the same shape for Maths and Science ---------- */
+  /* extra cards of a lesson: exam points two to a card (g0, g1 …), then the common mistake (x) */
+  const guide = L => { const g = (OL.guide || {})[L.id] || {}, sci = L.sj === 'sci', e = !sci && OL.mistakes && OL.mistakes.M[`${L.id.slice(1, 3)}:${L.id.slice(4)}`]; return { p: (sci ? L.s.more : g.p) || [], v: g.v || null, x: sci ? (L.s.mis ? [L.s.mis[0], L.s.mis[1], null] : null) : e ? [e[1], e[2], e[0]] : null }; };
+  const gCards = L => { const g = guide(L); return Array.from({ length: Math.max(g.v ? 1 : 0, Math.ceil(g.p.length / 2)) }, (_, i) => 'g' + i); };
+  const setOf = L => ['l', 'p', '3', ...gCards(L), ...(guide(L).x ? ['x'] : []), 'r', 'q'];
   function get(id) {
     if (id[0] === 's') { const s = S.byId[id]; return s && { id, sj: 'sci', s, code: s.code, t: T(s.t), unit: T(s.u.t), un: s.u.n, area: s.u.area, href: `#sci/l/${id}`, pts: (s.p || []).map(T), key: T(s.k), words: (s.w || []).map(w => [T(w[0]), T(w[1] || '')]), own3: s.m3 ? [].concat(s.m3) : [] }; }
     const m = /^m(1[01])-(\d+-\d+)$/.exec(id), x = m && +m[1] === G() && OL.byId['u' + m[2]]; if (!x) return null;
@@ -44,9 +50,10 @@
     const due = Ls.map(L => [L, cueOf(L)]).filter(([L, c]) => c && c.due <= now && !low.has(L.id)).sort((a, b) => a[1].due - b[1].due);
     const wk = L => { const p = Math.round(acc(L) * 100); return __t(`You got ${p}% right here lately`, `මෑතකදී මෙහි ${p}%ක් නිවැරදියි`, `அண்மையில் இங்கே ${p}% சரி`); };
     due.slice(0, 5).forEach(([L, c]) => add(L, 'due', ago(d - dayNo(c.last || now)), ['r']));
-    weak.slice(0, 2).forEach(L => add(L, 'weak', wk(L), ['p', 'r']));
+    const wc = L => gCards(L).length ? ['g0', 'r'] : guide(L).x ? ['x', 'r'] : ['p', 'r'];
+    weak.slice(0, 2).forEach(L => add(L, 'weak', wk(L), wc(L)));
     for (const L of Ls) { if (room < 3) break; if (!opened(L) && !cueOf(L)) add(L, 'new', __t('The next lesson in your book', 'පෙළපොතේ ඊළඟ පාඩම', 'உங்கள் புத்தகத்தின் அடுத்த பாடம்'), room >= 5 ? ['l', 'p', '3', 'r', 'q'] : ['l', '3', 'r']); }
-    due.slice(5).forEach(([L, c]) => add(L, 'due', ago(d - dayNo(c.last || now)), ['r'])); weak.slice(2).forEach(L => add(L, 'weak', wk(L), ['p', 'r']));
+    due.slice(5).forEach(([L, c]) => add(L, 'due', ago(d - dayNo(c.last || now)), ['r'])); weak.slice(2).forEach(L => add(L, 'weak', wk(L), wc(L)));
     return out;
   }
   const count = P => P.reduce((n, x) => n + x.c.length, 0);
@@ -81,10 +88,10 @@
       <div class="cs-sug">${P.slice(0, 6).map(x => row(x.L.id, x.note, x.why)).join('')}</div>${xBtn()}`;
   }
   const row = (id, note, why) => { const L = get(id); return `<a class="cs-row" href="#set/${id}"><span class="cs-th" data-th="${id}" aria-hidden="true"></span><span><b>${esc(L.t)}</b><small>${esc(note || L.unit)}</small>${why ? `<i class="cs-why ${why}">${esc(T(WHY[why]))}</i>` : ''}</span></a>`; };
-  const link = id => `<a class="btn sm cs-link" href="#set/${id}">🃏 ${esc(__t('Learn it with 5 cards', 'කාඩ්පත් 5කින් ඉගෙන ගන්න', '5 அட்டைகளால் கற்க'))}</a>`;
+  const link = id => `<a class="btn sm cs-link" href="#set/${id}">🃏 ${esc(__t('Learn it with cards', 'කාඩ්පත්වලින් ඉගෙන ගන්න', 'அட்டைகளால் கற்க'))}</a>`;
 
   /* ---------- the card player ---------- */
-  const KIND = { l: ['Learn', 'ඉගෙන ගන්න', 'கற்க'], p: ['Picture', 'රූපය', 'படம்'], 3: ['3D model', '3D ආකෘතිය', '3D மாதிரி'], r: ['Remember', 'මතක් කරන්න', 'நினைவுபடுத்துக'], q: ['Try it', 'උත්සාහ කරන්න', 'முயன்று பார்க்க'] };
+  const KIND = { l: ['Learn', 'ඉගෙන ගන්න', 'கற்க'], p: ['Picture', 'රූපය', 'படம்'], 3: ['3D model', '3D ආකෘතිය', '3D மாதிரி'], g: ['For the exam', 'විභාගයට', 'பரீட்சைக்கு'], x: ['Watch out', 'පරෙස්සම් වන්න', 'கவனம்'], r: ['Remember', 'මතක් කරන්න', 'நினைவுபடுத்துக'], q: ['Try it', 'උත්සාහ කරන්න', 'முயன்று பார்க்க'] };
   /* the question side and the answer side of a Remember card; a different one each time */
   function recall(L, n) {
     if (L.sj === 'sci') { const c = L.s.c || []; if (c.length) { const j = n % c.length; return { j, q: T(c[j][0]), a: `<div class="cs-key">${T(c[j][1])}</div>` }; } return { j: 0, q: esc(L.t), a: `<div class="cs-key">${L.key}</div>` }; }
@@ -107,7 +114,7 @@
     const next = dis => foot(`${prev()}<button type="button" class="btn pri" data-m="1"${dis ? ' disabled' : ''}>${esc(__t('Next card', 'ඊළඟ කාඩ්පත', 'அடுத்த அட்டை'))} →</button>`);
     const draw = d => {
       const x = queue[i], L = x.L; $('#csT', page).textContent = L.t; $('#csN', page).textContent = `${i + 1}/${queue.length}`; $('#csS', page).innerHTML = queue.map((_, j) => `<i${j <= i ? ' class="on"' : ''}></i>`).join('');
-      const put = h => { H.innerHTML = `<article class="cs-card k${x.c}" tabindex="-1"><div class="cs-hd"><i class="cs-k">${esc(T(KIND[x.c]))}</i>${x.why ? `<i class="cs-why ${x.why}">${esc(T(WHY[x.why]))}</i>` : ''}</div>${h}</article>`; const a = $('.cs-card', H); if (d && a.animate) a.animate(calm() ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translate3d(${d * 60}px,0,0) rotate(${d * 1.5}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: calm() ? 120 : 280, easing: 'cubic-bezier(.2,.8,.3,1)' }); if (d) { a.focus({ preventScroll: true }); window.scrollTo(0, 0); } return a; };
+      const put = h => { H.innerHTML = `<article class="cs-card k${x.c[0]}" tabindex="-1"><div class="cs-hd"><i class="cs-k">${esc(T(KIND[x.c[0]]))}</i>${x.why ? `<i class="cs-why ${x.why}">${esc(T(WHY[x.why]))}</i>` : ''}</div>${h}</article>`; const a = $('.cs-card', H); if (d && a.animate) a.animate(calm() ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translate3d(${d * 60}px,0,0) rotate(${d * 1.5}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: calm() ? 120 : 280, easing: 'cubic-bezier(.2,.8,.3,1)' }); if (d) { a.focus({ preventScroll: true }); window.scrollTo(0, 0); } return a; };
       if (x.c === 'l') {
         const a = put(`<h2>${esc(L.t)}</h2><div class="cs-learn"><div class="cs-pic" aria-hidden="true"></div><div>${L.pts.slice(0, 4).map(p => `<p>${p}</p>`).join('')}<div class="cs-key math"><small>${esc(__t('Key fact', 'ප්‍රධාන කරුණ', 'முக்கிய விடயம்'))}</small>${L.key}</div>${L.words.length ? `<dl class="cs-words">${L.words.slice(0, 4).map(w => `<div><dt>${esc(w[0])}</dt><dd>${esc(w[1])}</dd></div>`).join('')}</dl>` : ''}<a class="btn sm ghost" href="${L.href}">${esc(__t('Open the full lesson', 'සම්පූර්ණ පාඩම විවෘත කරන්න', 'முழுப் பாடத்தைத் திற'))} →</a></div></div>`);
         still($('.cs-pic', a), L.id); if (L.sj === 'sci') S.view(L.id); else { OL.st.P.viewed[L.x.id] = Date.now(); OL.save(); } next();
@@ -116,6 +123,11 @@
         if (L.sj === 'maths') { const m = OL.mq.player(h, L.x.s.v); if (!calm() && !m.playing) m.toggle(); off = () => m.destroy(); }
         else if (L.s.a) { const m = S.anim.mount(h, L.s.a); off = () => m.destroy && m.destroy(); } next();
       } else if (x.c === '3') { const a = put('<div class="cs-3"></div>'); model($('.cs-3', a), L); next(); }
+      else if (x.c[0] === 'g') {
+        const g = guide(L), n = +x.c.slice(1), v = n ? null : g.v, a = put(`<h2>${esc(L.t)}</h2><div class="cs-learn1">${g.p.slice(n * 2, n * 2 + 2).map(p => `<p>${T(p)}</p>`).join('')}</div>${v ? '<div class="cs-g3"></div>' : ''}`); if (v) guideModel($('.cs-g3', a), L, v); next();
+      } else if (x.c === 'x') {
+        const g = guide(L).x, m = L.sj === 'maths' ? ' class="math"' : ''; put(`<h2>${esc(g[2] ? T(g[2]) : L.t)}</h2><div class="cs-mx no"><small>✗ ${esc(__t('Wrong', 'වැරදි', 'தவறு'))}</small><p${m}>${esc(T(g[0]))}</p></div><div class="cs-mx ok"><small>✓ ${esc(__t('Right', 'නිවැරදි', 'சரி'))}</small><p${m}>${esc(T(g[1]))}</p></div>`); next();
+      }
       else if (x.c === 'r') {
         const c = cueOf(L); if (!x.r) x.r = recall(L, L.sj === 'maths' ? ((c && c.reps) || 0) + (again[L.id] || 0) : Math.floor(Math.random() * 9));
         const a = put(`<h2 class="cs-q">${x.r.q}</h2><div class="cs-ans" aria-live="polite" hidden>${x.r.a}</div>`);
@@ -158,10 +170,17 @@
       $$('.opt', I).forEach(b => { b.onclick = () => { const ok = +b.dataset.j === r.a; if (!ok && !tries++ && r.hint && r.o.length > 2) { b.disabled = true; b.classList.add('wrong'); $('.cs-w', I).innerHTML = `<div class="hint"><b>${esc(__t('Hint', 'ඉඟිය', 'குறிப்பு'))}:</b> ${r.hint}</div>`; return; } end(ok, b); }; }); };
     ask();
   }
+  /* the 3D model beside the exam points */
+  async function guideModel(host, L, v) {
+    host.innerHTML = '<div class="cs-3d" role="img"></div><div class="cs-3x"></div>'; const d = $('.cs-3d', host), I = $('.cs-3x', host); d.setAttribute('aria-label', L.t); let Q; try { Q = await load3(); } catch (e) { host.innerHTML = NO3(); return; } if (!host.isConnected) return;
+    const bond = v[0] === 'bond', ex = bond ? null : Q.explorerOf(L.id, v[0]), cap = Q.modelText(v);
+    I.innerHTML = `${cap ? `<p class="cs-cap">${esc(cap)}</p>` : ''}${bond ? `<a class="btn sm" href="#bond/${v[1]}">${esc(__t('See its bonds and electrons', 'බන්ධන සහ ඉලෙක්ට්‍රෝන බලන්න', 'பிணைப்புகளையும் இலத்திரன்களையும் பார்க்க'))} →</a>` : ex ? `<a class="btn sm" href="#see/${ex}">${esc(__t('Explore the parts', 'කොටස් ගවේෂණය කරන්න', 'பகுதிகளை ஆராய்க'))} →</a>` : ''}`;
+    try { const R = await Q.openModel(d, v); if (!host.isConnected && R) R.S.dispose(); } catch (e) { d.remove(); I.insertAdjacentHTML('afterbegin', NO3()); }
+  }
   function model(host, L) {
     const Qpick = () => window.Q3D ? Q3D.pick(L.id).t : null, tabs = L.own3.map(k => ['own:' + k, T(S.three.M[k].t)]);
-    const paint = k => { stop3(); S.three.stopAll(); host.innerHTML = `${tabs.length > 1 ? `<div class="seg sa-seg cs-tabs" role="tablist">${tabs.map(([q, t]) => `<button type="button" role="tab" data-k="${q}" class="${q === k ? 'on' : ''}" aria-selected="${q === k}">${esc(t)}</button>`).join('')}</div>` : ''}<div class="three-host cs-m"></div>`; $$('[data-k]', host).forEach(b => { b.onclick = () => paint(b.dataset.k); }); const h = $('.cs-m', host); if (k.startsWith('own:')) { S.show3d(h, k.slice(4)); const x = window.Q3D && Q3D.explorerOf(L.id); if (x) host.insertAdjacentHTML('beforeend', `<a class="btn sm mt" href="#see/${x}">${esc(__t('Explore the parts', 'කොටස් ගවේෂණය කරන්න', 'பகுதிகளை ஆராய்க'))} →</a>`); } else scene(h, L); };
-    load3().then(() => { if (!host.isConnected) return; const extra = !L.own3.length || Qpick() === 'poe'; if (extra) tabs.push(['q', L.own3.length ? __t('Predict and watch', 'පුරෝකථනය කර බලන්න', 'ஊகித்துப் பார்க்க') : L.t]); paint(tabs[0][0]); }).catch(() => { if (!host.isConnected) return; if (tabs.length) paint(tabs[0][0]); else host.innerHTML = NO3(); });
+    const paint = k => { stop3(); S.three.stopAll(); host.innerHTML = `${tabs.length > 1 ? `<div class="seg sa-seg cs-tabs" role="tablist">${tabs.map(([q, t]) => `<button type="button" role="tab" data-k="${q}" class="${q === k ? 'on' : ''}" aria-selected="${q === k}">${esc(t)}</button>`).join('')}</div>` : ''}<div class="three-host cs-m"></div>`; $$('[data-k]', host).forEach(b => { b.onclick = () => paint(b.dataset.k); }); const h = $('.cs-m', host); if (k === 'g') guideModel(h, L, guide(L).v); else if (k.startsWith('own:')) { S.show3d(h, k.slice(4)); const x = window.Q3D && Q3D.explorerOf(L.id); if (x) host.insertAdjacentHTML('beforeend', `<a class="btn sm mt" href="#see/${x}">${esc(__t('Explore the parts', 'කොටස් ගවේෂණය කරන්න', 'பகுதிகளை ஆராய்க'))} →</a>`); } else scene(h, L); };
+    load3().then(() => { if (!host.isConnected) return; const extra = !L.own3.length || Qpick() === 'poe'; if (extra) tabs.push(['q', L.own3.length ? __t('Predict and watch', 'පුරෝකථනය කර බලන්න', 'ஊகித்துப் பார்க்க') : L.t]); const gv = guide(L).v; if (gv) tabs.push(['g', gv[0] === 'bond' ? __t('Bonds', 'බන්ධන', 'பிணைப்புகள்') : __t('For the exam', 'විභාගයට', 'பரீட்சைக்கு')]); if (tabs.length > 1 && tabs[0][1] === L.t) tabs[0][1] = __t('3D model', '3D ආකෘතිය', '3D மாதிரி'); paint(tabs[0][0]); }).catch(() => { if (!host.isConnected) return; if (tabs.length) paint(tabs[0][0]); else host.innerHTML = NO3(); });
   }
 
   /* ---------- 3D Explorer ---------- */
@@ -172,25 +191,54 @@
   const nameOf = (Q, k) => NATIVE[k] ? T(S.three.M[NATIVE[k]].t) : Q.explorer(k) ? Q.explorer(k).name : k[0] === 'm' ? mathsTitle(k) : S.byId[k] ? T(S.byId[k].t) : k;
   const seen = k => !!(S.P().ex || {})[k], mark = k => { const P = S.P(); P.ex = P.ex || {}; if (!P.ex[k]) { P.ex[k] = Date.now(); S.touch(); S.save(); return true; } return false; };
   const pic = (Q, k) => { const i = Q.keys.indexOf(k), r = Math.ceil(Q.keys.length / Q.cols); return `<span class="x3-p" aria-hidden="true" style="background-size:${Q.cols * 100}% ${r * 100}%;background-position:${i % Q.cols / (Q.cols - 1) * 100}% ${Math.floor(i / Q.cols) / (r - 1) * 100}%"></span>`; };
-  const xBtn = () => `<a class="cs-row x3-e" href="#explore"><span class="x3-p" aria-hidden="true" style="background-size:1000% 1300%;background-position:0% 8.33%"></span><span><b>${esc(__t('3D Explorer', '3D ගවේෂකය', '3D ஆய்வகம்'))}</b><small>${esc(__t('Turn 130 models, find their parts, predict what happens', 'ආකෘති 130ක් කරකවා, කොටස් සොයා, සිදුවන දේ පුරෝකථනය කරන්න', '130 மாதிரிகளைச் சுழற்றி, பகுதிகளைக் கண்டு, நடப்பதை ஊகியுங்கள்'))}</small></span></a>`;
+  const xBtn = () => `<a class="cs-row x3-e" href="#explore"><span class="x3-p" aria-hidden="true" style="background-size:1000% 1800%;background-position:0% 5.8824%"></span><span><b>${esc(__t('3D Explorer', '3D ගවේෂකය', '3D ஆய்வகம்'))}</b><small>${esc(__t('Turn 176 models, find their parts, predict what happens', 'ආකෘති 176ක් කරකවා, කොටස් සොයා, සිදුවන දේ පුරෝකථනය කරන්න', '176 மாதிரிகளைச் சுழற்றி, பகுதிகளைக் கண்டு, நடப்பதை ஊகியுங்கள்'))}</small></span></a>`;
   let xAt = 0;
-  const subj = () => OL.get('ol-subj', 'maths') === 'sci' ? 'sci' : 'maths', listOf = (Q, sj) => Q.keys.filter(k => secOf(Q, k)[0] === (sj === 'maths' ? 'm' : 's'));
+  const subj = () => OL.get('ol-subj', 'maths') === 'sci' ? 'sci' : 'maths', listOf = (Q, sj) => Q.keys.filter(k => !k.startsWith('b:') && secOf(Q, k)[0] === (sj === 'maths' ? 'm' : 's'));
   async function explore(page) {
     const h1 = `<h1 class="title">${esc(__t('3D Explorer', '3D ගවේෂකය', '3D ஆய்வகம்'))}</h1>`; page.innerHTML = h1 + '<p class="sub">…</p>'; let Q; try { Q = await load3(); } catch (e) { page.innerHTML = h1 + NO3(); return; } if (location.hash !== '#explore') return;
     const sj = subj(), L = listOf(Q, sj), A = L.filter(k => NATIVE[k] || Q.explorer(k)), B = L.filter(k => !A.includes(k)), n = L.filter(seen).length;
     const tile = k => `<a class="x3" href="#see/${k}">${pic(Q, k)}<b>${esc(nameOf(Q, k))}</b>${seen(k) ? `<i class="x3-ok" role="img" aria-label="${esc(__t('Explored', 'ගවේෂණය කළා', 'ஆராய்ந்தது'))}">✓</i>` : ''}</a>`;
     page.innerHTML = `${h1}<p class="sub">${esc(__t(`${L.length} models · ${n} explored. Tap one to turn it and look inside.`, `ආකෘති ${L.length} · ගවේෂණය කළ ${n}. කරකවා බැලීමට එකක් තට්ටු කරන්න.`, `${L.length} மாதிரிகள் · ஆராய்ந்தவை ${n}. சுழற்றிப் பார்க்க ஒன்றைத் தட்டுங்கள்.`))}</p>
+      ${sj === 'sci' ? `<a class="cs-row x3-e" href="#bonds">${pic(Q, 'b:CH4')}<span><b>${esc(__t('Bonds in 3D', 'ත්‍රිමාණ බන්ධන', '3D பிணைப்புகள்'))}</b><small>${esc(__t(`${Q.bonds.keys().length} compounds: shape, shared electrons, polarity, Lewis structure`, `සංයෝග ${Q.bonds.keys().length}: හැඩය, හවුල් ඉලෙක්ට්‍රෝන, ධ්‍රැවීයතාව, ලුවිස් ව්‍යුහය`, `${Q.bonds.keys().length} சேர்வைகள்: வடிவம், பகிர்ந்த இலத்திரன், முனைவுத்தன்மை, லூயிசு கட்டமைப்பு`))}</small></span></a>` : ''}
       <section class="card mt"><div class="h3">${esc(__t('Name the parts', 'කොටස් නම් කරන්න', 'பகுதிகளைப் பெயரிடுக'))} (${A.length})</div><div class="x3g">${A.map(tile).join('')}</div></section>
       ${OL.lagoon.order[sj].map(a => { const q = B.filter(k => areaOf(k) === a); return q.length ? `<section class="card mt"><div class="h3">${esc(OL.lagoon.name(a))} (${q.length})</div><div class="x3g">${q.map(tile).join('')}</div></section>` : ''; }).join('')}
       <div class="row mt"><a class="btn" href="#3d">${esc(__t('Models with sliders and games', 'ස්ලයිඩර් සහ ක්‍රීඩා සහිත ආකෘති', 'நகர்த்திகளும் விளையாட்டுகளும் உள்ள மாதிரிகள்'))} →</a></div>`;
     $$('.x3', page).forEach(b => b.addEventListener('click', () => { xAt = window.scrollY; })); if (xAt) { const y = xAt; xAt = 0; requestAnimationFrame(() => window.scrollTo(0, y)); }
     document.title = `${__t('3D Explorer', '3D ගවේෂකය', '3D ஆய்வகம்')} – EduLab OL`;
   }
+  /* ---------- bonds in 3D ---------- */
+  let bAt = 0;
+  async function bonds(page) {
+    const nm = __t('Bonds in 3D', 'ත්‍රිමාණ බන්ධන', '3D பிணைப்புகள்'), top = `<div class="cs-top"><a class="ib" href="#explore" aria-label="${esc(__t('Back', 'ආපසු', 'பின்'))}">‹</a><h1 class="title" style="margin:0;flex:1">${esc(nm)}</h1></div>`; page.innerHTML = top + '<p class="sub">…</p>'; let Q; try { Q = await load3(); } catch (e) { page.innerHTML = top + NO3(); return; } if (location.hash !== '#bonds') return; document.title = nm + ' – EduLab OL';
+    page.innerHTML = `${top}<p class="sub">${esc(__t('Open a compound to see its bonds, shape and electrons.', 'බන්ධන, හැඩය සහ ඉලෙක්ට්‍රෝන බැලීමට සංයෝගයක් විවෘත කරන්න.', 'பிணைப்பு, வடிவம், இலத்திரன்களைப் பார்க்கச் சேர்வையொன்றைத் திறக்க.'))}</p>${Q.bonds.groups().map(g => `<section class="card mt"><div class="h3">${esc(g.n)}</div><div class="x3g">${g.keys.map(k => `<a class="x3" href="#bond/${k}">${pic(Q, 'b:' + k)}<b>${Q.bonds.form(k)}</b><small>${esc(Q.bonds.name(k))}</small>${seen('b:' + k) ? '<i class="x3-ok" aria-hidden="true">✓</i>' : ''}</a>`).join('')}</div></section>`).join('')}`;
+    $$('.x3', page).forEach(b => b.addEventListener('click', () => { bAt = window.scrollY; })); if (bAt) { const y = bAt; bAt = 0; requestAnimationFrame(() => window.scrollTo(0, y)); }
+  }
+  async function bond(page, k) {
+    page.innerHTML = '<p class="sub">…</p>'; let Q; try { Q = await load3(); } catch (e) { page.innerHTML = NO3(); return; } if (location.hash !== '#bond/' + k) return; const B = Q.bonds; if (!B.has(k)) { location.replace('#bonds'); return; }
+    const K = B.keys(), at = K.indexOf(k), near = d => K[(at + d + K.length) % K.length], V = B.views(k), lw = B.lewis(k), F = B.facts(k).map(r => [r[0], String(r[1]).replace(/<button[^>]*data-go="bond-([^"]+)"[^>]*>(.*?)<\/button>/, '<a href="#bond/$1">$2</a>')]), id = B.sec(k), L = get(id); mark('b:' + k); document.title = `${B.name(k)} – EduLab OL`;
+    page.innerHTML = `<div class="cs"><header class="cs-top"><a class="ib" href="#bonds" aria-label="${esc(__t('Back', 'ආපසු', 'பின்'))}">‹</a><b>${B.form(k)} <span class="bn-n">${esc(B.name(k))}</span></b><span class="x3-nav"><a class="ib" href="#bond/${near(-1)}" aria-label="${esc(__t('Compound before', 'පෙර සංයෝගය', 'முந்தைய சேர்வை'))}">←</a><a class="ib" href="#bond/${near(1)}" aria-label="${esc(__t('Next compound', 'ඊළඟ සංයෝගය', 'அடுத்த சேர்வை'))}">→</a></span></header>
+      <div class="bn"><article class="cs-card"><div class="cs-3d" role="img" aria-label="${esc(B.name(k))}"></div>${V.length > 1 ? `<div class="bn-v" role="group">${V.map(([v, t], i) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${!i}">${esc(t)}</button>`).join('')}</div>` : ''}<p class="cs-cap" id="bnT" aria-live="polite"></p></article>
+      <article class="cs-card" id="bnI">${lw ? `<div class="bn-l"><small>${esc(B.ion(k) ? __t('How the ions form', 'අයන සෑදෙන හැටි', 'அயன்கள் உருவாகும் விதம்') : __t('Lewis structure', 'ලුවිස් ව්‍යුහය', 'லூயிசு கட்டமைப்பு'))}</small>${lw}</div>` : ''}${F.length ? `<dl class="bn-f">${F.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl>` : ''}<div class="row mt" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" id="bnG">${esc(__t('Play', 'ක්‍රීඩා කරන්න', 'விளையாடு'))}: ${esc(Q.game(B.game(k)))}</button>${L ? `<a class="btn" href="#set/${id}">${esc(__t('Learn it with cards', 'කාඩ්පත්වලින් ඉගෙන ගන්න', 'அட்டைகளால் கற்க'))}</a>` : ''}</div></article></div></div>`;
+    const h = $('.cs-3d', page), txt = v => { $('#bnT').textContent = B.text(k, v); }; txt(V[0][0]); let R = null;
+    $$('[data-v]', page).forEach(b => { b.onclick = () => { $$('[data-v]', page).forEach(x => x.setAttribute('aria-pressed', x === b)); if (R) R.draw(b.dataset.v); txt(b.dataset.v); }; });
+    $('#bnG').onclick = () => { stop3(); page.innerHTML = `<div class="cs"><header class="cs-top"><button type="button" class="ib" id="bnX" aria-label="${esc(__t('Leave', 'ඉවත් වන්න', 'வெளியேறு'))}">✕</button><b>${esc(Q.game(B.game(k)))}</b><span id="bnS"></span></header><article class="cs-card"><div id="bnP"></div></article></div>`; $('#bnX').onclick = () => { stop3(); bond(page, k); }; window.scrollTo(0, 0); rounds($('#bnP'), Q, B.game(k), 8, $('#bnS')); };
+    try { R = await Q.openBond(h, k); if (!h.isConnected) { if (R) R.S.dispose(); return; } R.draw(V[0][0]); } catch (e) { h.remove(); $('#bnT').insertAdjacentHTML('beforebegin', NO3()); }
+  }
+  /* a short game of questions read from a 3D scene; first tries are counted */
+  async function rounds(host, Q, key, N, score) {
+    host.innerHTML = '<div class="cs-3d" role="img"></div><div class="cs-3x" aria-live="polite"></div>'; const v = $('.cs-3d', host), I = $('.cs-3x', host); v.setAttribute('aria-label', Q.game(key)); let R; try { R = await Q.openGame(v, key); } catch (e) { host.innerHTML = NO3(); return; } if (!host.isConnected) { R.S.dispose(); return; }
+    let n = 0, right = 0; const ask = () => { score.textContent = `${n + 1}/${N}`; const r = R.round(), ra = r.a || 0, o = r.fix ? r.o.map((_, j) => j) : mix(r.o.map((_, j) => j)); let tries = 0;
+      I.innerHTML = `<p class="cs-cap">${r.q}</p><div class="opts">${o.map((j, q) => `<button type="button" class="opt" data-j="${j}"><span class="k">(${q + 1})</span><span>${r.o[j]}</span></button>`).join('')}</div><div class="cs-w"></div>`;
+      $$('.opt', I).forEach(b => { b.onclick = () => { const ok = +b.dataset.j === ra; if (!ok && !tries++ && r.o.length > 2) { b.disabled = true; b.classList.add('wrong'); $('.cs-w', I).innerHTML = `<div class="hint"><b>${esc(__t('Hint', 'ඉඟිය', 'குறிப்பு'))}:</b> ${r.hint}</div>`; return; } if (ok && !tries) right++; $$('.opt', I).forEach(q => { q.disabled = true; if (+q.dataset.j === ra) q.classList.add('right'); }); if (!ok) b.classList.add('wrong'); R.play(); if (ok) R.cheer(); n++;
+        $('.cs-w', I).innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><b>${ok ? '✓' : '✗'}</b> ${r.why || r.o[ra]}</div><button type="button" class="btn pri mt" style="width:100%">${esc(n < N ? __t('Next', 'ඊළඟ', 'அடுத்து') : __t('See my score', 'ලකුණු බලන්න', 'புள்ளியைப் பார்'))} →</button>`; $('.cs-w button', I).onclick = () => n < N ? ask() : end(); }; }); };
+    const end = () => { const st = right === N ? 3 : right >= N * .7 ? 2 : 1, P = S.P(), id = 'x3:' + key; P.play = P.play || {}; if ((P.play[id] || 0) < st) { P.play[id] = st; S.touch(); S.save(); } if (st === 3 && OL.fx && !calm()) OL.fx.confetti(); stop3(); v.remove(); score.textContent = ''; I.innerHTML = `<div class="cs-end"><p class="cs-big">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</p><p class="cs-cap">${esc(__t(`Right at the first try: ${right} of ${N}`, `පළමු උත්සාහයෙන් නිවැරදි: ${N}න් ${right}`, `முதல் முயற்சியில் சரி: ${N} இல் ${right}`))}</p><button type="button" class="btn pri">${esc(__t('Play again', 'නැවත ක්‍රීඩා කරන්න', 'மீண்டும் விளையாடு'))}</button></div>`; $('button', I).onclick = () => rounds(host, Q, key, N, score); };
+    ask();
+  }
   async function see(page, k) {
     page.innerHTML = '<p class="sub">…</p>'; let Q; try { Q = await load3(); } catch (e) { page.innerHTML = NO3(); return; } if (location.hash !== '#see/' + k) return; if (!Q.keys.includes(k) && !Q.explorer(k)) { location.replace('#explore'); return; }
     const id = secOf(Q, k), sj = id[0] === 'm' ? 'maths' : 'sci', Ls = listOf(Q, sj), at = Ls.indexOf(k), near = d => Ls[(Math.max(0, at) + d + Ls.length) % Ls.length], L = get(id), X = Q.explorer(k), nm = nameOf(Q, k);
     page.innerHTML = `<div class="cs"><header class="cs-top"><a class="ib" href="#explore" aria-label="${esc(__t('Back', 'ආපසු', 'பின்'))}">‹</a><b>${esc(nm)}</b><span class="x3-nav"><a class="ib" href="#see/${near(-1)}" aria-label="${esc(__t('Model before', 'පෙර ආකෘතිය', 'முந்தைய மாதிரி'))}">←</a><a class="ib" href="#see/${near(1)}" aria-label="${esc(__t('Next model', 'ඊළඟ ආකෘතිය', 'அடுத்த மாதிரி'))}">→</a></span></header><article class="cs-card"><div id="x3h"></div></article>
-      <div class="row mt" style="gap:8px;flex-wrap:wrap">${L ? `<a class="btn pri" href="#set/${id}">${esc(__t('Learn it with 5 cards', 'කාඩ්පත් 5කින් ඉගෙන ගන්න', '5 அட்டைகளால் கற்க'))}</a><a class="btn" href="${L.href}">${esc(__t('Open the lesson', 'පාඩම විවෘත කරන්න', 'பாடத்தைத் திற'))}</a>` : `<p class="sub">${esc(__t(`This model belongs to Grade ${id.slice(1, 3)}.`, `මෙම ආකෘතිය ${id.slice(1, 3)} ශ්‍රේණියට අයත් වේ.`, `இந்த மாதிரி தரம் ${id.slice(1, 3)} ஐச் சேர்ந்தது.`))}</p>`}</div></div>`;
+      <div class="row mt" style="gap:8px;flex-wrap:wrap">${L ? `<a class="btn pri" href="#set/${id}">${esc(__t('Learn it with cards', 'කාඩ්පත්වලින් ඉගෙන ගන්න', 'அட்டைகளால் கற்க'))}</a><a class="btn" href="${L.href}">${esc(__t('Open the lesson', 'පාඩම විවෘත කරන්න', 'பாடத்தைத் திற'))}</a>` : `<p class="sub">${esc(__t(`This model belongs to Grade ${id.slice(1, 3)}.`, `මෙම ආකෘතිය ${id.slice(1, 3)} ශ්‍රේණියට අයත් වේ.`, `இந்த மாதிரி தரம் ${id.slice(1, 3)} ஐச் சேர்ந்தது.`))}</p>`}</div></div>`;
     document.title = `${nm} – EduLab OL`; const H = $('#x3h');
     if (NATIVE[k]) { H.className = 'three-host'; S.show3d(H, NATIVE[k]); mark(k); return; }
     if (!X) { mark(k); scene(H, { id, t: nm }); return; }
@@ -223,11 +271,11 @@
   /* ---------- pages ---------- */
   function page(host, p) {
     run++; const home = sj => sj === 'maths' ? '#cards' : '#sci/cards';
-    if (p[0] === 'explore') return explore(host); if (p[0] === 'see') return see(host, p[1]);
-    if (p[0] === 'set') { const L = get(p[1] || ''); if (!L) { location.replace('#home'); return; } document.title = `${L.t} – EduLab OL`; return play(host, [{ L, c: ['l', 'p', '3', 'r', 'q'] }], home(L.sj), L.t); }
+    if (p[0] === 'explore') return explore(host); if (p[0] === 'see') return see(host, p[1]); if (p[0] === 'bonds') return bonds(host); if (p[0] === 'bond') return bond(host, p[1]);
+    if (p[0] === 'set') { const L = get(p[1] || ''); if (!L) { location.replace('#home'); return; } document.title = `${L.t} – EduLab OL`; return play(host, [{ L, c: setOf(L) }], home(L.sj), L.t); }
     const sj = subj(), P = p[1] === 'more' ? plan(sj, PER_DAY) : plan(sj), title = __t('Today’s cards', 'අද කාඩ්පත්', 'இன்றைய அட்டைகள்'); document.title = title + ' – EduLab OL';
     if (!P.length) { location.replace(home(sj)); return; } play(host, P, home(sj), title);
   }
-  const subjectOf = h => { const m = /^#(set|see)\/([ms])1[01]-/.exec(h); return m ? (m[2] === 'm' ? 'maths' : 'sci') : null; };
-  OL.cardset = { page, hero, link, thumbs, plan, count, model, get, qid, load3, stop: () => { run++; stop3(); }, subjectOf, xBtn };
+  const subjectOf = h => { if (/^#bonds?(\/|$)/.test(h)) return 'sci'; const m = /^#(set|see)\/([ms])1[01]-/.exec(h); return m ? (m[2] === 'm' ? 'maths' : 'sci') : null; };
+  OL.cardset = { setOf, guide, page, hero, link, thumbs, plan, count, model, get, qid, load3, stop: () => { run++; stop3(); }, subjectOf, xBtn };
 })();

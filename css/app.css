@@ -1505,3 +1505,13 @@ html[data-accent=sky] .btn.amber{background:#FFAE85;color:#13203F;border-color:#
 .lg-next{flex-wrap:wrap}.lg-next>div{flex:1 1 180px}.lg-next .btn{flex:0 1 auto}html:lang(si) .lg-next .btn,html:lang(ta) .lg-next .btn{flex:1 0 auto}
 @media (max-width:480px){html:lang(ta) .ltabs .seg:has(>:nth-child(4)) button{font-size:12.5px;gap:3px;letter-spacing:-.01em}html:lang(ta) .ltabs .seg:has(>:nth-child(4)) button i{display:none}}
 @media (min-width:760px){html:lang(si) .lg-next .btn,html:lang(ta) .lg-next .btn{flex:0 0 auto}}
+
+/* ---------- 5.1: exam and mistake cards, bonds in 3D ---------- */
+.kg .cs-k,.kx .cs-k{background:#FFE1D0;color:#6A2F10}.cs-learn1 p{margin:0 0 12px;font-size:16.5px;line-height:1.6;overflow-wrap:anywhere}.cs-g3{margin-bottom:12px}
+.cs-mx{border-radius:16px;padding:12px 14px;margin-top:12px;background:var(--paper2);border-left:5px solid #C8432A}.cs-mx.ok{border-color:var(--brand)}.cs-mx small{font-weight:800;font-size:14px}.cs-mx p{margin:4px 0 0;font-size:17.5px;line-height:1.5;overflow-wrap:anywhere}
+.x3 small{display:block;padding:2px 4px 0;color:var(--muted);font-size:13px;font-weight:600;overflow-wrap:anywhere}.bn-n{font-weight:600;color:var(--muted);font-size:15px}
+.bn-v{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.bn-v .chip{border:0;cursor:pointer;min-height:44px;font:600 14.5px/1.2 inherit;font-family:inherit;padding:0 14px}.bn-v .chip[aria-pressed=true]{background:var(--brand);color:var(--paper)}#bnT{margin:12px 0 0}
+.bn-l{padding:10px 12px;border-radius:16px;background:var(--paper2)}.bn-l small{color:var(--muted);font-weight:700}
+.lw{display:block;width:100%;height:auto;margin:6px auto 0}.lw text{font:700 22px Gab,Jakarta,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}.lw path{stroke:var(--ink);stroke-width:2.6;fill:none;stroke-linecap:round}.lw circle:not([fill]):not([r="25"]){fill:var(--ink)}.lw g g text{fill:#fff;paint-order:stroke;stroke:#13203F;stroke-width:3px}.lw .lwq{font-size:18px}.lw .lwb{stroke-width:2.2}
+.bn-f{margin:12px 0 0;display:grid;gap:8px}.bn-f div{display:grid;grid-template-columns:minmax(110px,.8fr) 1.4fr;gap:10px;padding-top:8px;border-top:1px solid var(--line)}.bn-f dt{color:var(--muted);font-weight:600}.bn-f dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+@media (min-width:900px){.cs:has(.bn){max-width:1080px}.bn{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;align-items:start}.bn .cs-3d{height:min(56vh,520px)}}
